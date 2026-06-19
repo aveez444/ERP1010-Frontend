@@ -29,6 +29,9 @@ const ic = {
   user:      'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
   building:  'M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 22V12h6v10',
   users:     'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+  mail:      'M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2zM22 6l-10 7L2 6',
+  phone:     'M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.362 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.574 2.81.7A2 2 0 0 1 22 16.92z',
+  dollar:    'M12 2v20M17 7H9.5a2.5 2.5 0 0 0 0 5h5a2.5 2.5 0 0 1 0 5H7',
 }
 
 const baseInput = {
@@ -56,10 +59,16 @@ function Field({ label, children, style }) {
   )
 }
 
+// Get today's date in YYYY-MM-DD format
+const getToday = () => {
+  const today = new Date()
+  return today.toISOString().split('T')[0]
+}
+
 function EditModal({ report, onClose, onSaved }) {
   const [saving, setSaving] = useState(false)
   const [form, setForm] = useState({
-    date: report.date || '',
+    date: report.date || getToday(),
     type_of_report: report.type_of_report || '',
     company_name: report.company_name || '',
     department: report.department || '',
@@ -69,6 +78,9 @@ function EditModal({ report, onClose, onSaved }) {
     agenda: report.agenda || '',
     details_of_meeting: report.details_of_meeting || '',
     remarks: report.remarks || '',
+    poc_email: report.poc_email || '',
+    poc_contact_no: report.poc_contact_no || '',
+    prospective_value: report.prospective_value || '',
   })
   const [newFiles, setNewFiles] = useState([])
   const fileRef = useRef()
@@ -113,7 +125,13 @@ function EditModal({ report, onClose, onSaved }) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
               <Field label="Date">
-                <input type="date" style={baseInput} value={form.date} onChange={e => sf('date', e.target.value)} />
+                <input 
+                  type="date" 
+                  style={baseInput} 
+                  value={form.date} 
+                  onChange={e => sf('date', e.target.value)}
+                  min={getToday()}
+                />
               </Field>
               <Field label="Type of Report">
                 <input style={baseInput} placeholder="e.g. Site Visit" value={form.type_of_report} onChange={e => sf('type_of_report', e.target.value)} />
@@ -147,6 +165,54 @@ function EditModal({ report, onClose, onSaved }) {
             <Field label="Remarks">
               <textarea style={{ ...baseInput, resize: 'vertical', minHeight: 72 }} value={form.remarks} onChange={e => sf('remarks', e.target.value)} />
             </Field>
+
+            {/* New Fields Section */}
+            <div style={{ 
+              padding: '16px', 
+              background: '#f8fafc', 
+              borderRadius: 8,
+              border: '1px solid #e2e8f0'
+            }}>
+              <div style={{ 
+                fontSize: 13, 
+                fontWeight: 700, 
+                color: PRIMARY, 
+                fontFamily: FONT,
+                marginBottom: 16,
+              }}>
+                Point of Contact Details
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
+                <Field label="POC Email">
+                  <input 
+                    type="email" 
+                    style={baseInput} 
+                    placeholder="poc@company.com" 
+                    value={form.poc_email} 
+                    onChange={e => sf('poc_email', e.target.value)} 
+                  />
+                </Field>
+                <Field label="POC Contact No">
+                  <input 
+                    style={baseInput} 
+                    placeholder="+91 98765 43210" 
+                    value={form.poc_contact_no} 
+                    onChange={e => sf('poc_contact_no', e.target.value)} 
+                  />
+                </Field>
+              </div>
+              <Field label="Prospective Value (₹)" style={{ marginTop: 4 }}>
+                <input 
+                  type="number" 
+                  step="0.01" 
+                  min="0"
+                  style={baseInput} 
+                  placeholder="Enter estimated value" 
+                  value={form.prospective_value} 
+                  onChange={e => sf('prospective_value', e.target.value)} 
+                />
+              </Field>
+            </div>
 
             {/* Attach more files */}
             <div>
@@ -205,6 +271,16 @@ const fmt = (d) => {
   if (!d) return '—'
   const dt = new Date(d)
   return dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+}
+
+const formatCurrency = (value) => {
+  if (!value && value !== 0) return '—'
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value)
 }
 
 export default function VisitReportDetail({ basePath = '/employee/reports/visit-reports' }) {
@@ -352,6 +428,18 @@ export default function VisitReportDetail({ basePath = '/employee/reports/visit-
                   </div>
                 </div>
               )}
+            </div>
+          )}
+
+          {/* POC Details */}
+          {(report.poc_email || report.poc_contact_no || report.prospective_value) && (
+            <div style={card}>
+              <SectionTitle>Point of Contact Details</SectionTitle>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 0 }}>
+                <InfoRow label="POC Email" value={report.poc_email} icon={ic.mail} />
+                <InfoRow label="POC Contact No" value={report.poc_contact_no} icon={ic.phone} />
+              </div>
+              <InfoRow label="Prospective Value" value={formatCurrency(report.prospective_value)} icon={ic.dollar} />
             </div>
           )}
 
