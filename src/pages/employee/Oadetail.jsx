@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import api from '../../api/axios'
 import AddProductsModal from '../../components/modals/AddProductsModal'
 import { printOADetail } from '../../components/PrintOADetail'
+import OAPDFPanel from '../../components/OAPDFPanel'
 
 const PRIMARY = '#122C41'
 const ACCENT  = '#1e88e5'
@@ -541,12 +542,21 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
             </span>
           )}
         </div>
-        <button 
-          onClick={() => printOADetail(oa)} 
-          style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '8px 18px', borderRadius: 8, border: '1.5px solid #e2e8f0', background: '#fff', color: PRIMARY, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT }}
-        >
-          <Icon d={ic.print} size={14} color={PRIMARY} /> Print OA
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <button 
+            onClick={() => printOADetail(oa)} 
+            style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '8px 18px', borderRadius: 8, border: '1.5px solid #e2e8f0', background: '#fff', color: PRIMARY, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT }}
+          >
+            <Icon d={ic.print} size={14} color={PRIMARY} /> Print OA
+          </button>
+          {oa && (
+            <OAPDFPanel
+              oaId={oa.id}
+              oaNumber={oa.oa_number}
+              status={oaStatus}
+            />
+          )}
+        </div>
       </div>
 
       <div style={{ padding:'20px 28px' }}>
@@ -620,6 +630,20 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
           </div>
         )}
 
+        {/* ── SECTION 5: BILLING & SHIPPING ── */}
+        <div style={card}>
+          <SectionTitle title="Billing & Shipping Details" />
+          <div style={{ display:'flex', gap:16, flexWrap:'wrap' }}>
+            <AddressCard title="Bill To :" icon={<Icon d={ic.building} size={14} color="#6b7280" />} borderColor="#c7d9f5"
+              data={billing} onChange={updateBilling}
+              entityOptions={billingEntities} onEntitySelect={handleBillingEntitySelect} />
+            <AddressCard title="Ship To :" icon={<Icon d={ic.arrow} size={14} color="#6b7280" />} borderColor="#f5c7a0"
+              data={shipping} onChange={(k,v) => { setSame(false); setShipping(p=>({...p,[k]:v})) }}
+              sameCheck={sameAsBilling} onSameChange={() => handleSame(!sameAsBilling)} sameLabel="Same as billing address"
+              entityOptions={shippingEntities} onEntitySelect={handleShippingEntitySelect} />
+          </div>
+        </div>
+
         {/* ── SECTION 3: ORDER DETAILS ── */}
         <div style={card}>
           <SectionTitle title="Order Details" />
@@ -646,47 +670,6 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
                 <option>Standard Equipment</option><option>Custom Project</option><option>Service Contract</option>
               </FSelect>
             </div>
-          </div>
-        </div>
-
-        {/* ── SECTION 4: TRANSPORTATION ── */}
-        <div style={card}>
-          <SectionTitle title="Transportation Detail" />
-          <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:16 }}>
-            <FSelect label="Mode of Transport"     value={transport.mode_of_transport}     onChange={e=>setTransport(p=>({...p,mode_of_transport:e.target.value}))}>
-              {['By Road','By Air','By Sea','By Rail'].map(o=><option key={o}>{o}</option>)}
-            </FSelect>
-            <FSelect label="Preferred Transporter" value={transport.preferred_transporter} onChange={e=>setTransport(p=>({...p,preferred_transporter:e.target.value}))}>
-              <option>Will be intimated later</option><option>DHL</option><option>FedEx</option><option>DTDC</option><option>Blue Dart</option>
-            </FSelect>
-            <FSelect label="Packing Type"          value={transport.packing_type}          onChange={e=>setTransport(p=>({...p,packing_type:e.target.value}))}>
-              {['Card Board','Wooden Crate','Bubble Wrap','Foam','Custom'].map(o=><option key={o}>{o}</option>)}
-            </FSelect>
-            <FSelect label="ECC Exemption Letter"  value={transport.ecc_exemption}         onChange={e=>setTransport(p=>({...p,ecc_exemption:e.target.value}))}>
-              {['Not Applicable','Required','Provided'].map(o=><option key={o}>{o}</option>)}
-            </FSelect>
-            <FSelect label="Road Permit"           value={transport.road_permit}           onChange={e=>setTransport(p=>({...p,road_permit:e.target.value}))}>
-              {['Not Required','Required','Arranged by Customer'].map(o=><option key={o}>{o}</option>)}
-            </FSelect>
-            <FSelect label="Shipping GST Number"   value={transport.shipping_gst}          onChange={e=>setTransport(p=>({...p,shipping_gst:e.target.value}))}>
-              {['Not Required','Required'].map(o=><option key={o}>{o}</option>)}
-            </FSelect>
-            <FInput  label="LOI Number"   value={transport.loi_number}  onChange={e=>setTransport(p=>({...p,loi_number:e.target.value}))} />
-            <FInput  label="Project Name" value={transport.project_name} onChange={e=>setTransport(p=>({...p,project_name:e.target.value}))} />
-          </div>
-        </div>
-
-        {/* ── SECTION 5: BILLING & SHIPPING ── */}
-        <div style={card}>
-          <SectionTitle title="Billing & Shipping Details" />
-          <div style={{ display:'flex', gap:16, flexWrap:'wrap' }}>
-            <AddressCard title="Bill To :" icon={<Icon d={ic.building} size={14} color="#6b7280" />} borderColor="#c7d9f5"
-              data={billing} onChange={updateBilling}
-              entityOptions={billingEntities} onEntitySelect={handleBillingEntitySelect} />
-            <AddressCard title="Ship To :" icon={<Icon d={ic.arrow} size={14} color="#6b7280" />} borderColor="#f5c7a0"
-              data={shipping} onChange={(k,v) => { setSame(false); setShipping(p=>({...p,[k]:v})) }}
-              sameCheck={sameAsBilling} onSameChange={() => handleSame(!sameAsBilling)} sameLabel="Same as billing address"
-              entityOptions={shippingEntities} onEntitySelect={handleShippingEntitySelect} />
           </div>
         </div>
 
@@ -725,6 +708,33 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
               </div>
             </div>
           )}
+        </div>
+
+        {/* ── SECTION 4: TRANSPORTATION ── */}
+        <div style={card}>
+          <SectionTitle title="Transportation Detail" />
+          <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:16 }}>
+            <FSelect label="Mode of Transport"     value={transport.mode_of_transport}     onChange={e=>setTransport(p=>({...p,mode_of_transport:e.target.value}))}>
+              {['By Road','By Air','By Sea','By Rail'].map(o=><option key={o}>{o}</option>)}
+            </FSelect>
+            <FSelect label="Preferred Transporter" value={transport.preferred_transporter} onChange={e=>setTransport(p=>({...p,preferred_transporter:e.target.value}))}>
+              <option>Will be intimated later</option><option>DHL</option><option>FedEx</option><option>DTDC</option><option>Blue Dart</option>
+            </FSelect>
+            <FSelect label="Packing Type"          value={transport.packing_type}          onChange={e=>setTransport(p=>({...p,packing_type:e.target.value}))}>
+              {['Card Board','Wooden Crate','Bubble Wrap','Foam','Custom'].map(o=><option key={o}>{o}</option>)}
+            </FSelect>
+            <FSelect label="ECC Exemption Letter"  value={transport.ecc_exemption}         onChange={e=>setTransport(p=>({...p,ecc_exemption:e.target.value}))}>
+              {['Not Applicable','Required','Provided'].map(o=><option key={o}>{o}</option>)}
+            </FSelect>
+            <FSelect label="Road Permit"           value={transport.road_permit}           onChange={e=>setTransport(p=>({...p,road_permit:e.target.value}))}>
+              {['Not Required','Required','Arranged by Customer'].map(o=><option key={o}>{o}</option>)}
+            </FSelect>
+            <FSelect label="Shipping GST Number"   value={transport.shipping_gst}          onChange={e=>setTransport(p=>({...p,shipping_gst:e.target.value}))}>
+              {['Not Required','Required'].map(o=><option key={o}>{o}</option>)}
+            </FSelect>
+            <FInput  label="LOI Number"   value={transport.loi_number}  onChange={e=>setTransport(p=>({...p,loi_number:e.target.value}))} />
+            <FInput  label="Project Name" value={transport.project_name} onChange={e=>setTransport(p=>({...p,project_name:e.target.value}))} />
+          </div>
         </div>
 
         {/* ── SECTION 7: COMMERCIAL TERMS ── */}

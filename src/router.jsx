@@ -69,24 +69,89 @@ import InvoiceDetail from './pages/shared/logistics/InvoiceDetail'
 import OrderTracking from './pages/shared/logistics/OrderTracking'
 import LogisticsOrderDetail from './pages/shared/logistics/LogisticsOrderDetail'
 import LogisticsDashboard from './pages/shared/logistics/LogisticsDashboard'
-// import LogisticsDashboard from './pages/shared/logistics/LogisticsDashboard'
-// import PendingInvoices from './pages/shared/logistics/PendingInvoices'
-// import BackOrders from './pages/shared/logistics/BackOrders'
-// import BackOrderDetail from './pages/shared/logistics/BackOrderDetail'
-// import CreateDispatch from './pages/shared/logistics/CreateDispatch'
-
 import Invoices from './pages/shared/logistics/Invoices'
 import CreateInvoice from './pages/shared/logistics/CreateInvoice'
 import OrderLogisticsList from './pages/shared/logistics/OrderLogisticsList'
 import OrderLogisticsDetail from './pages/shared/logistics/OrderLogisticsDetail'
 
-// import InvoiceDetail from './pages/shared/logistics/InvoiceDetail'
-// import OrderTracking from './pages/shared/logistics/OrderTracking'
-// import LogisticsOrderDetail from './pages/shared/logistics/LogisticsOrderDetail'
+// ── Products (Shared) ──────────────────────────────────────────────────────
+import Products from './pages/shared/products/Products'  // NEW - Dashboard view
+import ProductList from './pages/shared/products/ProductList'
+import ProductDetail from './pages/shared/products/ProductDetail'
+import ProductForm from './pages/shared/products/ProductForm'
 
-// import OrderLogisticsList from './pages/shared/logistics/OrderLogisticsList'
-// import OrderLogisticsDetail from './pages/shared/logistics/OrderLogisticsDetail'
-// import LogisticsDashboard from './pages/shared/logistics/LogisticsDashboard'
+
+// Shared imports - VENDORS
+import Vendors from './pages/shared/vendors/Vendors'
+import VendorList from './pages/shared/vendors/VendorList'
+import VendorDetail from './pages/shared/vendors/VendorDetail'
+import AVLList from './pages/shared/vendors/AVLList'
+import AVLDetail from './pages/shared/vendors/AVLDetail'
+
+
+// ============================================================
+// NEW: ENGINEERING MODULE IMPORTS (Shared)
+// ============================================================
+// import EngineeringItems from './pages/shared/engineering/EngineeringItems'
+import EngineeringItemList from './pages/shared/engineering/EngineeringItemList'
+import EngineeringItemCreate from './pages/shared/engineering/EngineeringItemCreate'
+import EngineeringItemDetail from './pages/shared/engineering/EngineeringItemDetail'
+// import BOMs from './pages/shared/engineering/BOMs'
+import BOMList from './pages/shared/engineering/BOMList'
+import BOMCreate from './pages/shared/engineering/BOMCreate'
+import BOMDetail from './pages/shared/engineering/BOMDetail'
+
+// ============================================================
+// NEW: PROJECTS MODULE IMPORTS (Manager Only)
+// ============================================================
+// import Projects from './pages/manager/projects/Projects'
+import ProjectList from './pages/manager/projects/ProjectList'
+import CreateProject from './pages/manager/projects/CreateProject'
+import ProjectDetail from './pages/manager/projects/ProjectDetail'
+
+// ============================================================
+// NEW: MRP MODULE IMPORTS (Manager Only) - Coming Soon
+// ============================================================
+import MRPRuns from './pages/manager/mrp/MRPRuns'
+import MRPRunDetail from './pages/manager/mrp/MRPRunDetail'
+
+// ============================================================
+// NEW: PURCHASE MODULE IMPORTS (Shared)
+// ============================================================
+import IndentList from './pages/shared/purchase/IndentList'
+import IndentDetail from './pages/shared/purchase/IndentDetail'
+import IndentCreate from './pages/shared/purchase/IndentCreate'
+import RFQList from './pages/shared/purchase/RFQList'
+import RFQDetail from './pages/shared/purchase/RFQDetail'
+import RFQCreate from './pages/shared/purchase/RFQCreate'
+import POList from './pages/shared/purchase/POList'
+import PODetail from './pages/shared/purchase/PODetail'
+import POCreate from './pages/shared/purchase/POCreate'
+import GRNList from './pages/shared/purchase/GRNList'
+import GRNDetail from './pages/shared/purchase/GRNDetail'
+import GRNCreate from './pages/shared/purchase/GRNCreate'
+
+// ============================================================
+// NEW: INVENTORY MODULE IMPORTS (Shared)
+// ============================================================
+import StockList from './pages/shared/inventory/StockList'
+import StockLedger from './pages/shared/inventory/StockLedger'
+import IssueSlips from './pages/shared/inventory/IssueSlips'
+import IssueSlipDetail from './pages/shared/inventory/IssueSlipDetail'
+import Reservations from './pages/shared/inventory/Reservations'
+import ReservationDetail from './pages/shared/inventory/ReservationDetail'
+import WarehouseList from './pages/shared/inventory/WarehouseList'
+import WarehouseDetail from './pages/shared/inventory/WarehouseDetail'
+import ItemMasterList from './pages/shared/inventory/ItemMasterList'
+import ItemMasterDetail from './pages/shared/inventory/ItemMasterDetail'
+
+// ============================================================
+// NEW: QC MODULE IMPORTS (Shared)
+// ============================================================
+// import Inspections from './pages/shared/qc/Inspections'
+// import InspectionDetail from './pages/shared/qc/InspectionDetail'
+// import NCRList from './pages/shared/qc/NCRList'
+// import NCRDetail from './pages/shared/qc/NCRDetail'
 
 
 function ProtectedRoute({ children, allowedRole }) {
@@ -111,7 +176,9 @@ const router = createBrowserRouter([
   { path: '/forgot-password', element: <ForgotPassword /> },
   { path: '/reset-password', element: <ResetPassword /> },
   
-  // Employee routes
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // EMPLOYEE ROUTES
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   {
     path: '/employee',
     element: (
@@ -120,7 +187,7 @@ const router = createBrowserRouter([
       </ProtectedRoute>
     ),
     children: [
-      // Sales & Marketing routes
+      // ── Sales & Marketing ──────────────────────────────────────────────
       { index: true, element: <Navigate to="dashboard" replace /> },
       { path: 'dashboard', element: <Dashboard /> },
       { path: 'customers', element: <Customers /> },
@@ -149,30 +216,77 @@ const router = createBrowserRouter([
       { path: 'notifications', element: <NotificationsPage /> },
       { path: 'notifications/:id', element: <NotificationDetail /> },
 
-      // Logistics routes (shared - same component for both roles)
-      // { path: 'logistics/dashboard', element: <LogisticsDashboard role="employee" /> },
+      { path: 'products', element: <Products role="employee" basePath="/employee/products" /> }, 
+      { path: 'products/list', element: <ProductList role="employee" basePath="/employee/products" /> },
+      { path: 'products/:id', element: <ProductDetail role="employee" basePath="/employee/products" /> },
+
+
+      // ── Engineering (View Only) ──────────────────────────────────────
+      // { path: 'engineering/items', element: <EngineeringItems role="employee" /> },
+      { path: 'engineering/items/list', element: <EngineeringItemList role="employee" /> },
+      { path: 'engineering/items/:id', element: <EngineeringItemDetail role="employee" /> },
+      // { path: 'engineering/boms', element: <BOMs role="employee" /> },
+      { path: 'engineering/boms/list', element: <BOMList role="employee" /> },
+      { path: 'engineering/boms/:id', element: <BOMDetail role="employee" /> },
+
+      // ── Logistics (Shared) ────────────────────────────────────────────
       { path: 'logistics/pending-invoices', element: <PendingInvoices role="employee" /> },
       { path: 'logistics/create-dispatch/:orderId', element: <CreateDispatch role="employee" /> },
       { path: 'logistics/back-orders', element: <BackOrders role="employee" /> },
       { path: 'logistics/back-orders/:id', element: <BackOrderDetail role="employee" /> },
-
       { path: 'logistics/invoices', element: <Invoices role="employee" /> },
       { path: 'logistics/invoices/create', element: <CreateInvoice role="employee" /> },
       { path: 'logistics/invoices/:id', element: <InvoiceDetail role="employee" /> },
-
       { path: 'logistics/order-tracking', element: <OrderTracking role="employee" /> },
       { path: 'logistics/order/:id', element: <LogisticsOrderDetail role="employee" /> },
-
       { path: 'logistics/dashboard', element: <LogisticsDashboard role="employee" /> },
-
       { path: 'logistics/order-logistics', element: <OrderLogisticsList role="employee" /> },
       { path: 'logistics/order-logistics/:id', element: <OrderLogisticsDetail role="employee" /> },
 
-    
+      // ── Vendors (Shared) ──────────────────────────────────────────────
+      { path: 'vendors', element: <Vendors role="employee" /> },
+      { path: 'vendors/list', element: <VendorList role="employee" basePath="/employee/vendors" /> },
+      { path: 'vendors/:id', element: <VendorDetail role="employee" /> },
+      { path: 'vendors/avl', element: <AVLList role="employee" /> },
+      { path: 'vendors/avl/:id', element: <AVLDetail role="employee" /> },
+
+      // ── Purchase (Coming Soon) ────────────────────────────────────────
+      { path: 'purchase/indents', element: <IndentList role="employee" /> },
+      { path: 'purchase/indents/new', element: <IndentCreate role="employee" /> },
+      { path: 'purchase/indents/:id', element: <IndentDetail role="employee" /> },
+      { path: 'purchase/rfqs', element: <RFQList role="employee" /> },
+      { path: 'purchase/rfqs/new', element: <RFQCreate role="employee" /> },
+      { path: 'purchase/rfqs/:id', element: <RFQDetail role="employee" /> },
+      { path: 'purchase/purchase-orders', element: <POList role="employee" /> },
+      { path: 'purchase/purchase-orders/new', element: <POCreate role="employee" /> },
+      { path: 'purchase/purchase-orders/:id', element: <PODetail role="employee" /> },
+      { path: 'purchase/grns', element: <GRNList role="employee" /> },
+      { path: 'purchase/grns/:id', element: <GRNDetail role="employee" /> },
+      { path: 'purchase/grns/new', element: <GRNCreate role="employee" /> },
+
+      // ── Inventory (Coming Soon) ───────────────────────────────────────
+      { path: 'inventory/stock', element: <StockList role="employee" /> },
+      { path: 'inventory/ledger', element: <StockLedger role="employee" /> },
+      { path: 'inventory/issue-slips', element: <IssueSlips role="employee" /> },
+      { path: 'inventory/issue-slips/:id', element: <IssueSlipDetail role="employee" /> },
+      { path: 'inventory/reservations', element: <Reservations role="employee" /> },
+      { path: 'inventory/reservations/:id', element: <ReservationDetail role="employee" /> },
+      { path: 'inventory/warehouses', element: <WarehouseList role="employee" /> },
+      { path: 'inventory/warehouses/:id', element: <WarehouseDetail role="employee" /> },
+      { path: 'inventory/items', element: <ItemMasterList role="employee" /> },
+      { path: 'inventory/items/:id', element: <ItemMasterDetail role="employee" /> },
+
+      // ── QC (Coming Soon) ──────────────────────────────────────────────
+      // { path: 'qc/inspections', element: <Inspections role="employee" /> },
+      // { path: 'qc/inspections/:id', element: <InspectionDetail role="employee" /> },
+      // { path: 'qc/ncrs', element: <NCRList role="employee" /> },
+      // { path: 'qc/ncrs/:id', element: <NCRDetail role="employee" /> },
     ],
   },
   
-  // Manager routes
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // MANAGER ROUTES
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   {
     path: '/manager',
     element: (
@@ -181,7 +295,7 @@ const router = createBrowserRouter([
       </ProtectedRoute>
     ),
     children: [
-      // Sales & Marketing routes
+      // ── Sales & Marketing ──────────────────────────────────────────────
       { index: true, element: <Navigate to="dashboard" replace /> },
       { path: 'dashboard', element: <ManagerDashboard /> },
       { path: 'enquiries', element: <ManagerEnquiries /> },
@@ -209,27 +323,94 @@ const router = createBrowserRouter([
       { path: 'reports/visit-reports/:id', element: <ManagerVisitReportDetail /> },
       { path: 'reports/custom', element: <CustomReports role="manager" /> },
 
-      // Logistics routes (shared - same component for both roles)
-  
+      // In manager routes (under /manager)
+
+      // ── Products (Full Access for Manager) ─────────────────────────────────────
+      { path: 'products', element: <Products role="manager" basePath="/manager/products" /> },
+      { path: 'products/list', element: <ProductList role="manager" basePath="/manager/products" /> },
+      { path: 'products/:id', element: <ProductDetail role="manager" basePath="/manager/products" /> },
+      { path: 'products/new', element: <ProductForm role="manager" basePath="/manager/products" /> },
+      { path: 'products/:id/edit', element: <ProductForm role="manager" basePath="/manager/products" /> },
+      
+      // ── PROJECTS (Manager Only) ──────────────────────────────────────
+      // { path: 'projects', element: <Projects /> },
+      { path: 'projects/list', element: <ProjectList /> },
+      { path: 'projects/new', element: <CreateProject /> },
+      { path: 'projects/:id', element: <ProjectDetail /> },
+
+      // ── MRP (Manager Only - Coming Soon) ──────────────────────────────
+      { path: 'mrp/runs', element: <MRPRuns /> },
+      { path: 'mrp/runs/:id', element: <MRPRunDetail /> },
+
+      // ── Engineering (Full Access - Create/Approve) ────────────────────
+      // { path: 'engineering/items', element: <EngineeringItems role="manager" /> },
+      { path: 'engineering/items/list', element: <EngineeringItemList role="manager" /> },
+      { path: 'engineering/items/:id', element: <EngineeringItemDetail role="manager" /> },
+
+      { path: 'engineering/items/new', element: <EngineeringItemCreate role="manager" /> },
+      { path: 'engineering/items/:id', element: <EngineeringItemDetail role="manager" /> },
+
+      // { path: 'engineering/boms', element: <BOMs role="manager" /> },
+      { path: 'engineering/boms/list', element: <BOMList role="manager" /> },
+      { path: 'engineering/boms/:id', element: <BOMDetail role="manager" /> },
+
+      { path: 'engineering/boms/new', element: <BOMCreate role="manager" /> },
+      { path: 'engineering/boms/:id', element: <BOMDetail role="manager" /> },
+
+      // ── Logistics (Shared) ────────────────────────────────────────────
       { path: 'logistics/pending-invoices', element: <PendingInvoices role="manager" /> },
       { path: 'logistics/back-orders', element: <BackOrders role="manager" /> },
       { path: 'logistics/create-dispatch/:orderId', element: <CreateDispatch role="manager" /> },
       { path: 'logistics/back-orders/:id', element: <BackOrderDetail role="manager" /> },
-
       { path: 'logistics/invoices', element: <Invoices role="manager" /> },
       { path: 'logistics/invoices/create', element: <CreateInvoice role="manager" /> },
       { path: 'logistics/invoices/:id', element: <InvoiceDetail role="manager" /> },
-      
       { path: 'logistics/order-tracking', element: <OrderTracking role="manager" /> },
       { path: 'logistics/order/:id', element: <LogisticsOrderDetail role="manager" /> },
-
       { path: 'logistics/dashboard', element: <LogisticsDashboard role="manager" /> },
-
       { path: 'logistics/order-logistics', element: <OrderLogisticsList role="manager" /> },
       { path: 'logistics/order-logistics/:id', element: <OrderLogisticsDetail role="manager" /> },
 
+      // ── Vendors (Shared) ──────────────────────────────────────────────
+      { path: 'vendors', element: <Vendors role="manager" /> },
+      { path: 'vendors/list', element: <VendorList role="manager" basePath="/manager/vendors" /> },
+      { path: 'vendors/:id', element: <VendorDetail role="manager" /> },
+      { path: 'vendors/avl', element: <AVLList role="manager" /> },
+      { path: 'vendors/avl/:id', element: <AVLDetail role="manager" /> },
 
-    ]},
+      // ── Purchase (Coming Soon) ────────────────────────────────────────
+      { path: 'purchase/indents', element: <IndentList role="manager" /> },
+      { path: 'purchase/indents/new', element: <IndentCreate role="manager" /> },
+      { path: 'purchase/indents/:id', element: <IndentDetail role="manager" /> },
+      { path: 'purchase/rfqs', element: <RFQList role="manager" /> },
+      { path: 'purchase/rfqs/new', element: <RFQCreate role="manager" /> },
+      { path: 'purchase/rfqs/:id', element: <RFQDetail role="manager" /> },
+      { path: 'purchase/purchase-orders', element: <POList role="manager" /> },
+      { path: 'purchase/purchase-orders/new', element: <POCreate role="manager" /> },
+      { path: 'purchase/purchase-orders/:id', element: <PODetail role="manager" /> },
+      { path: 'purchase/grns', element: <GRNList role="manager" /> },
+      { path: 'purchase/grns/:id', element: <GRNDetail role="manager" /> },
+      { path: 'purchase/grns/new', element: <GRNCreate role="manager" /> },
+
+      // ── Inventory (Coming Soon) ───────────────────────────────────────
+      { path: 'inventory/stock', element: <StockList role="manager" /> },
+      { path: 'inventory/ledger', element: <StockLedger role="manager" /> },
+      { path: 'inventory/issue-slips', element: <IssueSlips role="manager" /> },
+      { path: 'inventory/issue-slips/:id', element: <IssueSlipDetail role="manager" /> },
+      { path: 'inventory/reservations', element: <Reservations role="manager" /> },
+      { path: 'inventory/reservations/:id', element: <ReservationDetail role="manager" /> },
+      { path: 'inventory/warehouses', element: <WarehouseList role="manager" /> },
+      { path: 'inventory/warehouses/:id', element: <WarehouseDetail role="manager" /> },
+      { path: 'inventory/items', element: <ItemMasterList role="manager" /> },
+      { path: 'inventory/items/:id', element: <ItemMasterDetail role="manager" /> },
+      
+      // ── QC (Coming Soon) ──────────────────────────────────────────────
+      // { path: 'qc/inspections', element: <Inspections role="manager" /> },
+      // { path: 'qc/inspections/:id', element: <InspectionDetail role="manager" /> },
+      // { path: 'qc/ncrs', element: <NCRList role="manager" /> },
+      // { path: 'qc/ncrs/:id', element: <NCRDetail role="manager" /> },
+    ],
+  },
   
   // Root and catch-all routes
   { path: '/', element: <RootRedirect /> },

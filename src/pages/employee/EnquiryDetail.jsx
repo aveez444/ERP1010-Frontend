@@ -3,6 +3,8 @@ import { useNavigate, useParams } from 'react-router-dom'
 import api from '../../api/axios'
 import Toast from '../../components/Toast'
 import CreateQuoteModal from '../../components/modals/CreateQuoteModal'
+import DelayReasonModal from '../../components/modals/DelayReasonModal'
+import RevisionHistory from '../../components/RevisionHistory'
 import { printEnquiryDetail } from '../../components/PrintEnquiryDetail'
 
 const PRIMARY = '#122C41'
@@ -460,6 +462,21 @@ export default function EnquiryDetail({ basePath = '/employee/enquiries' }) {
   const [regretOpen, setRegretOpen] = useState(false)
   const [quoteOpen, setQuoteOpen]   = useState(false)
   const [toast, setToast] = useState(null)
+  
+  // New states for delay and revision
+  const [delayModal, setDelayModal] = useState({ open: false, actionType: null, pendingAction: null })
+  const [showRevisionHistory, setShowRevisionHistory] = useState(false)
+  const [pendingQuoteAction, setPendingQuoteAction] = useState(null)
+
+  // Check if enquiry is overdue
+  const isOverdue = () => {
+    if (!enquiry?.due_date) return false
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    const dueDate = new Date(enquiry.due_date)
+    dueDate.setHours(0, 0, 0, 0)
+    return dueDate < today && !['LOST', 'REGRET', 'PO_RECEIVED'].includes(enquiry.status)
+  }
 
   const load = () => {
     setLoading(true)
@@ -470,6 +487,96 @@ export default function EnquiryDetail({ basePath = '/employee/enquiries' }) {
   }
 
   useEffect(() => { load() }, [id])
+
+  // Wrapper for actions that might need delay reason
+  const executeWithDelayCheck = async (action, actionType, ...args) => {
+    // If overdue, show delay modal first
+    if (isOverdue()) {
+      setDelayModal({
+        open: true,
+        actionType,
+        pendingAction: () => action(...args)
+      })
+      return
+    }
+    // Otherwise execute directly
+    return action(...args)
+  }
+
+  const handleEditSave = () => {
+    // This is called after successful edit - check if revision was created
+    setToast('Enquiry updated successfully!')
+    load()
+  }
+
+  const handleCreateQuote = () => {
+    executeWithDelayCheck(() => setQuoteOpen(true), 'quote')
+  }
+
+  const handleStatusChange = async (newStatus, reason = null) => {
+    try {
+      const payload = { status: newStatus }
+      if (reason) payload.rejection_reason = reason
+      
+      // If overdue and status change, include delay_reason
+      if (isOverdue()) {
+        // The delay reason was already captured in the modal
+        payload.delay_reason = delayModal.pendingReason || 'Status change on overdue enquiry'
+      }
+      
+      await api.patch(`/enquiries/${id}/`, payload)
+      setToast(`Enquiry status updated to ${newStatus}`)
+      load()
+    } catch (error) {
+      console.error('Status update error:', error)
+      if (error.response?.data?.delay_reason) {
+        // Show delay modal if server requires delay reason
+        setDelayModal({
+          open: true,
+          actionType: 'update',
+          pendingAction: () => handleStatusChange(newStatus, reason)
+        })
+      } else {
+        alert(error.response?.data ? JSON.stringify(error.response.data, null, 2) : 'Something went wrong')
+      }
+    }
+  }
+
+  // Handle update with revision option
+  const handleUpdateWithRevision = async (updatedData, isRevision = false, revisionReason = '') => {
+    try {
+      const payload = { ...updatedData }
+      if (isRevision) {
+        payload.is_revision = true
+        payload.revision_reason_input = revisionReason
+      }
+      
+      // If overdue, include delay_reason
+      if (isOverdue()) {
+        payload.delay_reason = delayModal.pendingReason || 'Update on overdue enquiry'
+      }
+      
+      const response = await api.patch(`/enquiries/${id}/`, payload)
+      
+      if (isRevision && response.data.revision_number) {
+        setToast(`Revision R${response.data.revision_number} created successfully!`)
+      } else {
+        setToast('Enquiry updated successfully!')
+      }
+      load()
+      return response.data
+    } catch (error) {
+      if (error.response?.data?.delay_reason) {
+        setDelayModal({
+          open: true,
+          actionType: 'update',
+          pendingAction: () => handleUpdateWithRevision(updatedData, isRevision, revisionReason)
+        })
+      } else {
+        alert(error.response?.data ? JSON.stringify(error.response.data, null, 2) : 'Update failed')
+      }
+    }
+  }
 
   if (loading) return (
     <div style={{ display:'flex', alignItems:'center', justifyContent:'center', height:300, fontFamily:FONT, color:'#94a3b8', gap:12 }}>
