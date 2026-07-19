@@ -2,6 +2,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import api from '../../../api/axios'
+import { INDIAN_STATES } from '../../../constants/indianStates'
 
 const PRIMARY = "#122C41"
 const BORDER = "#e2e8f0"
@@ -249,7 +250,12 @@ function AddressCard({ title, data, onChange, accentColor }) {
             <Input value={data.city} onChange={e => onChange({ ...data, city: e.target.value })} />
           </Field>
           <Field label="State">
-            <Input value={data.state} onChange={e => onChange({ ...data, state: e.target.value })} />
+            <Select value={data.state ?? ""} onChange={e => onChange({ ...data, state: e.target.value })}>
+              <option value="">Select State</option>
+              {INDIAN_STATES.map(s => (
+                <option key={s.code} value={s.name}>{s.name}</option>
+              ))}
+            </Select>
           </Field>
           <Field label="Pincode">
             <Input value={data.pincode} onChange={e => onChange({ ...data, pincode: e.target.value })} />
@@ -391,7 +397,12 @@ function InvoicingTab({
                 <Input value={gst.consignee} onChange={e => setGst(p => ({ ...p, consignee: e.target.value }))} />
               </Field>
               <Field label="State Code">
-                <Input value={gst.state_code} onChange={e => setGst(p => ({ ...p, state_code: e.target.value }))} />
+                <Select value={gst.state_code ?? ""} onChange={e => setGst(p => ({ ...p, state_code: e.target.value }))}>
+                  <option value="">Select State</option>
+                  {INDIAN_STATES.map(s => (
+                    <option key={s.code} value={s.code}>{s.code} - {s.name}</option>
+                  ))}
+                </Select>
               </Field>
             </div>
 

@@ -213,6 +213,19 @@ export default function ManagerEnquiries() {
     return '—'
   }
 
+  // ─── Get Regional Manager name ─────────────────────────────────────────────
+  const getRegionalManager = (enquiry) => {
+    // Use regional_manager_name from API if available
+    if (enquiry.regional_manager_name) {
+      return enquiry.regional_manager_name
+    }
+    // Fallback to mapping from empMap
+    if (enquiry.regional_manager) {
+      return empMap[enquiry.regional_manager] || empMap[String(enquiry.regional_manager)] || '—'
+    }
+    return '—'
+  }
+
   // Get unique list of creators for dropdown
   const creatorsList = useMemo(() => {
     const creators = new Set()
@@ -245,13 +258,14 @@ export default function ManagerEnquiries() {
     })
 
   const handleExport = () => {
-    const headers = ['Enquiry #','Date','Target Date','Entity Name','Status','Sales Rep','Created By','Value','Source','Days','Priority','Phone','Type','Location']
+    const headers = ['Enquiry #','Date','Target Date','Entity Name','Status','Sales Rep','Created By','Regional Manager','Value','Source','Days','Priority','Phone','Type','Location']
     const rows = filtered.map(e => {
       const cs = e.customer_detail || e.customer_snapshot || {}
       return [
         e.enquiry_number || '', e.enquiry_date || '', e.target_submission_date || '',
         cs.company_name || '', e.status || '', getSalesRep(e.assigned_to),
         getCreatedByName(e),
+        getRegionalManager(e),
         e.prospective_value ? `${e.currency || 'INR'} ${e.prospective_value}` : '',
         e.source_of_enquiry || '', daysSince(e.last_activity_at) ?? '—',
         e.priority || '—', cs.phone || cs.telephone_primary || '', e.enquiry_type || '',
@@ -281,7 +295,7 @@ export default function ManagerEnquiries() {
     { label: 'Under Negotiation', value: stats?.under_negotiation ?? '—' },
     { 
       label: 'Enquiry Lost', 
-      value: stats?.lost ?? '—',  // ← Fixed: shows actual number, not percentage
+      value: stats?.lost ?? '—',
       trend: 'down', 
       trendLabel: stats?.lost !== undefined ? `Dropped by ${stats.lost} since last month` : undefined, 
       highlight: true 
@@ -603,12 +617,12 @@ export default function ManagerEnquiries() {
 
         {/* Table */}
         <div style={{ overflowX: 'auto', borderRadius: 10, border: `1px solid ${BORDER}` }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 1300 }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 1400 }}>
             <thead>
               <tr>
                 {[
                   'Enquiry Number','Date','Target Date','Entity Name','Status',
-                  'Sales Rep','Created By','Prospective Value','Source','Days Since Activity',
+                  'Sales Rep','Created By','Regional Manager','Prospective Value','Source','Days Since Activity',
                   'Priority','Phone (Mobile)','Enq. Type','Location',
                 ].map(h => <th key={h}>{h}</th>)}
               </tr>
@@ -616,7 +630,7 @@ export default function ManagerEnquiries() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={14} style={{ padding: 48, textAlign: 'center', color: '#94a3b8' }}>
+                  <td colSpan={15} style={{ padding: 48, textAlign: 'center', color: '#94a3b8' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
                       <Spinner /> Loading...
                     </div>
@@ -625,7 +639,7 @@ export default function ManagerEnquiries() {
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={14} style={{ padding: 48, textAlign: 'center', color: '#94a3b8', fontSize: 13 }}>
+                  <td colSpan={15} style={{ padding: 48, textAlign: 'center', color: '#94a3b8', fontSize: 13 }}>
                     No enquiries found.
                     <br />
                     <button onClick={() => setShowModal(true)} style={{ marginTop: 8, background: 'none', border: 'none', color: '#2563eb', cursor: 'pointer', fontSize: 13, fontFamily: FONT }}>
@@ -648,6 +662,7 @@ export default function ManagerEnquiries() {
                       <td><StatusBadge status={enq.status} /></td>
                       <td>{getSalesRep(enq.assigned_to)}</td>
                       <td>{getCreatedByName(enq)}</td>
+                      <td>{getRegionalManager(enq)}</td>
                       <td style={{ fontWeight: 500 }}>
                         {enq.prospective_value ? `${enq.currency || 'INR'} ${Number(enq.prospective_value).toLocaleString('en-IN')}` : '—'}
                       </td>

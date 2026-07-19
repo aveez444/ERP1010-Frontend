@@ -37,6 +37,8 @@ const ic = {
   pkg:      'M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z',
   package:  'M4 4h16v16H4zM9 9h6M9 13h6M9 17h4',
   box:      'M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5', // ← ADD THIS for E-Way Bill
+  shield:   'M12 2L3 7v6c0 5 3.8 9.4 9 11 5.2-1.6 9-6 9-11V7l-9-5z',
+  refresh:  'M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15',
 }
 
 // ── Status Badge ───────────────────────────────────────────────────────────────
@@ -133,6 +135,207 @@ function CancelInvoiceModal({ invoice, onClose, onDone }) {
   )
 }
 
+// ── E-Invoice ──────────────────────────────────────────────────────────────────
+
+const EINVOICE_STATUS_MAP = {
+  PENDING:   { bg: '#f1f5f9', color: '#475569', dot: '#94a3b8', label: 'Pending' },
+  SUBMITTED: { bg: '#eff6ff', color: '#1d4ed8', dot: '#3b82f6', label: 'Submitted' },
+  ACTIVE:    { bg: '#e6fff5', color: '#0a9e6e', dot: '#0fc878', label: 'Active' },
+  CANCELLED: { bg: '#f1f5f9', color: '#475569', dot: '#94a3b8', label: 'Cancelled' },
+  FAILED:    { bg: '#fef2f2', color: '#dc2626', dot: '#ef4444', label: 'Failed' },
+}
+
+const EINVOICE_CANCEL_REASONS = [
+  { value: '1', label: 'Duplicate' },
+  { value: '2', label: 'Data Entry Error' },
+  { value: '3', label: 'Order Cancelled' },
+  { value: '4', label: 'Other' },
+]
+
+function EInvoiceStatusBadge({ status }) {
+  const s = EINVOICE_STATUS_MAP[status] || { bg: '#f1f5f9', color: '#475569', dot: '#94a3b8', label: status || '—' }
+  return (
+    <span style={{
+      display: 'inline-flex', alignItems: 'center', gap: 6,
+      background: s.bg, color: s.color,
+      padding: '5px 14px', borderRadius: 99, fontSize: 12, fontWeight: 700
+    }}>
+      <span style={{ width: 7, height: 7, borderRadius: '50%', background: s.dot }} />
+      {s.label}
+    </span>
+  )
+}
+
+// Cancel E-Invoice (IRN) modal — reason dropdown + optional remarks, same
+// shape as CancelInvoiceModal but posts to /einvoice/cancel/.
+function CancelEInvoiceModal({ invoice, onClose, onDone }) {
+  const [reason, setReason] = useState('4')
+  const [remarks, setRemarks] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState(null)
+
+  const handleCancel = async () => {
+    setSaving(true)
+    setError(null)
+    try {
+      await api.post(`/logistics/invoices/${invoice.id}/einvoice/cancel/`, { reason, remarks })
+      onDone()
+      onClose()
+    } catch (err) {
+      setError(err.response?.data?.error || 'Failed to cancel e-invoice.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1001, backdropFilter: 'blur(4px)', padding: 20 }}>
+      <div style={{ background: '#fff', borderRadius: 16, maxWidth: 440, width: '100%', padding: 32, boxShadow: '0 25px 60px rgba(0,0,0,.2)', fontFamily: FONT }}>
+        <div style={{ width: 52, height: 52, borderRadius: '50%', background: '#fef2f2', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
+          <Icon d={ic.cancel} size={22} color="#dc2626" />
+        </div>
+        <div style={{ textAlign: 'center', marginBottom: 20 }}>
+          <div style={{ fontSize: 17, fontWeight: 700, color: '#111827', marginBottom: 6 }}>Cancel E-Invoice?</div>
+          <div style={{ fontSize: 13, color: '#6b7280' }}>
+            This cancels the IRN for <strong>{invoice.invoice_number}</strong> with the IRP. This cannot be undone.
+          </div>
+        </div>
+
+        <div style={{ marginBottom: 14 }}>
+          <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 6 }}>Reason</label>
+          <select
+            value={reason}
+            onChange={e => setReason(e.target.value)}
+            style={{ width: '100%', padding: '10px 12px', border: `1.5px solid ${BORDER}`, borderRadius: 8, fontSize: 13, fontFamily: FONT, boxSizing: 'border-box' }}
+          >
+            {EINVOICE_CANCEL_REASONS.map(r => (
+              <option key={r.value} value={r.value}>{r.label}</option>
+            ))}
+          </select>
+        </div>
+
+        <div style={{ marginBottom: 20 }}>
+          <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 6 }}>Remarks (optional)</label>
+          <textarea
+            value={remarks}
+            onChange={e => setRemarks(e.target.value)}
+            rows={3}
+            style={{ width: '100%', padding: '10px 12px', border: `1.5px solid ${BORDER}`, borderRadius: 8, fontSize: 13, fontFamily: FONT, boxSizing: 'border-box', resize: 'vertical' }}
+          />
+        </div>
+
+        {error && (
+          <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', fontSize: 12.5, padding: '10px 14px', borderRadius: 8, marginBottom: 16 }}>
+            {error}
+          </div>
+        )}
+
+        <div style={{ display: 'flex', gap: 10 }}>
+          <button onClick={onClose} style={{ flex: 1, padding: '11px 0', borderRadius: 9, border: `1px solid ${BORDER}`, background: '#fff', color: '#4b5563', fontSize: 13.5, fontWeight: 600, cursor: 'pointer', fontFamily: FONT }}>
+            Keep E-Invoice
+          </button>
+          <button onClick={handleCancel} disabled={saving} style={{ flex: 1, padding: '11px 0', borderRadius: 9, border: 'none', background: '#dc2626', color: '#fff', fontSize: 13.5, fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? .7 : 1, fontFamily: FONT }}>
+            {saving ? 'Cancelling…' : 'Yes, Cancel IRN'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// E-Invoice section card — mirrors the Packaging Slip / Delivery Challan
+// SectionCard pattern already used on this page.
+function EInvoiceSection({ invoice, role, onGenerate, generating, genError, onCancelClick, onDownload }) {
+  const einvoice = invoice.einvoice || null
+  const status = einvoice?.status
+
+  return (
+    <SectionCard title="E-Invoice (IRN)" icon={ic.shield}>
+      {/* No IRN yet */}
+      {!einvoice && (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+          <div style={{ fontSize: 13, color: '#6b7280' }}>
+            {invoice.status === 'CONFIRMED'
+              ? 'No e-invoice has been generated for this invoice yet.'
+              : 'Confirm this invoice to enable e-invoice (IRN) generation.'}
+          </div>
+          {invoice.status === 'CONFIRMED' && (
+            <button
+              onClick={onGenerate}
+              disabled={generating}
+              style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '9px 20px', background: PRIMARY, color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: generating ? 'not-allowed' : 'pointer', opacity: generating ? .7 : 1, fontFamily: FONT }}
+            >
+              <Icon d={ic.shield} color="#fff" size={14} /> {generating ? 'Generating…' : 'Generate E-Invoice'}
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Failed */}
+      {einvoice && status === 'FAILED' && (
+        <>
+          <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', fontSize: 13, padding: '12px 16px', borderRadius: 8, marginBottom: 16 }}>
+            <strong>Generation failed:</strong> {einvoice.error_message || 'IRP rejected the invoice.'}
+          </div>
+          <button
+            onClick={onGenerate}
+            disabled={generating}
+            style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '9px 20px', background: PRIMARY, color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: generating ? 'not-allowed' : 'pointer', opacity: generating ? .7 : 1, fontFamily: FONT }}
+          >
+            <Icon d={ic.refresh} color="#fff" size={14} /> {generating ? 'Retrying…' : 'Retry'}
+          </button>
+        </>
+      )}
+
+      {/* Active / Cancelled / Pending / Submitted — show details we have */}
+      {einvoice && status !== 'FAILED' && (
+        <>
+          <div style={{ marginBottom: 16 }}>
+            <EInvoiceStatusBadge status={status} />
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 20 }}>
+            <InfoRow label="IRN" value={einvoice.irn ? <span style={{ fontFamily: 'monospace', fontSize: 11.5, wordBreak: 'break-all' }}>{einvoice.irn}</span> : '—'} />
+            <InfoRow label="Ack No." value={einvoice.ack_no} />
+            <InfoRow label="Ack Date" value={fmtDateTime(einvoice.ack_date)} />
+          </div>
+
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            {status === 'ACTIVE' && (
+              <button
+                onClick={onDownload}
+                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 18px', background: '#fff', color: PRIMARY, border: `1.5px solid ${PRIMARY}`, borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT }}
+              >
+                <Icon d={ic.print} color={PRIMARY} /> View E-Invoice PDF
+              </button>
+            )}
+            {status === 'ACTIVE' && einvoice.can_cancel && (
+              <button
+                onClick={onCancelClick}
+                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 18px', background: '#fff', color: '#dc2626', border: '1.5px solid #fecaca', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT }}
+              >
+                <Icon d={ic.cancel} color="#dc2626" /> Cancel E-Invoice
+              </button>
+            )}
+            {status === 'ACTIVE' && !einvoice.can_cancel && (
+              <div style={{ fontSize: 12, color: '#94a3b8', display: 'flex', alignItems: 'center' }}>
+                IRN can only be cancelled within 24 hours of acknowledgement.
+              </div>
+            )}
+          </div>
+        </>
+      )}
+
+      {genError && (
+        <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', fontSize: 12.5, padding: '10px 14px', borderRadius: 8, marginTop: 14 }}>
+          {genError}
+        </div>
+      )}
+    </SectionCard>
+  )
+}
+
+
+
 // ── Packaging Slip Card (for viewing) ──────────────────────────────────────────
 
 function PackagingSlipCard({ packagingSlip }) {
@@ -209,6 +412,9 @@ export default function InvoiceDetail({ role = 'manager' }) {
   const [cancelOpen, setCancelOpen] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [toast, setToast]           = useState(null)
+  const [einvoiceCancelOpen, setEinvoiceCancelOpen] = useState(false)
+  const [einvoiceGenerating, setEinvoiceGenerating] = useState(false)
+  const [einvoiceGenError, setEinvoiceGenError]     = useState(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -239,6 +445,58 @@ export default function InvoiceDetail({ role = 'manager' }) {
       alert(err.response?.data?.error || 'Failed to confirm invoice.')
     } finally {
       setConfirming(false)
+    }
+  }
+
+  const handleGenerateEInvoice = async () => {
+    setEinvoiceGenerating(true)
+    setEinvoiceGenError(null)
+    try {
+      await api.post(`/logistics/invoices/${id}/einvoice/generate/`)
+      showToast('E-invoice generated successfully.')
+      load()
+    } catch (err) {
+      // EInvoiceGenerateView returns 502 with {error, details} when IRP
+      // rejects the invoice (bad HSN, invalid GSTIN, wrong state code, etc).
+      // Surface `error` directly rather than a generic failure message.
+      setEinvoiceGenError(err.response?.data?.error || 'Failed to generate e-invoice.')
+      load() // refresh so a FAILED record (with its own error_message) shows if one was created
+    } finally {
+      setEinvoiceGenerating(false)
+    }
+  }
+
+  const handleDownloadInvoice = async () => {
+    try {
+      const res = await api.get(`/logistics/invoices/${id}/pdf/?download=true`, {
+        responseType: 'blob'
+      })
+      const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }))
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `${invoice?.invoice_number || 'Invoice'}.pdf`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      window.URL.revokeObjectURL(url)
+    } catch (err) {
+      alert('Failed to download invoice PDF.')
+    }
+  }
+
+  const handleDownloadEInvoicePdf = async () => {
+    try {
+      const res = await api.get(`/logistics/invoices/${id}/einvoice/pdf/?download=true`, { responseType: 'blob' })
+      const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }))
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `EInvoice_${invoice?.invoice_number || id}.pdf`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      window.URL.revokeObjectURL(url)
+    } catch (err) {
+      alert('Failed to download e-invoice PDF. Make sure the IRN has been generated.')
     }
   }
 
@@ -305,6 +563,32 @@ export default function InvoiceDetail({ role = 'manager' }) {
             {/* Print — always available */}
             <button onClick={() => window.print()} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 18px', background: 'rgba(255,255,255,.12)', color: '#fff', border: '1.5px solid rgba(255,255,255,.3)', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT }}>
               <Icon d={ic.print} color="#fff" /> Print
+            </button>
+
+            {/* Download Invoice PDF — always available */}
+            <button
+              onClick={handleDownloadInvoice}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '8px 18px',
+                background: 'rgba(255,255,255,.12)',
+                color: '#fff',
+                border: '1.5px solid rgba(255,255,255,.3)',
+                borderRadius: 8,
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+                fontFamily: FONT
+              }}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              Download PDF
             </button>
 
             {/* Edit — only for DRAFT */}
@@ -431,6 +715,19 @@ export default function InvoiceDetail({ role = 'manager' }) {
             <InfoRow label="Payment Due Date"   value={fmtDate(invoice.payment_due_date)} />
           </SectionCard>
         </div>
+
+        {/* ── E-Invoice Section — hidden for DRAFT, since totals must be locked first ── */}
+        {!isDraft && (
+          <EInvoiceSection
+            invoice={invoice}
+            role={role}
+            generating={einvoiceGenerating}
+            genError={einvoiceGenError}
+            onGenerate={handleGenerateEInvoice}
+            onCancelClick={() => setEinvoiceCancelOpen(true)}
+            onDownload={handleDownloadEInvoicePdf}
+          />
+        )}
 
         {/* ── Packaging Slip Section ── */}
         {invoice.packaging_slip && <PackagingSlipCard packagingSlip={invoice.packaging_slip} />}
@@ -593,6 +890,13 @@ export default function InvoiceDetail({ role = 'manager' }) {
           invoice={invoice}
           onClose={() => setCancelOpen(false)}
           onDone={() => { load(); showToast('Invoice cancelled.') }}
+        />
+      )}
+      {einvoiceCancelOpen && (
+        <CancelEInvoiceModal
+          invoice={invoice}
+          onClose={() => setEinvoiceCancelOpen(false)}
+          onDone={() => { load(); showToast('E-invoice cancelled.') }}
         />
       )}
     </div>
