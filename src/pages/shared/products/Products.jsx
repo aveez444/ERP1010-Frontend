@@ -136,7 +136,7 @@ export default function Products({ basePath = '/shared/products' }) {
       if (debouncedCategory) params.category = debouncedCategory
       if (debouncedProductType) params.product_type = debouncedProductType
       
-      const res = await api.get('/products/products/stats/', { params })
+      const res = await api.get('/products/stats/', { params })
       
       setStats({
         total_products: res.data.total_products || 0,
@@ -169,7 +169,7 @@ export default function Products({ basePath = '/shared/products' }) {
       if (debouncedCategory) params.category = debouncedCategory
       if (debouncedProductType) params.product_type = debouncedProductType
       
-      const res = await api.get('/products/products/', { params })
+      const res = await api.get('/products/', { params })
       
       let results = []
       let count = 0

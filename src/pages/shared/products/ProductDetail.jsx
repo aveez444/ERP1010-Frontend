@@ -95,7 +95,7 @@ export default function ProductDetail({ role = 'shared', basePath = '/shared/pro
   const fetchProduct = useCallback(async () => {
     try {
       setLoading(true)
-      const res = await api.get(`/products/products/${id}/`)
+      const res = await api.get(`/products/${id}/`)
       setProduct(res.data)
     } catch (err) {
       console.error('Error fetching product:', err)

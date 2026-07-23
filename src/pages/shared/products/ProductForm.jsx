@@ -81,7 +81,7 @@ export default function ProductForm({ role = 'shared', basePath = '/shared/produ
     if (!isEdit) return
     try {
       setLoading(true)
-      const res = await api.get(`/products/products/${id}/`)
+      const res = await api.get(`/products/${id}/`)   // was /products/products/${id}/
       const data = res.data
       setForm({
         name: data.name || '',

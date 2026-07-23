@@ -142,7 +142,7 @@ export default function ProductList({ role = 'shared', basePath = '/shared/produ
       if (debouncedMarketing) params.is_mktg_part = debouncedMarketing === 'true'
       if (debouncedEngineering) params.is_eng_part = debouncedEngineering === 'true'
       
-      const res = await api.get('/products/products/', { params })  // Double products
+      const res = await api.get('/products/', { params })   // was /products/products/
       
       // Handle different response formats safely
       const data = res.data
