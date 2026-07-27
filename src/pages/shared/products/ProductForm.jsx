@@ -1,5 +1,5 @@
 // pages/shared/products/ProductForm.jsx
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
 import Toast from "../../../components/Toast"
@@ -23,6 +23,18 @@ const ic = {
   check: 'M20 6L9 17l-5-5',
 }
 
+// Walk the flat categories list (each item has .parent) to find the
+// [L1, L2, L3] chain leading down to a given leaf id.
+function chainForLeaf(leafId, categoriesById) {
+  const chain = []
+  let node = leafId ? categoriesById[leafId] : null
+  while (node) {
+    chain.unshift(node)
+    node = node.parent ? categoriesById[node.parent] : null
+  }
+  return chain // [L1, L2, L3] or shorter
+}
+
 export default function ProductForm({ role = 'shared', basePath = '/shared/products' }) {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -39,11 +51,19 @@ export default function ProductForm({ role = 'shared', basePath = '/shared/produ
   const [productTypes, setProductTypes] = useState([])
   const [units, setUnits] = useState([])
 
+  // Cascading category selection (L1 -> L2 -> L3 leaf)
+  const [l1Id, setL1Id] = useState('')
+  const [l2Id, setL2Id] = useState('')
+  const [l3Id, setL3Id] = useState('')
+
+  // Read-only info surfaced from the backend, not submitted
+  const [partNo, setPartNo] = useState('')
+  const [legacyPartNo, setLegacyPartNo] = useState('')
+
   // Form state
   const [form, setForm] = useState({
     name: '',
     description: '',
-    category: null,
     product_type: null,
     unit: null,
     hsn_code: '',
@@ -54,13 +74,23 @@ export default function ProductForm({ role = 'shared', basePath = '/shared/produ
     default_purchase_price: '',
     default_sale_price: '',
     lead_time_days: '',
-    is_mktg_part: true,
-    is_eng_part: true,
+    min_stock_level: '',
+    max_stock_level: '',
     is_active: true,
     is_locked: false,
   })
 
   const [errors, setErrors] = useState({})
+
+  const categoriesById = useMemo(() => {
+    const map = {}
+    categories.forEach(c => { map[c.id] = c })
+    return map
+  }, [categories])
+
+  const l1Options = useMemo(() => categories.filter(c => !c.parent), [categories])
+  const l2Options = useMemo(() => categories.filter(c => c.parent === l1Id), [categories, l1Id])
+  const l3Options = useMemo(() => categories.filter(c => c.parent === l2Id), [categories, l2Id])
 
   const fetchReferenceData = useCallback(async () => {
     try {
@@ -81,12 +111,11 @@ export default function ProductForm({ role = 'shared', basePath = '/shared/produ
     if (!isEdit) return
     try {
       setLoading(true)
-      const res = await api.get(`/products/${id}/`)   // was /products/products/${id}/
+      const res = await api.get(`/products/${id}/`)
       const data = res.data
       setForm({
         name: data.name || '',
         description: data.description || '',
-        category: data.category || null,
         product_type: data.product_type || null,
         unit: data.unit || null,
         hsn_code: data.hsn_code || '',
@@ -97,11 +126,16 @@ export default function ProductForm({ role = 'shared', basePath = '/shared/produ
         default_purchase_price: data.default_purchase_price || '',
         default_sale_price: data.default_sale_price || '',
         lead_time_days: data.lead_time_days || '',
-        is_mktg_part: data.is_mktg_part !== undefined ? data.is_mktg_part : true,
-        is_eng_part: data.is_eng_part !== undefined ? data.is_eng_part : true,
+        min_stock_level: data.min_stock_level || '',
+        max_stock_level: data.max_stock_level || '',
         is_active: data.is_active !== undefined ? data.is_active : true,
         is_locked: data.is_locked || false,
       })
+      setPartNo(data.part_no || '')
+      setLegacyPartNo(data.legacy_part_no || '')
+      // category comes back as the L3 leaf id (or higher, if that's all
+      // that was ever set) — reconstruct the L1/L2/L3 selects from it
+      setPendingCategoryLeaf(data.category || null)
     } catch (err) {
       console.error('Error fetching product:', err)
       setToast('Failed to load product details')
@@ -109,6 +143,22 @@ export default function ProductForm({ role = 'shared', basePath = '/shared/produ
       setLoading(false)
     }
   }, [id, isEdit])
+
+  // Category chain can only be resolved once the categories list has loaded,
+  // so stash the leaf id from the product fetch and resolve it once both
+  // are available.
+  const [pendingCategoryLeaf, setPendingCategoryLeaf] = useState(undefined)
+
+  useEffect(() => {
+    if (pendingCategoryLeaf === undefined) return
+    if (categories.length === 0) return
+
+    const chain = chainForLeaf(pendingCategoryLeaf, categoriesById)
+    setL1Id(chain[0]?.id || '')
+    setL2Id(chain[1]?.id || '')
+    setL3Id(chain[2]?.id || '')
+    setPendingCategoryLeaf(undefined)
+  }, [pendingCategoryLeaf, categories, categoriesById])
 
   useEffect(() => {
     fetchReferenceData()
@@ -129,13 +179,26 @@ export default function ProductForm({ role = 'shared', basePath = '/shared/produ
     }
   }
 
+  const handleL1Change = (value) => {
+    setL1Id(value)
+    setL2Id('')
+    setL3Id('')
+  }
+
+  const handleL2Change = (value) => {
+    setL2Id(value)
+    setL3Id('')
+  }
+
+  // The category actually saved on the product is the deepest level picked
+  // (L3 if chosen, else L2, else L1). Matches how the import script links
+  // products to whatever depth of category applies.
+  const selectedCategoryId = l3Id || l2Id || l1Id || null
+
   const validate = () => {
     const newErrors = {}
     if (!form.name.trim()) newErrors.name = 'Product name is required'
-    if (!form.is_mktg_part && !form.is_eng_part) {
-      newErrors.is_mktg_part = 'Product must be Marketing or Engineering part'
-    }
-    if (form.default_purchase_price && form.default_sale_price && 
+    if (form.default_purchase_price && form.default_sale_price &&
         parseFloat(form.default_sale_price) < parseFloat(form.default_purchase_price)) {
       newErrors.default_sale_price = 'Sale price cannot be less than purchase price'
     }
@@ -155,9 +218,11 @@ export default function ProductForm({ role = 'shared', basePath = '/shared/produ
         default_purchase_price: form.default_purchase_price ? parseFloat(form.default_purchase_price) : null,
         default_sale_price: form.default_sale_price ? parseFloat(form.default_sale_price) : null,
         lead_time_days: form.lead_time_days ? parseInt(form.lead_time_days) : null,
-        category: form.category || null,
-        product_type: form.product_type || null,
-        unit: form.unit || null,
+        min_stock_level: form.min_stock_level ? parseFloat(form.min_stock_level) : null,
+        max_stock_level: form.max_stock_level ? parseFloat(form.max_stock_level) : null,
+        category_id: selectedCategoryId || null,
+        product_type_id: form.product_type || null,
+        unit_id: form.unit || null,
       }
 
       let response
@@ -166,9 +231,9 @@ export default function ProductForm({ role = 'shared', basePath = '/shared/produ
         setToast('Product updated successfully!')
       } else {
         response = await api.post('/products/', payload)
-        setToast(`Product "${response.data.name}" created successfully!`)
+        setToast(`Product "${response.data.name}" created successfully! Part No: ${response.data.part_no}`)
       }
-      
+
       // Navigate to product detail
       navigate(`${basePath}/${response.data.id}`)
     } catch (err) {
@@ -226,10 +291,25 @@ export default function ProductForm({ role = 'shared', basePath = '/shared/produ
               {isEdit ? `Edit ${form.name || 'Product'}` : 'Add New Product'}
             </h1>
             <p style={{ margin: '4px 0 0', fontSize: 13, color: '#64748b' }}>
-              {isEdit ? 'Update product details' : 'Create a new product in the catalog'}
+              {isEdit
+                ? 'Update product details'
+                : 'Part number is generated automatically once you save, based on the category you pick below.'}
             </p>
           </div>
         </div>
+
+        {isEdit && (
+          <div style={{ textAlign: 'right' }}>
+            <div style={{ fontSize: 15, fontWeight: 700, color: PRIMARY, fontFamily: 'monospace' }}>
+              {partNo || '—'}
+            </div>
+            {legacyPartNo && (
+              <div style={{ fontSize: 11.5, color: '#94a3b8', marginTop: 2 }}>
+                Old ERP code: {legacyPartNo}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Form */}
@@ -268,37 +348,70 @@ export default function ProductForm({ role = 'shared', basePath = '/shared/produ
               />
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
-              <div>
-                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: LABEL, marginBottom: 4 }}>
-                  Category
-                </label>
+            {/* Category: L1 -> L2 -> L3 cascade, matches the tree the
+                import script builds from New Part No. segments */}
+            <div style={{ marginBottom: 16 }}>
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: LABEL, marginBottom: 4 }}>
+                Category
+              </label>
+              <select
+                value={l1Id}
+                onChange={e => handleL1Change(e.target.value)}
+                style={{ ...inputStyle, marginBottom: 8 }}
+              >
+                <option value="">— Select category —</option>
+                {l1Options.map(cat => (
+                  <option key={cat.id} value={cat.id}>{cat.name}</option>
+                ))}
+              </select>
+
+              {l1Id && (
                 <select
-                  value={form.category || ''}
-                  onChange={e => setField('category', e.target.value || null)}
-                  style={inputStyle}
+                  value={l2Id}
+                  onChange={e => handleL2Change(e.target.value)}
+                  style={{ ...inputStyle, marginBottom: 8 }}
                 >
-                  <option value="">— Select —</option>
-                  {categories.map(cat => (
+                  <option value="">— Select sub-category —</option>
+                  {l2Options.map(cat => (
                     <option key={cat.id} value={cat.id}>{cat.name}</option>
                   ))}
                 </select>
-              </div>
-              <div>
-                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: LABEL, marginBottom: 4 }}>
-                  Product Type
-                </label>
+              )}
+
+              {l2Id && l3Options.length > 0 && (
                 <select
-                  value={form.product_type || ''}
-                  onChange={e => setField('product_type', e.target.value || null)}
+                  value={l3Id}
+                  onChange={e => setL3Id(e.target.value)}
                   style={inputStyle}
                 >
-                  <option value="">— Select —</option>
-                  {productTypes.map(pt => (
-                    <option key={pt.id} value={pt.id}>{pt.name}</option>
+                  <option value="">— Select part type —</option>
+                  {l3Options.map(cat => (
+                    <option key={cat.id} value={cat.id}>{cat.name}</option>
                   ))}
                 </select>
-              </div>
+              )}
+
+              {!isEdit && l2Id && (
+                <p style={{ fontSize: 11.5, color: '#94a3b8', marginTop: 6 }}>
+                  Part number will start with a placeholder based on this category — edit it afterward to the full spec (material, size, etc).
+                </p>
+              )}
+            </div>
+
+            <div style={{ marginBottom: 16 }}>
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: LABEL, marginBottom: 4 }}>
+                Product Type
+              </label>
+              <select
+                value={form.product_type || ''}
+                onChange={e => setField('product_type', e.target.value || null)}
+                style={inputStyle}
+              >
+                <option value="">— Select —</option>
+                {productTypes.map(pt => (
+                  <option key={pt.id} value={pt.id}>{pt.name}</option>
+                ))}
+              </select>
             </div>
 
             <div style={{ marginBottom: 16 }}>
@@ -389,7 +502,7 @@ export default function ProductForm({ role = 'shared', basePath = '/shared/produ
           {/* Right Column */}
           <div>
             <h3 style={{ fontSize: 14, fontWeight: 700, color: PRIMARY, marginBottom: 16, borderBottom: `1px solid #eef0f4`, paddingBottom: 10 }}>
-              Pricing & Classification
+              Pricing & Stock
             </h3>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
@@ -435,30 +548,33 @@ export default function ProductForm({ role = 'shared', basePath = '/shared/produ
               />
             </div>
 
-            <h3 style={{ fontSize: 14, fontWeight: 700, color: PRIMARY, marginBottom: 16, borderBottom: `1px solid #eef0f4`, paddingBottom: 10, marginTop: 24 }}>
-              Classification
-            </h3>
-
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
+              <div>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: LABEL, marginBottom: 4 }}>
+                  Min Stock Level
+                </label>
                 <input
-                  type="checkbox"
-                  checked={form.is_mktg_part}
-                  onChange={e => setField('is_mktg_part', e.target.checked)}
-                  style={{ width: 18, height: 18, cursor: 'pointer' }}
+                  type="number"
+                  step="0.01"
+                  value={form.min_stock_level}
+                  onChange={e => setField('min_stock_level', e.target.value)}
+                  placeholder="Reorder threshold"
+                  style={inputStyle}
                 />
-                <span style={{ fontSize: 13, fontWeight: 500 }}>Marketing Part</span>
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', marginTop: 8 }}>
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: LABEL, marginBottom: 4 }}>
+                  Max Stock Level
+                </label>
                 <input
-                  type="checkbox"
-                  checked={form.is_eng_part}
-                  onChange={e => setField('is_eng_part', e.target.checked)}
-                  style={{ width: 18, height: 18, cursor: 'pointer' }}
+                  type="number"
+                  step="0.01"
+                  value={form.max_stock_level}
+                  onChange={e => setField('max_stock_level', e.target.value)}
+                  placeholder="Max stock threshold"
+                  style={inputStyle}
                 />
-                <span style={{ fontSize: 13, fontWeight: 500 }}>Engineering Part</span>
-              </label>
-              {errors.is_mktg_part && <p style={{ color: '#ef4444', fontSize: 12, marginTop: 4 }}>{errors.is_mktg_part}</p>}
+              </div>
             </div>
 
             <h3 style={{ fontSize: 14, fontWeight: 700, color: PRIMARY, marginBottom: 16, borderBottom: `1px solid #eef0f4`, paddingBottom: 10, marginTop: 24 }}>
