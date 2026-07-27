@@ -45,6 +45,87 @@ function FL({ label, children, gray }) {
   )
 }
 
+// ── Commercial Terms clause options (mirrors the printed T&C form) ─────────────
+const CLAUSE_OPTIONS = {
+  price_basis: ['Ex Works Pune', 'FOR Site', "FOR Customer's Works/Godown", 'FOB Mumbai Port'],
+  packing_forwarding: ['Extra', 'Standard Packing included in above price.', 'Fumigation & Seaworthy packing Included'],
+  freight: [
+    'To be arranged by Customer',
+    "Extra as Applicable to Customer's account",
+    'To be paid and recovered from Customer',
+    'Included in above price',
+  ],
+  insurance: [
+    'Shall have to be arranged by Customer',
+    "Extra as Applicable, to Customer's account.",
+    'Included in above price',
+  ],
+  gst_terms: ['Not Applicable', 'Extra as applicable to Customer account.'],
+  drawing_approval: ['Not Applicable — Standard Product', 'Applicable'],
+  delivery_basis: [
+    'Receipt of technically and commercially clear Purchase order',
+    'Receipt of Advance',
+    'Receipt of Advance, Drawing Approval in CAT-1 and Manufacturing clearance',
+  ],
+  inspection: [
+    'Not Applicable',
+    'Against submission of Test Certificates (Inspection Visit Not required)',
+    'Against sharing of Photographs (Inspection Visit not required)',
+    "Inspection will be offered as per Steam Equipment Ltd.'s Standard QAP/ITP",
+    'Inspection will be offered as per Approved QAP/ITP',
+  ],
+  erection_guidelines: ['Not Applicable', '1 visit for 2 days is included in above price.'],
+  commissioning_support: ['Not Applicable', 'Shall be provided to your Site team'],
+}
+
+const PAYMENT_MILESTONE_OPTIONS = [
+  { value: 'with_po', label: '% Payment along with Purchase Order' },
+  { value: 'drawing_approval', label: '% Along with Drawing Approval & Manufacturing Clearance' },
+  { value: 'proforma_invoice', label: '% Against Proforma Invoice (prior to dispatch)' },
+  { value: 'credit_days', label: '% Within __ Days from Invoice Date' },
+  { value: 'letter_of_credit', label: '% Via Unconditional & Irrevocable Letter of Credit' },
+  { value: 'custom', label: 'Custom' },
+]
+
+// Dropdown of canned options + "Other (type your own)" which reveals a free-text
+// input. `value` is always the literal text that gets sent to the backend —
+// either the canned option string or whatever the user typed.
+function ClauseDropdown({ label, options, value, onChange, placeholder }) {
+  const [customMode, setCustomMode] = useState(value !== '' && !options.includes(value))
+
+  return (
+    <div>
+      <FL label={label}>
+        <select
+          style={selectStyle}
+          value={customMode ? '__custom__' : value}
+          onChange={e => {
+            if (e.target.value === '__custom__') {
+              setCustomMode(true)
+              onChange('')
+            } else {
+              setCustomMode(false)
+              onChange(e.target.value)
+            }
+          }}
+        >
+          <option value="" disabled>Select...</option>
+          {options.map(o => <option key={o} value={o}>{o}</option>)}
+          <option value="__custom__">Other (type your own)</option>
+        </select>
+      </FL>
+      {customMode && (
+        <input
+          style={{ ...inputStyle, marginTop: 8 }}
+          value={value}
+          placeholder={placeholder || 'Type custom terms...'}
+          onChange={e => onChange(e.target.value)}
+        />
+      )}
+    </div>
+  )
+}
+
 // ── Indian number-to-words ────────────────────────────────────────────────────
 function numToWords(n) {
   if (!n || isNaN(n)) return ''
@@ -226,6 +307,12 @@ export default function CreateQuoteModal({ open, onClose, enquiry, onSuccess }) 
   const setFU = (i, k, v) => setFollowUps(p => p.map((fu, idx) => idx === i ? { ...fu, [k]: v } : fu))
   const removeFU = i => setFollowUps(p => p.filter((_, idx) => idx !== i))
 
+  // Payment milestone helpers (clause 10 — Terms of Payment)
+  const addMilestone = () => setTerms(p => ({ ...p, payment_milestones: [...(p.payment_milestones || []), { option: 'with_po', percentage: '' }] }))
+  const updateMilestone = (i, patch) => setTerms(p => ({ ...p, payment_milestones: p.payment_milestones.map((m, idx) => idx === i ? { ...m, ...patch } : m) }))
+  const removeMilestone = i => setTerms(p => ({ ...p, payment_milestones: p.payment_milestones.filter((_, idx) => idx !== i) }))
+  const paymentTotal = (terms.payment_milestones || []).reduce((s, m) => s + (Number(m.percentage) || 0), 0)
+
   const handleStepChange = (newStep) => {setStep(newStep) }
 
   const handleFileAdd = e => { 
@@ -262,7 +349,7 @@ export default function CreateQuoteModal({ open, onClose, enquiry, onSuccess }) 
         tax_percent: Number(item.tax_percent) || 0,
         tax_group_code: item.tax_group_code || '',
       })),
-      terms: { ...terms },
+      terms: buildTermsPayload(terms),
       follow_ups: followUps
         .filter(fu => fu.follow_up_date?.trim())
         .map(fu => ({
@@ -549,32 +636,229 @@ export default function CreateQuoteModal({ open, onClose, enquiry, onSuccess }) 
 
                 {/* ── Commercial Terms tab ── */}
                 {activeTab === 'terms' && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 14 }}>
-                      <FL label="Payment Terms"><input style={inputStyle} value={terms.payment_terms} onChange={e => setTerms(p => ({ ...p, payment_terms: e.target.value }))} /></FL>
-                      <FL label="Sales Tax"><input style={inputStyle} value={terms.sales_tax} onChange={e => setTerms(p => ({ ...p, sales_tax: e.target.value }))} /></FL>
-                      <FL label="Sup Charges"><input style={inputStyle} value={terms.sup_charges} onChange={e => setTerms(p => ({ ...p, sup_charges: e.target.value }))} /></FL>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+
+                    {/* 1–4: Price / Packing / Freight / Insurance */}
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                      <ClauseDropdown label="1) Price Basis" options={CLAUSE_OPTIONS.price_basis}
+                        value={terms.price_basis} onChange={v => setTerms(p => ({ ...p, price_basis: v }))} />
+
+                      <div>
+                        <ClauseDropdown label="2) Packing & Forwarding" options={CLAUSE_OPTIONS.packing_forwarding}
+                          value={terms.packing_forwarding} onChange={v => setTerms(p => ({ ...p, packing_forwarding: v }))} />
+                        {terms.packing_forwarding === 'Extra' && (
+                          <FL label="Packing Extra %">
+                            <input type="number" min="0" max="100" style={{ ...inputStyle, marginTop: 8 }}
+                              value={terms.packing_extra_percentage}
+                              onChange={e => setTerms(p => ({ ...p, packing_extra_percentage: e.target.value }))} />
+                          </FL>
+                        )}
+                      </div>
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 14 }}>
-                      <FL label="Excise Duty"><input style={inputStyle} value={terms.excise_duty} onChange={e => setTerms(p => ({ ...p, excise_duty: e.target.value }))} /></FL>
-                      <FL label="Price Basis"><input style={inputStyle} value={terms.price_basis} onChange={e => setTerms(p => ({ ...p, price_basis: e.target.value }))} /></FL>
-                      <FL label="Freight"><input style={inputStyle} value={terms.freight} onChange={e => setTerms(p => ({ ...p, freight: e.target.value }))} /></FL>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                      <ClauseDropdown label="3) Freight" options={CLAUSE_OPTIONS.freight}
+                        value={terms.freight} onChange={v => setTerms(p => ({ ...p, freight: v }))} />
+                      <ClauseDropdown label="4) Insurance" options={CLAUSE_OPTIONS.insurance}
+                        value={terms.insurance} onChange={v => setTerms(p => ({ ...p, insurance: v }))} />
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 14 }}>
-                      <FL label="Warranty"><input style={inputStyle} value={terms.warranty} onChange={e => setTerms(p => ({ ...p, warranty: e.target.value }))} /></FL>
-                      <FL label="Insurance"><input style={inputStyle} value={terms.insurance} onChange={e => setTerms(p => ({ ...p, insurance: e.target.value }))} /></FL>
-                      <FL label="Delivery"><input style={inputStyle} value={terms.delivery} onChange={e => setTerms(p => ({ ...p, delivery: e.target.value }))} /></FL>
+
+                    {/* 5–6: GST / Drawing Approval */}
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                      <ClauseDropdown label="5) GST" options={CLAUSE_OPTIONS.gst_terms}
+                        value={terms.gst_terms} onChange={v => setTerms(p => ({ ...p, gst_terms: v }))} />
+                      <ClauseDropdown label="6) Drawing Approval / Manufacturing Clearance" options={CLAUSE_OPTIONS.drawing_approval}
+                        value={terms.drawing_approval} onChange={v => setTerms(p => ({ ...p, drawing_approval: v }))} />
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 14 }}>
-                      <FL label="Packaging & Forward"><input style={inputStyle} value={terms.packing_forwarding} onChange={e => setTerms(p => ({ ...p, packing_forwarding: e.target.value }))} /></FL>
+
+                    {/* 7: Delivery */}
+                    <div>
+                      <div style={{ fontSize: '12.5px', fontWeight: 600, color: PRIMARY, fontFamily: FONT, marginBottom: 8 }}>
+                        7) Delivery
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: '160px 1fr', gap: 14 }}>
+                        <FL label="Weeks">
+                          <input type="number" min="0" style={inputStyle}
+                            value={terms.delivery_period_weeks}
+                            onChange={e => setTerms(p => ({ ...p, delivery_period_weeks: e.target.value }))} />
+                        </FL>
+                        <ClauseDropdown label="From" options={CLAUSE_OPTIONS.delivery_basis}
+                          value={terms.delivery_basis} onChange={v => setTerms(p => ({ ...p, delivery_basis: v }))} />
+                      </div>
+                    </div>
+
+                    {/* 8: Inspection & Dispatch Clearance */}
+                    <ClauseDropdown label="8) Inspection & Dispatch Clearance" options={CLAUSE_OPTIONS.inspection}
+                      value={terms.inspection} onChange={v => setTerms(p => ({ ...p, inspection: v }))} />
+
+                    {/* 9: Warranty */}
+                    <FL label="9) Warranty">
+                      <textarea style={{ ...inputStyle, resize: 'vertical', minHeight: 90 }}
+                        value={terms.warranty} onChange={e => setTerms(p => ({ ...p, warranty: e.target.value }))} />
+                    </FL>
+
+                    {/* 10: Terms of Payment — multiple milestones */}
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                        <span style={{ fontSize: '12.5px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>
+                          10) Terms of Payment
+                        </span>
+                        <span style={{
+                          fontSize: '11px', fontFamily: FONT,
+                          color: paymentTotal === 100 || paymentTotal === 0 ? '#6b7280' : '#ef4444',
+                        }}>
+                          Total: {paymentTotal}%
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                        {(terms.payment_milestones || []).map((m, i) => (
+                          <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 90px 1fr auto', gap: 10, alignItems: 'start' }}>
+                            <FL label="Milestone">
+                              <select style={selectStyle} value={m.option}
+                                onChange={e => updateMilestone(i, { option: e.target.value })}>
+                                {PAYMENT_MILESTONE_OPTIONS.map(o => (
+                                  <option key={o.value} value={o.value}>{o.label}</option>
+                                ))}
+                              </select>
+                            </FL>
+                            <FL label="%">
+                              <input type="number" min="0" max="100" style={inputStyle}
+                                value={m.percentage} onChange={e => updateMilestone(i, { percentage: e.target.value })} />
+                            </FL>
+                            {m.option === 'credit_days' && (
+                              <FL label="Days from Invoice">
+                                <input type="number" min="0" style={inputStyle}
+                                  value={m.days_after_invoice || ''}
+                                  onChange={e => updateMilestone(i, { days_after_invoice: e.target.value })} />
+                              </FL>
+                            )}
+                            {m.option === 'letter_of_credit' && (
+                              <FL label="LC Usance Days">
+                                <input type="number" min="0" style={inputStyle}
+                                  value={m.lc_usance_days || ''}
+                                  onChange={e => updateMilestone(i, { lc_usance_days: e.target.value })} />
+                              </FL>
+                            )}
+                            {m.option === 'custom' && (
+                              <FL label="Describe">
+                                <input style={inputStyle}
+                                  value={m.label || ''}
+                                  onChange={e => updateMilestone(i, { label: e.target.value })} />
+                              </FL>
+                            )}
+                            {m.option !== 'credit_days' && m.option !== 'letter_of_credit' && m.option !== 'custom' && <div />}
+                            <button onClick={() => removeMilestone(i)} title="Remove milestone"
+                              style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444', display: 'flex', marginTop: 22 }}>
+                              <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                <path d="M18 6L6 18M6 6l12 12" strokeLinecap="round" />
+                              </svg>
+                            </button>
+                          </div>
+                        ))}
+                        <button onClick={addMilestone} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: `1px dashed ${PRIMARY}`, borderRadius: 8, padding: '8px 16px', cursor: 'pointer', color: PRIMARY, fontSize: '12.5px', fontWeight: 500, fontFamily: FONT, width: 'fit-content' }}>
+                          <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                          Add Payment Milestone
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* 12–13: Erection / Commissioning */}
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                      <ClauseDropdown label="12) Erection Guidelines" options={CLAUSE_OPTIONS.erection_guidelines}
+                        value={terms.erection_guidelines} onChange={v => setTerms(p => ({ ...p, erection_guidelines: v }))} />
+
+                      <div>
+                        <ClauseDropdown label="13) Commissioning Assistance" options={CLAUSE_OPTIONS.commissioning_support}
+                          value={terms.commissioning_support} onChange={v => setTerms(p => ({ ...p, commissioning_support: v }))} />
+                        {terms.commissioning_support && terms.commissioning_support !== 'Not Applicable' && (
+                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 8 }}>
+                            <FL label="Visits">
+                              <input type="number" min="0" style={inputStyle}
+                                value={terms.commissioning_visits}
+                                onChange={e => setTerms(p => ({ ...p, commissioning_visits: e.target.value }))} />
+                            </FL>
+                            <FL label="Total Days">
+                              <input type="number" min="0" style={inputStyle}
+                                value={terms.commissioning_days}
+                                onChange={e => setTerms(p => ({ ...p, commissioning_days: e.target.value }))} />
+                            </FL>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* 11: Technical Spec / BOM override */}
+                    <FL label="11) Technical Specifications & BOM — override (optional, standard clause applies if blank)">
+                      <textarea style={{ ...inputStyle, resize: 'vertical', minHeight: 56 }}
+                        value={terms.technical_spec_note}
+                        onChange={e => setTerms(p => ({ ...p, technical_spec_note: e.target.value }))} />
+                    </FL>
+
+                    {/* Special Notes */}
+                    <div>
+                      <div style={{ fontSize: '12.5px', fontWeight: 600, color: PRIMARY, fontFamily: FONT, marginBottom: 8 }}>
+                        Special Notes
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                        <label style={checkboxRow}>
+                          <input type="checkbox" checked={!!terms.notes_abg}
+                            onChange={e => setTerms(p => ({ ...p, notes_abg: e.target.checked }))} />
+                          We shall submit Advance Bank Guarantee.
+                        </label>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <label style={checkboxRow}>
+                            <input type="checkbox" checked={!!terms.notes_indemnity}
+                              onChange={e => setTerms(p => ({ ...p, notes_indemnity: e.target.checked }))} />
+                            We shall submit Directors Indemnity Bond for
+                          </label>
+                          {terms.notes_indemnity && (
+                            <input type="number" min="0" max="100" style={{ ...inputStyle, width: 80 }}
+                              value={terms.directors_indemnity_percentage}
+                              onChange={e => setTerms(p => ({ ...p, directors_indemnity_percentage: e.target.value }))} />
+                          )}
+                          {terms.notes_indemnity && <span style={{ fontSize: '13px', color: '#374151', fontFamily: FONT }}>% Basic PO Value.</span>}
+                        </div>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <label style={checkboxRow}>
+                            <input type="checkbox" checked={!!terms.notes_pbg}
+                              onChange={e => setTerms(p => ({ ...p, notes_pbg: e.target.checked }))} />
+                            We shall submit Performance Bank Guarantee for
+                          </label>
+                          {terms.notes_pbg && (
+                            <input type="number" min="0" max="100" style={{ ...inputStyle, width: 80 }}
+                              value={terms.pbg_percentage}
+                              onChange={e => setTerms(p => ({ ...p, pbg_percentage: e.target.value }))} />
+                          )}
+                          {terms.notes_pbg && <span style={{ fontSize: '13px', color: '#374151', fontFamily: FONT }}>% Basic PO Value.</span>}
+                        </div>
+
+                        {(terms.custom_notes || []).map((note, i) => (
+                          <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                            <input style={inputStyle} value={note}
+                              onChange={e => setTerms(p => ({ ...p, custom_notes: p.custom_notes.map((n, idx) => idx === i ? e.target.value : n) }))} />
+                            <button onClick={() => setTerms(p => ({ ...p, custom_notes: p.custom_notes.filter((_, idx) => idx !== i) }))}
+                              style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444', display: 'flex' }}>
+                              <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path d="M18 6L6 18M6 6l12 12" strokeLinecap="round" /></svg>
+                            </button>
+                          </div>
+                        ))}
+                        <button onClick={() => setTerms(p => ({ ...p, custom_notes: [...(p.custom_notes || []), ''] }))}
+                          style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: `1px dashed ${PRIMARY}`, borderRadius: 8, padding: '8px 16px', cursor: 'pointer', color: PRIMARY, fontSize: '12.5px', fontWeight: 500, fontFamily: FONT, width: 'fit-content' }}>
+                          <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                          Add Custom Note
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Quotation-stage-only fields */}
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
                       <FL label="Validity"><input style={inputStyle} value={terms.validity} onChange={e => setTerms(p => ({ ...p, validity: e.target.value }))} /></FL>
                       <FL label="Decision Expected"><input style={inputStyle} value={terms.decision_expected} onChange={e => setTerms(p => ({ ...p, decision_expected: e.target.value }))} /></FL>
                     </div>
                     <FL label="Remark / Comments">
                       <textarea style={{ ...inputStyle, resize: 'vertical', minHeight: 64 }} value={terms.remarks} onChange={e => setTerms(p => ({ ...p, remarks: e.target.value }))} />
-                    </FL>
-                    <FL label="Order to be Placed">
-                      <input style={inputStyle} value={terms.order_to_be_placed || ''} onChange={e => setTerms(p => ({ ...p, order_to_be_placed: e.target.value }))} placeholder="e.g. After board approval" />
                     </FL>
                   </div>
                 )}
@@ -704,24 +988,126 @@ export default function CreateQuoteModal({ open, onClose, enquiry, onSuccess }) 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 function defaultTerms() {
   return {
-    payment_terms: '100% against delivery (COD Basis)',
-    sales_tax: 'GST 18%',
-    sup_charges: 'Not Applicable',
-    excise_duty: 'Not Applicable',
-    price_basis: 'Ex. Works',
-    freight: 'Extra to our accounts',
-    warranty: '12 Months from the date of supply against manufacturing defects',
-    insurance: 'Extra to your accounts',
-    delivery: '4/6 weeks from dt of receipt of techno commercial',
-    packing_forwarding: 'Extra',
+    // 1–6
+    price_basis: 'Ex Works Pune',
+    packing_forwarding: 'Standard Packing included in above price.',
+    packing_extra_percentage: '',
+    freight: "Extra as Applicable to Customer's account",
+    insurance: "Extra as Applicable, to Customer's account.",
+    gst_terms: 'Extra as applicable to Customer account.',
+    drawing_approval: 'Not Applicable — Standard Product',
+    // 7 — Delivery
+    delivery_period_weeks: 4,
+    delivery_basis: 'Receipt of technically and commercially clear Purchase order',
+    // 8 — Inspection & Dispatch Clearance
+    inspection: 'Against submission of Test Certificates (Inspection Visit Not required)',
+    dispatch_clearance: 'Against submission of Test Certificates (Inspection Visit Not required)',
+    // 9 — Warranty
+    warranty: 'The material shall be warranted for a period of 18 months from the date of invoice or 12 months from the date of Commissioning of our equipment/instrument whichever is earlier; against manufacturing defects.',
+    // 10 — Terms of Payment
+    payment_milestones: [],
+    // 12–13
+    erection_guidelines: 'Not Applicable',
+    commissioning_support: 'Not Applicable',
+    commissioning_visits: '',
+    commissioning_days: '',
+    // 11
+    technical_spec_note: '',
+    // Special Notes
+    notes_abg: false,
+    notes_indemnity: false,
+    directors_indemnity_percentage: '',
+    notes_pbg: false,
+    pbg_percentage: '',
+    custom_notes: [],
+    // Quotation-stage-only
     validity: 'Valid upto 30 days from the date of this offer',
     decision_expected: 'Yet to Know',
-    remarks: 'Extra',
-    order_to_be_placed: '',
+    remarks: '',
+  }
+}
+
+// Builds the special_notes string list the backend expects, from the
+// checkbox + percentage UI state kept on `terms`.
+function buildSpecialNotes(terms) {
+  const notes = []
+  if (terms.notes_abg) notes.push('We shall submit Advance Bank Guarantee.')
+  if (terms.notes_indemnity) notes.push(`We shall submit Directors Indemnity Bond for ${terms.directors_indemnity_percentage || 0}% Basic PO Value.`)
+  if (terms.notes_pbg) notes.push(`We shall submit Performance Bank Guarantee for ${terms.pbg_percentage || 0}% Basic PO Value.`)
+  return [...notes, ...(terms.custom_notes || []).filter(n => n && n.trim())]
+}
+
+// Readable label for a payment milestone, used to build the payment_terms
+// free-text summary sent alongside the structured payment_milestones list.
+function milestoneLabel(m) {
+  const pct = m.percentage ? `${m.percentage}%` : ''
+  switch (m.option) {
+    case 'with_po': return `${pct} with Purchase Order`
+    case 'drawing_approval': return `${pct} with Drawing Approval & Manufacturing Clearance`
+    case 'proforma_invoice': return `${pct} against Proforma Invoice (prior to dispatch)`
+    case 'credit_days': return `${pct} within ${m.days_after_invoice || '__'} days from Invoice date`
+    case 'letter_of_credit': return `${pct} via Letter of Credit (${m.lc_usance_days || '__'} days usance)`
+    case 'custom': return m.label || pct
+    default: return pct
+  }
+}
+
+// Converts the `terms` UI state into the exact shape
+// apps.quotations.serializers.QuotationTermsSerializer expects — strips
+// UI-only fields (checkboxes, custom_notes), coerces numeric strings, and
+// derives the free-text summary / quick-access fields the backend also
+// keeps for anything still reading them.
+function buildTermsPayload(terms) {
+  const milestones = (terms.payment_milestones || [])
+    .filter(m => m.option)
+    .map(m => {
+      const out = { option: m.option, percentage: Number(m.percentage) || 0 }
+      if (m.option === 'credit_days') out.days_after_invoice = Number(m.days_after_invoice) || 0
+      if (m.option === 'letter_of_credit') out.lc_usance_days = Number(m.lc_usance_days) || 0
+      if (m.option === 'custom') out.label = m.label || ''
+      return out
+    })
+
+  const withPo = milestones.find(m => m.option === 'with_po')
+  const creditDays = milestones.find(m => m.option === 'credit_days')
+
+  return {
+    price_basis: terms.price_basis || '',
+    packing_forwarding: terms.packing_forwarding || '',
+    packing_extra_percentage: terms.packing_extra_percentage === '' ? null : Number(terms.packing_extra_percentage),
+    freight: terms.freight || '',
+    insurance: terms.insurance || '',
+    gst_terms: terms.gst_terms || '',
+    drawing_approval: terms.drawing_approval || '',
+    delivery: terms.delivery_period_weeks
+      ? `Material shall be made ready within ${terms.delivery_period_weeks} weeks from ${terms.delivery_basis || ''}`
+      : '',
+    delivery_period_weeks: terms.delivery_period_weeks === '' ? null : Number(terms.delivery_period_weeks),
+    delivery_basis: terms.delivery_basis || '',
+    inspection: terms.inspection || '',
+    dispatch_clearance: terms.dispatch_clearance || terms.inspection || '',
+    warranty: terms.warranty || '',
+    payment_terms: milestones.map(milestoneLabel).join('; '),
+    payment_milestones: milestones,
+    advance_percentage: withPo ? withPo.percentage : 0,
+    days_after_invoicing: creditDays ? creditDays.days_after_invoice : 0,
+    technical_spec_note: terms.technical_spec_note || '',
+    erection_guidelines: terms.erection_guidelines || '',
+    commissioning_support: terms.commissioning_support || '',
+    commissioning_visits: terms.commissioning_visits === '' ? null : Number(terms.commissioning_visits),
+    commissioning_days: terms.commissioning_days === '' ? null : Number(terms.commissioning_days),
+    special_notes: buildSpecialNotes(terms),
+    directors_indemnity_percentage: terms.notes_indemnity ? Number(terms.directors_indemnity_percentage) || 0 : null,
+    pbg_percentage: terms.notes_pbg ? Number(terms.pbg_percentage) || 0 : null,
+    validity: terms.validity || '',
+    decision_expected: terms.decision_expected || '',
+    remarks: terms.remarks || '',
   }
 }
 
 const sectionTitle = { fontSize: '14px', fontWeight: 700, color: PRIMARY, fontFamily: FONT, marginBottom: 14 }
+
+const checkboxRow = { display: 'flex', alignItems: 'center', gap: 8, fontSize: '13px', color: '#374151', fontFamily: FONT, cursor: 'pointer' }
 
 const outlineBtn = {
   display: 'flex', alignItems: 'center', gap: 6,

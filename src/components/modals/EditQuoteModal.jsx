@@ -2,6 +2,9 @@ import { useState, useRef, useEffect } from 'react'
 import api from '../../api/axios'
 import AddProductsModal from "../../components/modals/AddProductsModal"
 
+const FONT = 'Lato, sans-serif'
+const PRIMARY = '#122C41'
+
 // ─── Shared input styles ───────────────────────────────────────────────────────
 const inputStyle = { border: '1px solid #d1d5db', borderRadius: 6, padding: '11px 14px', fontSize: '13px', fontFamily: 'Lato, sans-serif', color: '#232323', outline: 'none', background: '#fff', width: '100%', boxSizing: 'border-box' }
 const readonlyInput = { ...inputStyle, background: '#f9fafb', color: '#6b7280', cursor: 'default' }
@@ -9,6 +12,185 @@ const selectStyle = { ...inputStyle, appearance: 'none', backgroundImage: `url("
 const outlineBtn = { display: 'flex', alignItems: 'center', gap: 6, padding: '9px 22px', border: '1px solid #d1d5db', borderRadius: 7, background: '#fff', fontSize: '13px', fontWeight: 600, cursor: 'pointer', color: '#374151', fontFamily: 'Lato, sans-serif' }
 const primaryBtn = { display: 'flex', alignItems: 'center', gap: 6, padding: '9px 22px', border: 'none', borderRadius: 7, background: '#122C41', fontSize: '13px', fontWeight: 600, cursor: 'pointer', color: '#fff', fontFamily: 'Lato, sans-serif' }
 const tdS = { padding: '9px 10px', fontSize: '12px', fontFamily: 'Lato, sans-serif', color: '#232323', whiteSpace: 'nowrap' }
+const dashedAddBtn = { display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: `1px dashed ${PRIMARY}`, borderRadius: 8, padding: '8px 16px', cursor: 'pointer', color: PRIMARY, fontSize: '12.5px', fontWeight: 500, fontFamily: FONT, width: 'fit-content' }
+const checkboxRow = { display: 'flex', alignItems: 'center', gap: 8, fontSize: '13px', color: '#374151', fontFamily: FONT, cursor: 'pointer' }
+
+// ── Commercial Terms clause options (mirrors the printed T&C form — same
+//    source list used in CreateQuoteModal, kept in sync for edit) ───────────
+const CLAUSE_OPTIONS = {
+  price_basis: ['Ex Works Pune', 'FOR Site', "FOR Customer's Works/Godown", 'FOB Mumbai Port'],
+  packing_forwarding: ['Extra', 'Standard Packing included in above price.', 'Fumigation & Seaworthy packing Included'],
+  freight: [
+    'To be arranged by Customer',
+    "Extra as Applicable to Customer's account",
+    'To be paid and recovered from Customer',
+    'Included in above price',
+  ],
+  insurance: [
+    'Shall have to be arranged by Customer',
+    "Extra as Applicable, to Customer's account.",
+    'Included in above price',
+  ],
+  gst_terms: ['Not Applicable', 'Extra as applicable to Customer account.'],
+  drawing_approval: ['Not Applicable — Standard Product', 'Applicable'],
+  delivery_basis: [
+    'Receipt of technically and commercially clear Purchase order',
+    'Receipt of Advance',
+    'Receipt of Advance, Drawing Approval in CAT-1 and Manufacturing clearance',
+  ],
+  inspection: [
+    'Not Applicable',
+    'Against submission of Test Certificates (Inspection Visit Not required)',
+    'Against sharing of Photographs (Inspection Visit not required)',
+    "Inspection will be offered as per Steam Equipment Ltd.'s Standard QAP/ITP",
+    'Inspection will be offered as per Approved QAP/ITP',
+  ],
+  erection_guidelines: ['Not Applicable', '1 visit for 2 days is included in above price.'],
+  commissioning_support: ['Not Applicable', 'Shall be provided to your Site team'],
+}
+
+const PAYMENT_MILESTONE_OPTIONS = [
+  { value: 'with_po', label: '% Payment along with Purchase Order' },
+  { value: 'drawing_approval', label: '% Along with Drawing Approval & Manufacturing Clearance' },
+  { value: 'proforma_invoice', label: '% Against Proforma Invoice (prior to dispatch)' },
+  { value: 'credit_days', label: '% Within __ Days from Invoice Date' },
+  { value: 'letter_of_credit', label: '% Via Unconditional & Irrevocable Letter of Credit' },
+  { value: 'custom', label: 'Custom' },
+]
+
+// Dropdown of canned clause options + "Other (type your own)" which reveals a
+// free-text input. `value` is always the literal text sent to the backend —
+// either the canned option string or whatever the user typed.
+function ClauseDropdown({ label, options, value, onChange, placeholder }) {
+  const [customMode, setCustomMode] = useState(value !== '' && value != null && !options.includes(value))
+
+  return (
+    <div>
+      <FL label={label}>
+        <select
+          style={selectStyle}
+          value={customMode ? '__custom__' : (value ?? '')}
+          onChange={e => {
+            if (e.target.value === '__custom__') {
+              setCustomMode(true)
+              onChange('')
+            } else {
+              setCustomMode(false)
+              onChange(e.target.value)
+            }
+          }}
+        >
+          <option value="" disabled>Select...</option>
+          {options.map(o => <option key={o} value={o}>{o}</option>)}
+          <option value="__custom__">Other (type your own)</option>
+        </select>
+      </FL>
+      {customMode && (
+        <input
+          style={{ ...inputStyle, marginTop: 8 }}
+          value={value ?? ''}
+          placeholder={placeholder || 'Type custom terms...'}
+          onChange={e => onChange(e.target.value)}
+        />
+      )}
+    </div>
+  )
+}
+
+// Builds the special_notes string list the backend expects, from the
+// checkbox + percentage UI state kept on `terms`.
+function buildSpecialNotes(t) {
+  const notes = []
+  if (t.notes_abg) notes.push('We shall submit Advance Bank Guarantee.')
+  if (t.notes_indemnity) notes.push(`We shall submit Directors Indemnity Bond for ${t.directors_indemnity_percentage || 0}% Basic PO Value.`)
+  if (t.notes_pbg) notes.push(`We shall submit Performance Bank Guarantee for ${t.pbg_percentage || 0}% Basic PO Value.`)
+  return [...notes, ...(t.custom_notes || []).filter(n => n && n.trim())]
+}
+
+// Reverse of buildSpecialNotes — turns the saved special_notes string list
+// back into the checkbox + percentage UI state when a quotation is loaded.
+function parseSpecialNotes(notes) {
+  const list = Array.isArray(notes) ? notes : []
+  const out = { notes_abg: false, notes_indemnity: false, directors_indemnity_percentage: '', notes_pbg: false, pbg_percentage: '', custom_notes: [] }
+  list.forEach(n => {
+    const indemnityMatch = /Directors Indemnity Bond for ([\d.]+)%/.exec(n)
+    const pbgMatch = /Performance Bank Guarantee for ([\d.]+)%/.exec(n)
+    if (n === 'We shall submit Advance Bank Guarantee.') out.notes_abg = true
+    else if (indemnityMatch) { out.notes_indemnity = true; out.directors_indemnity_percentage = indemnityMatch[1] }
+    else if (pbgMatch) { out.notes_pbg = true; out.pbg_percentage = pbgMatch[1] }
+    else out.custom_notes.push(n)
+  })
+  return out
+}
+
+// Readable label for a payment milestone, used to build the payment_terms
+// free-text summary sent alongside the structured payment_milestones list.
+function milestoneLabel(m) {
+  const pct = m.percentage ? `${m.percentage}%` : ''
+  switch (m.option) {
+    case 'with_po': return `${pct} with Purchase Order`
+    case 'drawing_approval': return `${pct} with Drawing Approval & Manufacturing Clearance`
+    case 'proforma_invoice': return `${pct} against Proforma Invoice (prior to dispatch)`
+    case 'credit_days': return `${pct} within ${m.days_after_invoice || '__'} days from Invoice date`
+    case 'letter_of_credit': return `${pct} via Letter of Credit (${m.lc_usance_days || '__'} days usance)`
+    case 'custom': return m.label || pct
+    default: return pct
+  }
+}
+
+// Converts the `terms` UI state into the exact shape
+// apps.quotations.serializers.QuotationTermsSerializer expects — strips
+// UI-only fields (checkboxes, custom_notes), coerces numeric strings, and
+// derives the free-text summary / quick-access fields the backend also
+// keeps for anything still reading them. Mirrors buildTermsPayload in
+// CreateQuoteModal.jsx so create and edit send identical shapes.
+function buildTermsPayload(terms) {
+  const milestones = (terms.payment_milestones || [])
+    .filter(m => m.option)
+    .map(m => {
+      const out = { option: m.option, percentage: Number(m.percentage) || 0 }
+      if (m.option === 'credit_days') out.days_after_invoice = Number(m.days_after_invoice) || 0
+      if (m.option === 'letter_of_credit') out.lc_usance_days = Number(m.lc_usance_days) || 0
+      if (m.option === 'custom') out.label = m.label || ''
+      return out
+    })
+
+  const withPo = milestones.find(m => m.option === 'with_po')
+  const creditDays = milestones.find(m => m.option === 'credit_days')
+
+  return {
+    price_basis: terms.price_basis || '',
+    packing_forwarding: terms.packing_forwarding || '',
+    packing_extra_percentage: terms.packing_extra_percentage === '' ? null : Number(terms.packing_extra_percentage),
+    freight: terms.freight || '',
+    insurance: terms.insurance || '',
+    gst_terms: terms.gst_terms || '',
+    drawing_approval: terms.drawing_approval || '',
+    delivery: terms.delivery_period_weeks
+      ? `Material shall be made ready within ${terms.delivery_period_weeks} weeks from ${terms.delivery_basis || ''}`
+      : '',
+    delivery_period_weeks: terms.delivery_period_weeks === '' ? null : Number(terms.delivery_period_weeks),
+    delivery_basis: terms.delivery_basis || '',
+    inspection: terms.inspection || '',
+    dispatch_clearance: terms.dispatch_clearance || terms.inspection || '',
+    warranty: terms.warranty || '',
+    payment_terms: milestones.map(milestoneLabel).join('; '),
+    payment_milestones: milestones,
+    advance_percentage: withPo ? withPo.percentage : 0,
+    days_after_invoicing: creditDays ? creditDays.days_after_invoice : 0,
+    technical_spec_note: terms.technical_spec_note || '',
+    erection_guidelines: terms.erection_guidelines || '',
+    commissioning_support: terms.commissioning_support || '',
+    commissioning_visits: terms.commissioning_visits === '' ? null : Number(terms.commissioning_visits),
+    commissioning_days: terms.commissioning_days === '' ? null : Number(terms.commissioning_days),
+    special_notes: buildSpecialNotes(terms),
+    directors_indemnity_percentage: terms.notes_indemnity ? Number(terms.directors_indemnity_percentage) || 0 : null,
+    pbg_percentage: terms.notes_pbg ? Number(terms.pbg_percentage) || 0 : null,
+    validity: terms.validity || '',
+    decision_expected: terms.decision_expected || '',
+    remarks: terms.remarks || '',
+  }
+}
 
 function FL({ label, children }) {
   return (
@@ -181,21 +363,40 @@ export default function EditQuoteModal({ open, onClose, quotation, onSuccess }) 
       tax_amount: Number(item.tax_amount) || 0,
     })))
 
-    // Pre-fill terms
+    // Pre-fill terms — full clause set matching QuotationTermsSerializer
+    // (same shape CreateQuoteModal builds via buildTermsPayload)
     const t = quotation.terms || {}
     setTerms({
-      payment_terms: t.payment_terms || '',
-      sales_tax: t.sales_tax || '',
-      sup_charges: t.sup_charges || '',
-      excise_duty: t.excise_duty || '',
-      price_basis: t.price_basis || '',
-      freight: t.freight || '',
-      warranty: t.warranty || '',
-      insurance: t.insurance || '',
-      delivery: t.delivery || '',
-      packing_forwarding: t.packing_forwarding || '',
-      validity: t.validity || '',
-      decision_expected: t.decision_expected || '',
+      // 1–6
+      price_basis: t.price_basis || 'Ex Works Pune',
+      packing_forwarding: t.packing_forwarding || 'Standard Packing included in above price.',
+      packing_extra_percentage: t.packing_extra_percentage ?? '',
+      freight: t.freight || "Extra as Applicable to Customer's account",
+      insurance: t.insurance || "Extra as Applicable, to Customer's account.",
+      gst_terms: t.gst_terms || 'Extra as applicable to Customer account.',
+      drawing_approval: t.drawing_approval || 'Not Applicable — Standard Product',
+      // 7 — Delivery
+      delivery_period_weeks: t.delivery_period_weeks ?? 4,
+      delivery_basis: t.delivery_basis || 'Receipt of technically and commercially clear Purchase order',
+      // 8 — Inspection & Dispatch Clearance
+      inspection: t.inspection || 'Against submission of Test Certificates (Inspection Visit Not required)',
+      dispatch_clearance: t.dispatch_clearance || t.inspection || 'Against submission of Test Certificates (Inspection Visit Not required)',
+      // 9 — Warranty
+      warranty: t.warranty || 'The material shall be warranted for a period of 18 months from the date of invoice or 12 months from the date of Commissioning of our equipment/instrument whichever is earlier; against manufacturing defects.',
+      // 10 — Terms of Payment
+      payment_milestones: Array.isArray(t.payment_milestones) ? t.payment_milestones : [],
+      // 12–13
+      erection_guidelines: t.erection_guidelines || 'Not Applicable',
+      commissioning_support: t.commissioning_support || 'Not Applicable',
+      commissioning_visits: t.commissioning_visits ?? '',
+      commissioning_days: t.commissioning_days ?? '',
+      // 11
+      technical_spec_note: t.technical_spec_note || '',
+      // Special Notes (parsed back into checkbox state)
+      ...parseSpecialNotes(t.special_notes),
+      // Quotation-stage-only
+      validity: t.validity || 'Valid upto 30 days from the date of this offer',
+      decision_expected: t.decision_expected || 'Yet to Know',
       remarks: t.remarks || '',
     })
 

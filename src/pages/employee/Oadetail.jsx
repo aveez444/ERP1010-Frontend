@@ -177,6 +177,198 @@ function AddressCard({ title, icon, borderColor, data, onChange, sameCheck, onSa
   )
 }
 
+// ── Commercial Terms clause options (mirrors the printed T&C form — same
+//    source list used in CreateQuoteModal, kept in sync for OA) ──────────────
+const CLAUSE_OPTIONS = {
+  price_basis: ['Ex Works Pune', 'FOR Site', "FOR Customer's Works/Godown", 'FOB Mumbai Port'],
+  packing_forwarding: ['Extra', 'Standard Packing included in above price.', 'Fumigation & Seaworthy packing Included'],
+  freight_charges: [
+    'To be arranged by Customer',
+    "Extra as Applicable to Customer's account",
+    'To be paid and recovered from Customer',
+    'Included in above price',
+  ],
+  insurance: [
+    'Shall have to be arranged by Customer',
+    "Extra as Applicable, to Customer's account.",
+    'Included in above price',
+  ],
+  gst_terms: ['Not Applicable', 'Extra as applicable to Customer account.'],
+  drawing_approval: ['Not Applicable — Standard Product', 'Applicable'],
+  delivery_basis: [
+    'Receipt of technically and commercially clear Purchase order',
+    'Receipt of Advance',
+    'Receipt of Advance, Drawing Approval in CAT-1 and Manufacturing clearance',
+  ],
+  inspection: [
+    'Not Applicable',
+    'Against submission of Test Certificates (Inspection Visit Not required)',
+    'Against sharing of Photographs (Inspection Visit not required)',
+    "Inspection will be offered as per Steam Equipment Ltd.'s Standard QAP/ITP",
+    'Inspection will be offered as per Approved QAP/ITP',
+  ],
+  erection_guidelines: ['Not Applicable', '1 visit for 2 days is included in above price.'],
+  commissioning_support: ['Not Applicable', 'Shall be provided to your Site team'],
+}
+
+const PAYMENT_MILESTONE_OPTIONS = [
+  { value: 'with_po', label: '% Payment along with Purchase Order' },
+  { value: 'drawing_approval', label: '% Along with Drawing Approval & Manufacturing Clearance' },
+  { value: 'proforma_invoice', label: '% Against Proforma Invoice (prior to dispatch)' },
+  { value: 'credit_days', label: '% Within __ Days from Invoice Date' },
+  { value: 'letter_of_credit', label: '% Via Unconditional & Irrevocable Letter of Credit' },
+  { value: 'custom', label: 'Custom' },
+]
+
+// Dropdown of canned clause options + "Other (type your own)" which reveals a
+// free-text input. `value` is always the literal text sent to the backend —
+// either the canned option string or whatever the user typed.
+function ClauseDropdown({ label, options, value, onChange, placeholder }) {
+  const [customMode, setCustomMode] = useState(value !== '' && value != null && !options.includes(value))
+
+  return (
+    <div>
+      <FSelect
+        label={label}
+        value={customMode ? '__custom__' : (value ?? '')}
+        onChange={e => {
+          if (e.target.value === '__custom__') {
+            setCustomMode(true)
+            onChange('')
+          } else {
+            setCustomMode(false)
+            onChange(e.target.value)
+          }
+        }}
+      >
+        <option value="" disabled>Select...</option>
+        {options.map(o => <option key={o} value={o}>{o}</option>)}
+        <option value="__custom__">Other (type your own)</option>
+      </FSelect>
+      {customMode && (
+        <input
+          style={{ ...inputBase, marginTop: 8 }}
+          value={value ?? ''}
+          placeholder={placeholder || 'Type custom terms...'}
+          onChange={e => onChange(e.target.value)}
+        />
+      )}
+    </div>
+  )
+}
+
+// Builds the special_notes string list the backend expects, from the
+// checkbox + percentage UI state kept on `commTerms`.
+function buildSpecialNotes(t) {
+  const notes = []
+  if (t.notes_abg) notes.push('We shall submit Advance Bank Guarantee.')
+  if (t.notes_indemnity) notes.push(`We shall submit Directors Indemnity Bond for ${t.directors_indemnity_percentage || 0}% Basic PO Value.`)
+  if (t.notes_pbg) notes.push(`We shall submit Performance Bank Guarantee for ${t.pbg_percentage || 0}% Basic PO Value.`)
+  return [...notes, ...(t.custom_notes || []).filter(n => n && n.trim())]
+}
+
+// Reverse of buildSpecialNotes — turns the saved special_notes string list
+// back into the checkbox + percentage UI state when an OA is loaded.
+function parseSpecialNotes(notes) {
+  const list = Array.isArray(notes) ? notes : []
+  const out = { notes_abg: false, notes_indemnity: false, directors_indemnity_percentage: '', notes_pbg: false, pbg_percentage: '', custom_notes: [] }
+  list.forEach(n => {
+    const indemnityMatch = /Directors Indemnity Bond for ([\d.]+)%/.exec(n)
+    const pbgMatch = /Performance Bank Guarantee for ([\d.]+)%/.exec(n)
+    if (n === 'We shall submit Advance Bank Guarantee.') out.notes_abg = true
+    else if (indemnityMatch) { out.notes_indemnity = true; out.directors_indemnity_percentage = indemnityMatch[1] }
+    else if (pbgMatch) { out.notes_pbg = true; out.pbg_percentage = pbgMatch[1] }
+    else out.custom_notes.push(n)
+  })
+  return out
+}
+
+// Readable label for a payment milestone, used to build the payment_terms
+// free-text summary sent alongside the structured payment_milestones list.
+function milestoneLabel(m) {
+  const pct = m.percentage ? `${m.percentage}%` : ''
+  switch (m.option) {
+    case 'with_po': return `${pct} with Purchase Order`
+    case 'drawing_approval': return `${pct} with Drawing Approval & Manufacturing Clearance`
+    case 'proforma_invoice': return `${pct} against Proforma Invoice (prior to dispatch)`
+    case 'credit_days': return `${pct} within ${m.days_after_invoice || '__'} days from Invoice date`
+    case 'letter_of_credit': return `${pct} via Letter of Credit (${m.lc_usance_days || '__'} days usance)`
+    case 'custom': return m.label || pct
+    default: return pct
+  }
+}
+
+// Converts the `commTerms` UI state into the exact shape
+// apps.orders.serializers.OACommercialTermsSerializer expects — strips
+// UI-only fields (checkboxes, custom_notes), coerces numeric strings, and
+// derives the free-text summary / quick-access fields the backend also
+// keeps for anything still reading them.
+function buildCommercialTermsPayload(t, totals) {
+  const milestones = (t.payment_milestones || [])
+    .filter(m => m.option)
+    .map(m => {
+      const out = { option: m.option, percentage: Number(m.percentage) || 0 }
+      if (m.option === 'credit_days') out.days_after_invoice = Number(m.days_after_invoice) || 0
+      if (m.option === 'letter_of_credit') out.lc_usance_days = Number(m.lc_usance_days) || 0
+      if (m.option === 'custom') out.label = m.label || ''
+      return out
+    })
+
+  const withPo = milestones.find(m => m.option === 'with_po')
+  const creditDays = milestones.find(m => m.option === 'credit_days')
+  const { totalOrderValue, totalTax, grandTotal, taxSummary } = totals
+
+  return {
+    price_basis: t.price_basis || '',
+    packing_forwarding: t.packing_forwarding || '',
+    packing_extra_percentage: t.packing_extra_percentage === '' ? null : Number(t.packing_extra_percentage),
+    freight_charges: t.freight_charges || '',
+    insurance: t.insurance || '',
+    gst_terms: t.gst_terms || '',
+    drawing_approval: t.drawing_approval || '',
+    delivery_period_weeks: t.delivery_period_weeks === '' ? null : Number(t.delivery_period_weeks),
+    delivery_basis: t.delivery_basis || '',
+    inspection: t.inspection || '',
+    dispatch_clearance: t.dispatch_clearance || t.inspection || '',
+    warranty: t.warranty || '',
+    payment_terms: milestones.map(milestoneLabel).join('; '),
+    payment_milestones: milestones,
+    advance_percentage: withPo ? withPo.percentage : 0,
+    days_after_invoicing: creditDays ? creditDays.days_after_invoice : 0,
+    technical_spec_note: t.technical_spec_note || '',
+    erection_guidelines: t.erection_guidelines || '',
+    commissioning_support: t.commissioning_support || '',
+    commissioning_visits: t.commissioning_visits === '' ? null : Number(t.commissioning_visits),
+    commissioning_days: t.commissioning_days === '' ? null : Number(t.commissioning_days),
+    special_notes: buildSpecialNotes(t),
+    directors_indemnity_percentage: t.notes_indemnity ? Number(t.directors_indemnity_percentage) || 0 : null,
+    pbg_percentage: t.notes_pbg ? Number(t.pbg_percentage) || 0 : null,
+    // ── Existing document/format fields (unchanged by the T&C form) ──
+    ld_clause: t.ld_clause || '',
+    test_certificate: t.test_certificate || '',
+    abg_format: t.abg_format || '',
+    pbg_format: t.pbg_format || '',
+    sd_format: t.sd_format || '',
+    schedule_dispatch_date: t.schedule_dispatch_date || null,
+    // ── Financial totals (auto-calculated from line items) ──
+    net_amount: totalOrderValue,
+    igst: taxSummary.type.includes('IGST') ? totalTax : 0,
+    cgst: taxSummary.type.includes('CGST') ? totalTax / 2 : 0,
+    sgst: taxSummary.type.includes('SGST') ? totalTax / 2 : 0,
+    total_amount: grandTotal,
+    // ── Channel / consultant ──
+    channel_partner_name: t.channel_partner || '',
+    consultant_name: t.consultant_name || '',
+    commission_percentage: parseFloat(t.commission) || 0,
+    commission_amount: parseFloat(t.commission_amount) || 0,
+    consultant_charges: parseFloat(t.consultant_charges) || 0,
+  }
+}
+
+const checkboxRow = { display:'flex', alignItems:'center', gap:8, fontSize:13.5, color:'#374151', cursor:'pointer' }
+
+const dashedAddBtn = { display:'flex', alignItems:'center', gap:6, background:'none', border:`1px dashed ${PRIMARY}`, borderRadius:8, padding:'8px 16px', cursor:'pointer', color:PRIMARY, fontSize:12.5, fontWeight:500, fontFamily:FONT, width:'fit-content' }
+
 const tdS = { padding:'10px 12px', color:'#374151', borderRight:'1px solid #f3f4f6', whiteSpace:'nowrap', verticalAlign:'middle', fontSize:13 }
 
 function LineItemsTable({ items, onRemove, onEdit }) {
@@ -270,16 +462,37 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
 
   const [commTab,  setCommTab]  = useState('Commercial Terms')
   const [commTerms, setCommTerms] = useState({
-    currency:'INR', warranty_details:'Under Warranty',
-    payment_terms:'100% Advance', days_after_invoicing:'0', advance_percentage:'100',
-    price_basis:'Ex. Works', insurance:'Customer', inspection:'Post - Dispatch',
+    currency:'INR',
+    // ── 1–6: Price / Packing / Freight / Insurance / GST / Drawing Approval ──
+    price_basis:'Ex Works Pune',
+    packing_forwarding:'Standard Packing included in above price.', packing_extra_percentage:'',
+    freight_charges:"Extra as Applicable to Customer's account",
+    insurance:"Extra as Applicable, to Customer's account.",
+    gst_terms:'Extra as applicable to Customer account.',
+    drawing_approval:'Not Applicable — Standard Product',
+    // ── 7: Delivery ──
+    delivery_period_weeks:4,
+    delivery_basis:'Receipt of technically and commercially clear Purchase order',
+    // ── 8: Inspection & Dispatch Clearance ──
+    inspection:'Against submission of Test Certificates (Inspection Visit Not required)',
+    dispatch_clearance:'Against submission of Test Certificates (Inspection Visit Not required)',
+    // ── 9: Warranty ──
+    warranty:'The material shall be warranted for a period of 18 months from the date of invoice or 12 months from the date of Commissioning of our equipment/instrument whichever is earlier; against manufacturing defects.',
+    // ── 10: Terms of Payment (structured milestones) ──
+    payment_milestones:[],
+    // ── 11: Technical Specifications & BOM override ──
+    technical_spec_note:'',
+    // ── 12–13: Erection / Commissioning ──
+    erection_guidelines:'Not Applicable',
+    commissioning_support:'Not Applicable', commissioning_visits:'', commissioning_days:'',
+    // ── Special Notes ──
+    notes_abg:false, notes_indemnity:false, directors_indemnity_percentage:'',
+    notes_pbg:false, pbg_percentage:'', custom_notes:[],
+    // ── Existing document/format fields (unchanged by the T&C form) ──
     ld_clause:'Not Applicable', test_certificate:'Required',
-    warranty:'12 months from date of supply against',
-    drawing_approval:'No', freight_charges:'To be paid by Customer',
     abg_format:'Not Applicable', pbg_format:'Required',
     sd_format:'12 months from date of supply against',
-    schedule_dispatch_date:'', dispatch_clearance:'Required',
-    commissioning_support:'12 months from date of supply against',
+    schedule_dispatch_date:'',
     order_processing_name:'', order_processing_email:'', order_processing_phone:'',
     regional_manager_name:'', regional_manager_email:'', regional_manager_phone:'',
     project_exec_name:'', project_exec_email:'', project_exec_phone:'',
@@ -295,6 +508,12 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
   // ── Compute totals inline on every render — no useCallback/stale closure ──
   const { enriched: enrichedItems, subTotal: totalOrderValue, totalTax, grandTotal } = computeTotals(lineItems)
   const taxSummary = getTaxSummary(lineItems, totalTax)
+
+  // ── Payment milestone helpers (clause 10 — Terms of Payment) ──────────────
+  const addMilestone = () => setCommTerms(p => ({ ...p, payment_milestones: [...(p.payment_milestones || []), { option: 'with_po', percentage: '' }] }))
+  const updateMilestone = (i, patch) => setCommTerms(p => ({ ...p, payment_milestones: p.payment_milestones.map((m, idx) => idx === i ? { ...m, ...patch } : m) }))
+  const removeMilestone = i => setCommTerms(p => ({ ...p, payment_milestones: p.payment_milestones.filter((_, idx) => idx !== i) }))
+  const paymentTotal = (commTerms.payment_milestones || []).reduce((s, m) => s + (Number(m.percentage) || 0), 0)
 
   // ── Populate address entity dropdown options ───────────────────────────────
   const populateEntityOptions = (customerData) => {
@@ -363,7 +582,13 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
         setLineItems(items)
 
         if (data.commercial_terms) {
-          setCommTerms(p => ({ ...p, ...data.commercial_terms }))
+          const ct = data.commercial_terms
+          setCommTerms(p => ({
+            ...p,
+            ...ct,
+            payment_milestones: Array.isArray(ct.payment_milestones) ? ct.payment_milestones : [],
+            ...parseSpecialNotes(ct.special_notes),
+          }))
         }
 
         // Populate address dropdowns from customer data
@@ -424,35 +649,7 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
       tax_amount:       parseFloat(li.tax_amount)  || 0,
       total:            parseFloat(li.total)        || 0,
     })),
-    commercial_terms: {
-      payment_terms:         commTerms.payment_terms,
-      advance_percentage:    parseFloat(commTerms.advance_percentage)  || 0,
-      days_after_invoicing:  parseInt(commTerms.days_after_invoicing)  || 0,
-      price_basis:           commTerms.price_basis,
-      insurance:             commTerms.insurance,
-      inspection:            commTerms.inspection,
-      ld_clause:             commTerms.ld_clause,
-      test_certificate:      commTerms.test_certificate,
-      warranty:              commTerms.warranty,
-      drawing_approval:      commTerms.drawing_approval,
-      freight_charges:       commTerms.freight_charges,
-      abg_format:            commTerms.abg_format,
-      pbg_format:            commTerms.pbg_format,
-      sd_format:             commTerms.sd_format,
-      dispatch_clearance:    commTerms.dispatch_clearance,
-      commissioning_support: commTerms.commissioning_support,
-      schedule_dispatch_date:commTerms.schedule_dispatch_date || null,
-      net_amount:            totalOrderValue,
-      igst:                  taxSummary.type.includes('IGST') ? totalTax : 0,
-      cgst:                  taxSummary.type.includes('CGST') ? totalTax / 2 : 0,
-      sgst:                  taxSummary.type.includes('SGST') ? totalTax / 2 : 0,
-      total_amount:          grandTotal,
-      channel_partner_name:  commTerms.channel_partner,
-      consultant_name:       commTerms.consultant_name,
-      commission_percentage: parseFloat(commTerms.commission)          || 0,
-      commission_amount:     parseFloat(commTerms.commission_amount)   || 0,
-      consultant_charges:    parseFloat(commTerms.consultant_charges)  || 0,
-    },
+    commercial_terms: buildCommercialTermsPayload(commTerms, { totalOrderValue, totalTax, grandTotal, taxSummary }),
   })
 
   const handleSaveDraft = async () => {
@@ -748,9 +945,7 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
                 <FSelect label="Currency" value={commTerms.currency} onChange={e=>setCommTerms(p=>({...p,currency:e.target.value}))}>
                   {['INR','USD','EUR','GBP','AED'].map(c=><option key={c}>{c}</option>)}
                 </FSelect>
-                <FSelect label="Warranty Details" value={commTerms.warranty_details} onChange={e=>setCommTerms(p=>({...p,warranty_details:e.target.value}))}>
-                  {['Under Warranty','Out of Warranty','AMC'].map(o=><option key={o}>{o}</option>)}
-                </FSelect>
+                <div />
               </div>
 
               <FInput label="Net Amount (excl. tax)" value={fmt(totalOrderValue)} onChange={() => {}} readOnly />
@@ -788,53 +983,193 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
           )}
 
           {commTab === 'Terms + Conditions' && (
-            <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:16 }}>
-              <FSelect label="Pay Terms" value={commTerms.payment_terms} onChange={e=>setCommTerms(p=>({...p,payment_terms:e.target.value}))}>
-                {['100% Advance','50% Advance 50% on delivery','30 days credit','60 days credit','Against LC'].map(o=><option key={o}>{o}</option>)}
-              </FSelect>
-              <FInput label="No. of Days after Invoicing" value={commTerms.days_after_invoicing} onChange={e=>setCommTerms(p=>({...p,days_after_invoicing:e.target.value}))} type="number" />
-              <FInput label="% Advance (% PI)"            value={commTerms.advance_percentage}    onChange={e=>setCommTerms(p=>({...p,advance_percentage:e.target.value}))}    type="number" />
-              <FSelect label="Price Basis"  value={commTerms.price_basis}  onChange={e=>setCommTerms(p=>({...p,price_basis:e.target.value}))}>
-                {['Ex. Works','FOR Destination','CIF','FOB'].map(o=><option key={o}>{o}</option>)}
-              </FSelect>
-              <FSelect label="Insurance"    value={commTerms.insurance}    onChange={e=>setCommTerms(p=>({...p,insurance:e.target.value}))}>
-                {['Customer','Supplier','Third Party'].map(o=><option key={o}>{o}</option>)}
-              </FSelect>
-              <FSelect label="Inspection"   value={commTerms.inspection}   onChange={e=>setCommTerms(p=>({...p,inspection:e.target.value}))}>
-                {['Post - Dispatch','Pre - Dispatch','Third Party'].map(o=><option key={o}>{o}</option>)}
-              </FSelect>
-              <FSelect label="LD Clause"    value={commTerms.ld_clause}    onChange={e=>setCommTerms(p=>({...p,ld_clause:e.target.value}))}>
-                {['Not Applicable','0.5% per week','1% per week'].map(o=><option key={o}>{o}</option>)}
-              </FSelect>
-              <FSelect label="Test Certificate" value={commTerms.test_certificate} onChange={e=>setCommTerms(p=>({...p,test_certificate:e.target.value}))}>
-                {['Required','Not Required'].map(o=><option key={o}>{o}</option>)}
-              </FSelect>
-              <FSelect label="Warranty"     value={commTerms.warranty}     onChange={e=>setCommTerms(p=>({...p,warranty:e.target.value}))}>
-                {['12 months from date of supply against','18 months from date of supply','24 months from date of supply'].map(o=><option key={o}>{o}</option>)}
-              </FSelect>
-              <FSelect label="Drawing Approval" value={commTerms.drawing_approval} onChange={e=>setCommTerms(p=>({...p,drawing_approval:e.target.value}))}>
-                {['No','Yes - Before Manufacturing'].map(o=><option key={o}>{o}</option>)}
-              </FSelect>
-              <FSelect label="Freight Charges"  value={commTerms.freight_charges}  onChange={e=>setCommTerms(p=>({...p,freight_charges:e.target.value}))}>
-                {['To be paid by Customer','Included in price','Extra at actual'].map(o=><option key={o}>{o}</option>)}
-              </FSelect>
-              <div />
-              <FSelect label="ABG Format"   value={commTerms.abg_format}   onChange={e=>setCommTerms(p=>({...p,abg_format:e.target.value}))}>
-                {['Not Applicable','Required'].map(o=><option key={o}>{o}</option>)}
-              </FSelect>
-              <FSelect label="PBG Format"   value={commTerms.pbg_format}   onChange={e=>setCommTerms(p=>({...p,pbg_format:e.target.value}))}>
-                {['Required','Not Required'].map(o=><option key={o}>{o}</option>)}
-              </FSelect>
-              <FSelect label="SD Format"    value={commTerms.sd_format}    onChange={e=>setCommTerms(p=>({...p,sd_format:e.target.value}))}>
-                {['12 months from date of supply against','Not Applicable'].map(o=><option key={o}>{o}</option>)}
-              </FSelect>
-              <FInput  label="Schedule Dispatch Date" value={commTerms.schedule_dispatch_date} onChange={e=>setCommTerms(p=>({...p,schedule_dispatch_date:e.target.value}))} type="date" />
-              <FSelect label="Dispatch Clearance"     value={commTerms.dispatch_clearance}     onChange={e=>setCommTerms(p=>({...p,dispatch_clearance:e.target.value}))}>
-                {['Required','Not Required'].map(o=><option key={o}>{o}</option>)}
-              </FSelect>
-              <FSelect label="Commissioning Support"  value={commTerms.commissioning_support}  onChange={e=>setCommTerms(p=>({...p,commissioning_support:e.target.value}))}>
-                {['12 months from date of supply against','Not Required'].map(o=><option key={o}>{o}</option>)}
-              </FSelect>
+            <div style={{ display:'flex', flexDirection:'column', gap:22 }}>
+
+              {/* 1–4: Price / Packing / Freight / Insurance */}
+              <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
+                <ClauseDropdown label="1) Price Basis" options={CLAUSE_OPTIONS.price_basis}
+                  value={commTerms.price_basis} onChange={v=>setCommTerms(p=>({...p,price_basis:v}))} />
+
+                <div>
+                  <ClauseDropdown label="2) Packing & Forwarding" options={CLAUSE_OPTIONS.packing_forwarding}
+                    value={commTerms.packing_forwarding} onChange={v=>setCommTerms(p=>({...p,packing_forwarding:v}))} />
+                  {commTerms.packing_forwarding === 'Extra' && (
+                    <div style={{ marginTop:8 }}>
+                      <FInput label="Packing Extra %" value={commTerms.packing_extra_percentage}
+                        onChange={e=>setCommTerms(p=>({...p,packing_extra_percentage:e.target.value}))} type="number" />
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
+                <ClauseDropdown label="3) Freight" options={CLAUSE_OPTIONS.freight_charges}
+                  value={commTerms.freight_charges} onChange={v=>setCommTerms(p=>({...p,freight_charges:v}))} />
+                <ClauseDropdown label="4) Insurance" options={CLAUSE_OPTIONS.insurance}
+                  value={commTerms.insurance} onChange={v=>setCommTerms(p=>({...p,insurance:v}))} />
+              </div>
+
+              {/* 5–6: GST / Drawing Approval */}
+              <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
+                <ClauseDropdown label="5) GST" options={CLAUSE_OPTIONS.gst_terms}
+                  value={commTerms.gst_terms} onChange={v=>setCommTerms(p=>({...p,gst_terms:v}))} />
+                <ClauseDropdown label="6) Drawing Approval / Manufacturing Clearance" options={CLAUSE_OPTIONS.drawing_approval}
+                  value={commTerms.drawing_approval} onChange={v=>setCommTerms(p=>({...p,drawing_approval:v}))} />
+              </div>
+
+              {/* 7: Delivery */}
+              <div>
+                <p style={{ margin:'0 0 8px', fontSize:13, fontWeight:600, color:PRIMARY }}>7) Delivery</p>
+                <div style={{ display:'grid', gridTemplateColumns:'160px 1fr', gap:16 }}>
+                  <FInput label="Weeks" value={commTerms.delivery_period_weeks}
+                    onChange={e=>setCommTerms(p=>({...p,delivery_period_weeks:e.target.value}))} type="number" />
+                  <ClauseDropdown label="From" options={CLAUSE_OPTIONS.delivery_basis}
+                    value={commTerms.delivery_basis} onChange={v=>setCommTerms(p=>({...p,delivery_basis:v}))} />
+                </div>
+              </div>
+
+              {/* 8: Inspection & Dispatch Clearance */}
+              <ClauseDropdown label="8) Inspection & Dispatch Clearance" options={CLAUSE_OPTIONS.inspection}
+                value={commTerms.inspection} onChange={v=>setCommTerms(p=>({...p,inspection:v}))} />
+
+              {/* 9: Warranty */}
+              <FTextarea label="9) Warranty" value={commTerms.warranty}
+                onChange={e=>setCommTerms(p=>({...p,warranty:e.target.value}))} rows={4} />
+
+              {/* 10: Terms of Payment — multiple milestones */}
+              <div>
+                <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:8 }}>
+                  <span style={{ fontSize:13, fontWeight:600, color:PRIMARY }}>10) Terms of Payment</span>
+                  <span style={{ fontSize:11.5, color: paymentTotal === 100 || paymentTotal === 0 ? '#6b7280' : '#dc2626' }}>
+                    Total: {paymentTotal}%
+                  </span>
+                </div>
+                <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
+                  {(commTerms.payment_milestones || []).map((m, i) => (
+                    <div key={i} style={{ display:'grid', gridTemplateColumns:'1fr 90px 1fr auto', gap:10, alignItems:'start' }}>
+                      <FSelect label="Milestone" value={m.option} onChange={e=>updateMilestone(i, { option:e.target.value })}>
+                        {PAYMENT_MILESTONE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                      </FSelect>
+                      <FInput label="%" value={m.percentage} onChange={e=>updateMilestone(i, { percentage:e.target.value })} type="number" />
+                      {m.option === 'credit_days' && (
+                        <FInput label="Days from Invoice" value={m.days_after_invoice || ''}
+                          onChange={e=>updateMilestone(i, { days_after_invoice:e.target.value })} type="number" />
+                      )}
+                      {m.option === 'letter_of_credit' && (
+                        <FInput label="LC Usance Days" value={m.lc_usance_days || ''}
+                          onChange={e=>updateMilestone(i, { lc_usance_days:e.target.value })} type="number" />
+                      )}
+                      {m.option === 'custom' && (
+                        <FInput label="Describe" value={m.label || ''} onChange={e=>updateMilestone(i, { label:e.target.value })} />
+                      )}
+                      {m.option !== 'credit_days' && m.option !== 'letter_of_credit' && m.option !== 'custom' && <div />}
+                      <button onClick={() => removeMilestone(i)} title="Remove milestone"
+                        style={{ background:'none', border:'none', cursor:'pointer', color:'#dc2626', display:'flex', marginTop:22 }}>
+                        <Icon d={ic.x} size={14} />
+                      </button>
+                    </div>
+                  ))}
+                  <button onClick={addMilestone} style={dashedAddBtn}>
+                    <Icon d={ic.plus} size={12} /> Add Payment Milestone
+                  </button>
+                </div>
+              </div>
+
+              {/* 12–13: Erection / Commissioning */}
+              <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
+                <ClauseDropdown label="12) Erection Guidelines" options={CLAUSE_OPTIONS.erection_guidelines}
+                  value={commTerms.erection_guidelines} onChange={v=>setCommTerms(p=>({...p,erection_guidelines:v}))} />
+
+                <div>
+                  <ClauseDropdown label="13) Commissioning Assistance" options={CLAUSE_OPTIONS.commissioning_support}
+                    value={commTerms.commissioning_support} onChange={v=>setCommTerms(p=>({...p,commissioning_support:v}))} />
+                  {commTerms.commissioning_support && commTerms.commissioning_support !== 'Not Applicable' && (
+                    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10, marginTop:8 }}>
+                      <FInput label="Visits" value={commTerms.commissioning_visits}
+                        onChange={e=>setCommTerms(p=>({...p,commissioning_visits:e.target.value}))} type="number" />
+                      <FInput label="Total Days" value={commTerms.commissioning_days}
+                        onChange={e=>setCommTerms(p=>({...p,commissioning_days:e.target.value}))} type="number" />
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* 11: Technical Spec / BOM override */}
+              <FTextarea label="11) Technical Specifications & BOM — override (optional, standard clause applies if blank)"
+                value={commTerms.technical_spec_note} onChange={e=>setCommTerms(p=>({...p,technical_spec_note:e.target.value}))} rows={3} />
+
+              {/* Special Notes */}
+              <div>
+                <p style={{ margin:'0 0 8px', fontSize:13, fontWeight:600, color:PRIMARY }}>Special Notes</p>
+                <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
+                  <Checkbox checked={!!commTerms.notes_abg} onChange={()=>setCommTerms(p=>({...p,notes_abg:!p.notes_abg}))}
+                    label="We shall submit Advance Bank Guarantee." />
+
+                  <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+                    <Checkbox checked={!!commTerms.notes_indemnity} onChange={()=>setCommTerms(p=>({...p,notes_indemnity:!p.notes_indemnity}))}
+                      label="We shall submit Directors Indemnity Bond for" />
+                    {commTerms.notes_indemnity && (
+                      <>
+                        <input type="number" min="0" max="100" style={{ ...inputBase, width:80 }}
+                          value={commTerms.directors_indemnity_percentage}
+                          onChange={e=>setCommTerms(p=>({...p,directors_indemnity_percentage:e.target.value}))} />
+                        <span style={{ fontSize:13, color:'#374151' }}>% Basic PO Value.</span>
+                      </>
+                    )}
+                  </div>
+
+                  <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+                    <Checkbox checked={!!commTerms.notes_pbg} onChange={()=>setCommTerms(p=>({...p,notes_pbg:!p.notes_pbg}))}
+                      label="We shall submit Performance Bank Guarantee for" />
+                    {commTerms.notes_pbg && (
+                      <>
+                        <input type="number" min="0" max="100" style={{ ...inputBase, width:80 }}
+                          value={commTerms.pbg_percentage}
+                          onChange={e=>setCommTerms(p=>({...p,pbg_percentage:e.target.value}))} />
+                        <span style={{ fontSize:13, color:'#374151' }}>% Basic PO Value.</span>
+                      </>
+                    )}
+                  </div>
+
+                  {(commTerms.custom_notes || []).map((note, i) => (
+                    <div key={i} style={{ display:'flex', gap:8, alignItems:'center' }}>
+                      <input style={inputBase} value={note}
+                        onChange={e=>setCommTerms(p=>({...p, custom_notes:p.custom_notes.map((n,idx)=>idx===i?e.target.value:n)}))} />
+                      <button onClick={()=>setCommTerms(p=>({...p, custom_notes:p.custom_notes.filter((_,idx)=>idx!==i)}))}
+                        style={{ background:'none', border:'none', cursor:'pointer', color:'#dc2626', display:'flex' }}>
+                        <Icon d={ic.x} size={14} />
+                      </button>
+                    </div>
+                  ))}
+                  <button onClick={()=>setCommTerms(p=>({...p, custom_notes:[...(p.custom_notes||[]), '']}))} style={dashedAddBtn}>
+                    <Icon d={ic.plus} size={12} /> Add Custom Note
+                  </button>
+                </div>
+              </div>
+
+              {/* Existing document/format references — unchanged by the T&C form */}
+              <div>
+                <p style={{ margin:'0 0 8px', fontSize:13, fontWeight:600, color:PRIMARY }}>Additional Formats</p>
+                <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:16 }}>
+                  <FSelect label="LD Clause" value={commTerms.ld_clause} onChange={e=>setCommTerms(p=>({...p,ld_clause:e.target.value}))}>
+                    {['Not Applicable','0.5% per week','1% per week'].map(o=><option key={o}>{o}</option>)}
+                  </FSelect>
+                  <FSelect label="Test Certificate" value={commTerms.test_certificate} onChange={e=>setCommTerms(p=>({...p,test_certificate:e.target.value}))}>
+                    {['Required','Not Required'].map(o=><option key={o}>{o}</option>)}
+                  </FSelect>
+                  <FSelect label="ABG Format" value={commTerms.abg_format} onChange={e=>setCommTerms(p=>({...p,abg_format:e.target.value}))}>
+                    {['Not Applicable','Required'].map(o=><option key={o}>{o}</option>)}
+                  </FSelect>
+                  <FSelect label="PBG Format" value={commTerms.pbg_format} onChange={e=>setCommTerms(p=>({...p,pbg_format:e.target.value}))}>
+                    {['Required','Not Required'].map(o=><option key={o}>{o}</option>)}
+                  </FSelect>
+                  <FSelect label="SD Format" value={commTerms.sd_format} onChange={e=>setCommTerms(p=>({...p,sd_format:e.target.value}))}>
+                    {['12 months from date of supply against','Not Applicable'].map(o=><option key={o}>{o}</option>)}
+                  </FSelect>
+                  <FInput label="Schedule Dispatch Date" value={commTerms.schedule_dispatch_date}
+                    onChange={e=>setCommTerms(p=>({...p,schedule_dispatch_date:e.target.value}))} type="date" />
+                </div>
+              </div>
             </div>
           )}
 
