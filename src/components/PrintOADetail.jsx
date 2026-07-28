@@ -321,6 +321,7 @@ export const printOADetail = (oa) => {
             font-size: 13px;
             font-weight: 500;
             color: #232323;
+            white-space: pre-wrap;
           }
           
           /* Transport Grid */

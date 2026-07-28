@@ -32,7 +32,10 @@ const CLAUSE_OPTIONS = {
     'Included in above price',
   ],
   gst_terms: ['Not Applicable', 'Extra as applicable to Customer account.'],
-  drawing_approval: ['Not Applicable — Standard Product', 'Applicable'],
+  drawing_approval: [
+    'As this is Standard Product –Drawing Approval /Manufacturing Clearance Not Applicable.',
+    'Applicable'
+  ],
   delivery_basis: [
     'Receipt of technically and commercially clear Purchase order',
     'Receipt of Advance',
@@ -46,52 +49,427 @@ const CLAUSE_OPTIONS = {
     'Inspection will be offered as per Approved QAP/ITP',
   ],
   erection_guidelines: ['Not Applicable', '1 visit for 2 days is included in above price.'],
-  commissioning_support: ['Not Applicable', 'Shall be provided to your Site team'],
+  commissioning_support: [
+    'Not Applicable',
+    'Shall be provided to your Site team- __ Visits for Total ___   Days.'
+  ],
+}
+
+const DEFAULT_WARRANTY = `The material shall be warranted for a period of 18 months from the date of invoice or 12 months from the date of Commissioning of our equipment/instrument whichever is earlier; against manufacturing defects.
+Consumable items ( including chemicals, gases),Glass sensors, Damage resulting from mishandling, improper storage, negligence, unauthorized modifications or repairs, misuse, abuse, accident, or operation of the equipment/instrument in a manner not in accordance with our installation, operating, or maintenance instructions or by personnel not authorized by us ,Defects or deterioration caused by corrosion, erosion, scaling, chemical attack, environmental conditions, power supply abnormalities etc. are Not covered under Warranty`
+
+const DEFAULT_TECHNICAL_SPEC = `The Material shall be supplied exactly as per our offer and Approved Drawings (Where ever applicable).Our scope of supply and Battery limits will be limited to the Bill of material mentioned in our offer and Approved Drawings (wherever applicable)`
+
+const LC_EXTRA_TEXT = `All Bank Charges to Mutual Accounts.
+Transporter-Shall be Steam Equipment Ltd’s Bank Approved Transporter.
+Delivery –Shall Strictly be Door Delivery against Consignee copy ONLY.
+Original LR (Consignee Copy) shall be routed ONLY thru Bank with Original dispatch documents.
+L.C to be opened against receipt of Inspection call ,4 weeks prior to Inspection date (with minimum 6 weeks validity).
+We Shall furnish following documents through bank.    
+•	Original LR Copy(Consignee Copy)
+•	Invoice
+•	Packing List
+•	Warranty Certificate
+•	Test Certificate / test reports/Calibration certificate`
+
+const inputBase = {
+  border: '1px solid #d1d5db',
+  borderRadius: 7,
+  padding: '11px 14px',
+  fontSize: '13px',
+  fontFamily: FONT,
+  color: '#232323',
+  outline: 'none',
+  background: '#fff',
+  width: '100%',
+  boxSizing: 'border-box',
+  height: '42px',
+}
+
+function Icon({ d, size = 16, color = 'currentColor' }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block' }}>
+      <path d={d} />
+    </svg>
+  )
+}
+
+function ClauseDropdown({ label, options, value, onChange, placeholder }) {
+  const [isOpen, setIsOpen] = useState(false)
+  const containerRef = useRef(null)
+
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (containerRef.current && !containerRef.current.contains(event.target)) {
+        setIsOpen(false)
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside)
+    return () => document.removeEventListener("mousedown", handleClickOutside)
+  }, [])
+
+  return (
+    <div ref={containerRef} style={{ position: 'relative', width: '100%' }}>
+      {label && (
+        <span style={{
+          position: 'absolute',
+          top: -8,
+          left: 10,
+          background: '#fff',
+          padding: '0 4px',
+          fontSize: 10.5,
+          fontWeight: 600,
+          color: '#7a8899',
+          fontFamily: FONT,
+          zIndex: 10,
+          whiteSpace: 'nowrap',
+          letterSpacing: '0.03em'
+        }}>
+          {label}
+        </span>
+      )}
+      <div style={{ display: 'flex', width: '100%', alignItems: 'stretch' }}>
+        <input
+          type="text"
+          value={value ?? ''}
+          onChange={e => onChange(e.target.value)}
+          placeholder={placeholder || 'Select or type terms...'}
+          style={{
+            ...inputBase,
+            borderTopRightRadius: 0,
+            borderBottomRightRadius: 0,
+            borderRight: 'none',
+            flex: 1
+          }}
+        />
+        <button
+          type="button"
+          onClick={() => setIsOpen(!isOpen)}
+          style={{
+            background: PRIMARY,
+            border: `1px solid ${PRIMARY}`,
+            borderTopRightRadius: 7,
+            borderBottomRightRadius: 7,
+            width: 38,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+            flexShrink: 0,
+            outline: 'none',
+            padding: 0,
+            transition: 'background .15s'
+          }}
+          onMouseEnter={e => e.currentTarget.style.background = '#1e3e5c'}
+          onMouseLeave={e => e.currentTarget.style.background = PRIMARY}
+        >
+          <Icon d={isOpen ? 'M18 15l-6-6-6 6' : 'M6 9l6 6 6-6'} size={14} color="#fff" />
+        </button>
+      </div>
+
+      {isOpen && (
+        <div style={{
+          position: 'absolute',
+          top: '100%',
+          left: 0,
+          right: 0,
+          marginTop: 4,
+          background: '#fff',
+          border: '1px solid #dde3ea',
+          borderRadius: 7,
+          boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+          zIndex: 100,
+          maxHeight: 200,
+          overflowY: 'auto'
+        }}>
+          {options.map((option) => (
+            <div
+              key={option}
+              onClick={() => {
+                onChange(option)
+                setIsOpen(false)
+              }}
+              style={{
+                padding: '9px 13px',
+                fontSize: 13,
+                fontFamily: FONT,
+                color: '#1a2332',
+                cursor: 'pointer',
+                transition: 'background .1s',
+                background: value === option ? '#f1f5f9' : '#fff'
+              }}
+              onMouseEnter={e => e.currentTarget.style.backgroundColor = '#f8fafc'}
+              onMouseLeave={e => e.currentTarget.style.backgroundColor = value === option ? '#f1f5f9' : '#fff'}
+            >
+              {option}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
 }
 
 const PAYMENT_MILESTONE_OPTIONS = [
-  { value: 'with_po', label: '% Payment along with Purchase Order' },
-  { value: 'drawing_approval', label: '% Along with Drawing Approval & Manufacturing Clearance' },
-  { value: 'proforma_invoice', label: '% Against Proforma Invoice (prior to dispatch)' },
-  { value: 'credit_days', label: '% Within __ Days from Invoice Date' },
-  { value: 'letter_of_credit', label: '% Via Unconditional & Irrevocable Letter of Credit' },
-  { value: 'custom', label: 'Custom' },
+  { value: 'with_po', label: 'Payment along with Purchase Order' },
+  { value: 'drawing_approval', label: 'Along with Drawing Approval & Manufacturing Clearance' },
+  { value: 'proforma_invoice', label: 'Payment with Applicable Taxes and duties against proforma invoice (Prior to dispatch)' },
+  { value: 'credit_days', label: 'Payment with Applicable Taxes and duties within _______ Days from Invoice date.' },
+  { value: 'letter_of_credit', label: 'Payment with Applicable Taxes and Duties thru Unconditional and irrevocable Letter of Credit for _____ days ussance period.' },
+  { value: 'custom', label: 'Editable' },
 ]
 
-// Dropdown of canned clause options + "Other (type your own)" which reveals a
-// free-text input. `value` is always the literal text sent to the backend —
-// either the canned option string or whatever the user typed.
-function ClauseDropdown({ label, options, value, onChange, placeholder }) {
-  const [customMode, setCustomMode] = useState(value !== '' && value != null && !options.includes(value))
+function MilestoneDropdown({ value, onChange }) {
+  const [isOpen, setIsOpen] = useState(false)
+  const containerRef = useRef(null)
+
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (containerRef.current && !containerRef.current.contains(event.target)) {
+        setIsOpen(false)
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside)
+    return () => document.removeEventListener("mousedown", handleClickOutside)
+  }, [])
+
+  const standardOption = PAYMENT_MILESTONE_OPTIONS.find(o => o.value === value.option)
+  const isCustom = value.option === 'custom'
+  const displayText = isCustom ? (value.label ?? '') : (standardOption ? standardOption.label : '')
 
   return (
-    <div>
-      <FL label={label}>
-        <select
-          style={selectStyle}
-          value={customMode ? '__custom__' : (value ?? '')}
-          onChange={e => {
-            if (e.target.value === '__custom__') {
-              setCustomMode(true)
-              onChange('')
-            } else {
-              setCustomMode(false)
-              onChange(e.target.value)
-            }
-          }}
-        >
-          <option value="" disabled>Select...</option>
-          {options.map(o => <option key={o} value={o}>{o}</option>)}
-          <option value="__custom__">Other (type your own)</option>
-        </select>
-      </FL>
-      {customMode && (
+    <div ref={containerRef} style={{ position: 'relative', flex: 1.5 }}>
+      <span style={{
+        position: 'absolute',
+        top: -8,
+        left: 10,
+        background: '#fff',
+        padding: '0 4px',
+        fontSize: 10.5,
+        fontWeight: 600,
+        color: '#7a8899',
+        fontFamily: FONT,
+        zIndex: 10,
+        whiteSpace: 'nowrap',
+        letterSpacing: '0.03em'
+      }}>
+        Milestone
+      </span>
+      <div style={{ display: 'flex', width: '100%', alignItems: 'stretch' }}>
         <input
-          style={{ ...inputStyle, marginTop: 8 }}
-          value={value ?? ''}
-          placeholder={placeholder || 'Type custom terms...'}
-          onChange={e => onChange(e.target.value)}
+          type="text"
+          value={displayText}
+          onChange={e => {
+            onChange({ option: 'custom', label: e.target.value })
+          }}
+          placeholder="Select or type milestone..."
+          style={{
+            ...inputBase,
+            borderTopRightRadius: 0,
+            borderBottomRightRadius: 0,
+            borderRight: 'none',
+            flex: 1
+          }}
         />
+        <button
+          type="button"
+          onClick={() => setIsOpen(!isOpen)}
+          style={{
+            background: PRIMARY,
+            border: `1px solid ${PRIMARY}`,
+            borderTopRightRadius: 7,
+            borderBottomRightRadius: 7,
+            width: 38,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+            flexShrink: 0,
+            outline: 'none',
+            padding: 0,
+            transition: 'background .15s'
+          }}
+          onMouseEnter={e => e.currentTarget.style.background = '#1e3e5c'}
+          onMouseLeave={e => e.currentTarget.style.background = PRIMARY}
+        >
+          <Icon d={isOpen ? 'M18 15l-6-6-6 6' : 'M6 9l6 6 6-6'} size={14} color="#fff" />
+        </button>
+      </div>
+
+      {isOpen && (
+        <div style={{
+          position: 'absolute',
+          top: '100%',
+          left: 0,
+          right: 0,
+          marginTop: 4,
+          background: '#fff',
+          border: '1px solid #dde3ea',
+          borderRadius: 7,
+          boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+          zIndex: 100,
+          maxHeight: 200,
+          overflowY: 'auto'
+        }}>
+          {PAYMENT_MILESTONE_OPTIONS.map((o) => (
+            <div
+              key={o.value}
+              onClick={() => {
+                if (o.value === 'custom') {
+                  onChange({ option: 'custom', label: '' })
+                } else {
+                  onChange({ option: o.value, label: '' })
+                }
+                setIsOpen(false)
+              }}
+              style={{
+                padding: '9px 13px',
+                fontSize: 13,
+                fontFamily: FONT,
+                color: '#1a2332',
+                cursor: 'pointer',
+                transition: 'background .1s',
+                background: value.option === o.value ? '#f1f5f9' : '#fff'
+              }}
+              onMouseEnter={e => e.currentTarget.style.backgroundColor = '#f8fafc'}
+              onMouseLeave={e => e.currentTarget.style.backgroundColor = value.option === o.value ? '#f1f5f9' : '#fff'}
+            >
+              {o.label}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+const SPECIAL_NOTE_OPTIONS = [
+  { value: 'nil', label: 'Nil' },
+  { value: 'abg', label: 'We shall submit Advance Bank Guarantee.' },
+  { value: 'indemnity', label: 'We shall submit Directors Indemnity Bond for ___% Basic PO Value.' },
+  { value: 'pbg', label: 'We shall submit Performance Bank Guarantee for ___ % Basic PO Value.' },
+  { value: 'custom', label: 'Editable' },
+]
+
+function SpecialNoteDropdown({ value, onChange }) {
+  const [isOpen, setIsOpen] = useState(false)
+  const containerRef = useRef(null)
+
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (containerRef.current && !containerRef.current.contains(event.target)) {
+        setIsOpen(false)
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside)
+    return () => document.removeEventListener("mousedown", handleClickOutside)
+  }, [])
+
+  const standardOption = SPECIAL_NOTE_OPTIONS.find(o => o.value === value.option)
+  const isCustom = value.option === 'custom'
+  const displayText = isCustom ? (value.label ?? '') : (standardOption ? standardOption.label : '')
+
+  return (
+    <div ref={containerRef} style={{ position: 'relative', flex: 1.5 }}>
+      <span style={{
+        position: 'absolute',
+        top: -8,
+        left: 10,
+        background: '#fff',
+        padding: '0 4px',
+        fontSize: 10.5,
+        fontWeight: 600,
+        color: '#7a8899',
+        fontFamily: FONT,
+        zIndex: 10,
+        whiteSpace: 'nowrap',
+        letterSpacing: '0.03em'
+      }}>
+        Special Note
+      </span>
+      <div style={{ display: 'flex', width: '100%', alignItems: 'stretch' }}>
+        <input
+          type="text"
+          value={displayText}
+          onChange={e => {
+            onChange({ option: 'custom', label: e.target.value })
+          }}
+          placeholder="Select or type special note..."
+          style={{
+            ...inputBase,
+            borderTopRightRadius: 0,
+            borderBottomRightRadius: 0,
+            borderRight: 'none',
+            flex: 1
+          }}
+        />
+        <button
+          type="button"
+          onClick={() => setIsOpen(!isOpen)}
+          style={{
+            background: PRIMARY,
+            border: `1px solid ${PRIMARY}`,
+            borderTopRightRadius: 7,
+            borderBottomRightRadius: 7,
+            width: 38,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+            flexShrink: 0,
+            outline: 'none',
+            padding: 0,
+            transition: 'background .15s'
+          }}
+          onMouseEnter={e => e.currentTarget.style.background = '#1e3e5c'}
+          onMouseLeave={e => e.currentTarget.style.background = PRIMARY}
+        >
+          <Icon d={isOpen ? 'M18 15l-6-6-6 6' : 'M6 9l6 6 6-6'} size={14} color="#fff" />
+        </button>
+      </div>
+
+      {isOpen && (
+        <div style={{
+          position: 'absolute',
+          top: '100%',
+          left: 0,
+          right: 0,
+          marginTop: 4,
+          background: '#fff',
+          border: '1px solid #dde3ea',
+          borderRadius: 7,
+          boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+          zIndex: 100,
+          maxHeight: 200,
+          overflowY: 'auto'
+        }}>
+          {SPECIAL_NOTE_OPTIONS.map((o) => (
+            <div
+              key={o.value}
+              onClick={() => {
+                if (o.value === 'custom') {
+                  onChange({ option: 'custom', label: '' })
+                } else {
+                  onChange({ option: o.value, label: '' })
+                }
+                setIsOpen(false)
+              }}
+              style={{
+                padding: '9px 13px',
+                fontSize: 13,
+                fontFamily: FONT,
+                color: '#1a2332',
+                cursor: 'pointer',
+                transition: 'background .1s',
+                background: value.option === o.value ? '#f1f5f9' : '#fff'
+              }}
+              onMouseEnter={e => e.currentTarget.style.backgroundColor = '#f8fafc'}
+              onMouseLeave={e => e.currentTarget.style.backgroundColor = value.option === o.value ? '#f1f5f9' : '#fff'}
+            >
+              {o.label}
+            </div>
+          ))}
+        </div>
       )}
     </div>
   )
@@ -100,27 +478,47 @@ function ClauseDropdown({ label, options, value, onChange, placeholder }) {
 // Builds the special_notes string list the backend expects, from the
 // checkbox + percentage UI state kept on `terms`.
 function buildSpecialNotes(t) {
-  const notes = []
-  if (t.notes_abg) notes.push('We shall submit Advance Bank Guarantee.')
-  if (t.notes_indemnity) notes.push(`We shall submit Directors Indemnity Bond for ${t.directors_indemnity_percentage || 0}% Basic PO Value.`)
-  if (t.notes_pbg) notes.push(`We shall submit Performance Bank Guarantee for ${t.pbg_percentage || 0}% Basic PO Value.`)
-  return [...notes, ...(t.custom_notes || []).filter(n => n && n.trim())]
+  const notes = (t.special_notes || [])
+    .map(m => {
+      if (m.option === 'nil') return 'Nil'
+      if (m.option === 'abg') return 'We shall submit Advance Bank Guarantee.'
+      if (m.option === 'indemnity') {
+        return `We shall submit Directors Indemnity Bond for ${m.percentage || 0}% Basic PO Value.`
+      }
+      if (m.option === 'pbg') {
+        return `We shall submit Performance Bank Guarantee for ${m.percentage || 0}% Basic PO Value.`
+      }
+      if (m.option === 'custom') return m.label || ''
+      return ''
+    })
+    .filter(n => n && n.trim() !== '')
+
+  return notes
 }
 
 // Reverse of buildSpecialNotes — turns the saved special_notes string list
 // back into the checkbox + percentage UI state when a quotation is loaded.
 function parseSpecialNotes(notes) {
   const list = Array.isArray(notes) ? notes : []
-  const out = { notes_abg: false, notes_indemnity: false, directors_indemnity_percentage: '', notes_pbg: false, pbg_percentage: '', custom_notes: [] }
-  list.forEach(n => {
+  const special_notes = list.map(n => {
     const indemnityMatch = /Directors Indemnity Bond for ([\d.]+)%/.exec(n)
     const pbgMatch = /Performance Bank Guarantee for ([\d.]+)%/.exec(n)
-    if (n === 'We shall submit Advance Bank Guarantee.') out.notes_abg = true
-    else if (indemnityMatch) { out.notes_indemnity = true; out.directors_indemnity_percentage = indemnityMatch[1] }
-    else if (pbgMatch) { out.notes_pbg = true; out.pbg_percentage = pbgMatch[1] }
-    else out.custom_notes.push(n)
+    if (n === 'Nil') {
+      return { option: 'nil', percentage: '', label: '' }
+    }
+    if (n === 'We shall submit Advance Bank Guarantee.') {
+      return { option: 'abg', percentage: '', label: '' }
+    }
+    if (indemnityMatch) {
+      return { option: 'indemnity', percentage: indemnityMatch[1], label: '' }
+    }
+    if (pbgMatch) {
+      return { option: 'pbg', percentage: pbgMatch[1], label: '' }
+    }
+    return { option: 'custom', percentage: '', label: n }
   })
-  return out
+  
+  return { special_notes: special_notes.length > 0 ? special_notes : [] }
 }
 
 // Readable label for a payment milestone, used to build the payment_terms
@@ -128,11 +526,11 @@ function parseSpecialNotes(notes) {
 function milestoneLabel(m) {
   const pct = m.percentage ? `${m.percentage}%` : ''
   switch (m.option) {
-    case 'with_po': return `${pct} with Purchase Order`
-    case 'drawing_approval': return `${pct} with Drawing Approval & Manufacturing Clearance`
-    case 'proforma_invoice': return `${pct} against Proforma Invoice (prior to dispatch)`
-    case 'credit_days': return `${pct} within ${m.days_after_invoice || '__'} days from Invoice date`
-    case 'letter_of_credit': return `${pct} via Letter of Credit (${m.lc_usance_days || '__'} days usance)`
+    case 'with_po': return `${pct} Payment along with Purchase Order`
+    case 'drawing_approval': return `${pct} Along with Drawing Approval & Manufacturing Clearance`
+    case 'proforma_invoice': return `${pct} Payment with Applicable Taxes and duties against proforma invoice (Prior to dispatch)`
+    case 'credit_days': return `${pct} Payment with Applicable Taxes and duties within ${m.days_after_invoice || '_______'} Days from Invoice date.`
+    case 'letter_of_credit': return `${pct} Payment with Applicable Taxes and Duties thru Unconditional and irrevocable Letter of Credit for ${m.lc_usance_days || '_____'} days ussance period.`
     case 'custom': return m.label || pct
     default: return pct
   }
@@ -180,12 +578,30 @@ function buildTermsPayload(terms) {
     days_after_invoicing: creditDays ? creditDays.days_after_invoice : 0,
     technical_spec_note: terms.technical_spec_note || '',
     erection_guidelines: terms.erection_guidelines || '',
-    commissioning_support: terms.commissioning_support || '',
+    commissioning_support: (() => {
+      if (terms.commissioning_support && terms.commissioning_support.includes('Shall be provided to your Site team')) {
+        const visits = terms.commissioning_visits || '0'
+        const days = terms.commissioning_days || '0'
+        return `Shall be provided to your Site team- ${visits} Visits for Total ${days} Days.
+
+For Additional visit/days price Adder of INR 25000/- per day shall be    
+Applicable in addition to the To & Fro Air Flight charges (Pune-Site),
+Lodging boarding, local conveyance charges-which will be charged extra at  
+Actuals to the Customer.`
+      }
+      return terms.commissioning_support || ''
+    })(),
     commissioning_visits: terms.commissioning_visits === '' ? null : Number(terms.commissioning_visits),
     commissioning_days: terms.commissioning_days === '' ? null : Number(terms.commissioning_days),
     special_notes: buildSpecialNotes(terms),
-    directors_indemnity_percentage: terms.notes_indemnity ? Number(terms.directors_indemnity_percentage) || 0 : null,
-    pbg_percentage: terms.notes_pbg ? Number(terms.pbg_percentage) || 0 : null,
+    directors_indemnity_percentage: (() => {
+      const ind = (terms.special_notes || []).find(n => n.option === 'indemnity')
+      return ind ? Number(ind.percentage) || 0 : null
+    })(),
+    pbg_percentage: (() => {
+      const pbg = (terms.special_notes || []).find(n => n.option === 'pbg')
+      return pbg ? Number(pbg.percentage) || 0 : null
+    })(),
     validity: terms.validity || '',
     decision_expected: terms.decision_expected || '',
     remarks: terms.remarks || '',
@@ -382,7 +798,7 @@ export default function EditQuoteModal({ open, onClose, quotation, onSuccess }) 
       inspection: t.inspection || 'Against submission of Test Certificates (Inspection Visit Not required)',
       dispatch_clearance: t.dispatch_clearance || t.inspection || 'Against submission of Test Certificates (Inspection Visit Not required)',
       // 9 — Warranty
-      warranty: t.warranty || 'The material shall be warranted for a period of 18 months from the date of invoice or 12 months from the date of Commissioning of our equipment/instrument whichever is earlier; against manufacturing defects.',
+      warranty: t.warranty || DEFAULT_WARRANTY,
       // 10 — Terms of Payment
       payment_milestones: Array.isArray(t.payment_milestones) ? t.payment_milestones : [],
       // 12–13
@@ -391,7 +807,7 @@ export default function EditQuoteModal({ open, onClose, quotation, onSuccess }) 
       commissioning_visits: t.commissioning_visits ?? '',
       commissioning_days: t.commissioning_days ?? '',
       // 11
-      technical_spec_note: t.technical_spec_note || '',
+      technical_spec_note: t.technical_spec_note || DEFAULT_TECHNICAL_SPEC,
       // Special Notes (parsed back into checkbox state)
       ...parseSpecialNotes(t.special_notes),
       // Quotation-stage-only
@@ -428,6 +844,17 @@ export default function EditQuoteModal({ open, onClose, quotation, onSuccess }) 
   }])
   const setFU = (i,k,v) => setFollowUps(p => p.map((fu,idx) => idx===i ? {...fu,[k]:v} : fu))
   const removeFU = i => setFollowUps(p => p.filter((_,idx) => idx!==i))
+
+  // Payment milestone helpers (clause 10 — Terms of Payment)
+  const addMilestone = () => setTerms(p => ({ ...p, payment_milestones: [...(p.payment_milestones || []), { option: 'with_po', percentage: '' }] }))
+  const updateMilestone = (i, patch) => setTerms(p => ({ ...p, payment_milestones: p.payment_milestones.map((m, idx) => idx === i ? { ...m, ...patch } : m) }))
+  const removeMilestone = i => setTerms(p => ({ ...p, payment_milestones: p.payment_milestones.filter((_, idx) => idx !== i) }))
+  const paymentTotal = (terms.payment_milestones || []).reduce((s, m) => s + (Number(m.percentage) || 0), 0)
+
+  // Special note helpers (clause 11 — Special Notes)
+  const addSpecialNote = () => setTerms(p => ({ ...p, special_notes: [...(p.special_notes || []), { option: 'nil', percentage: '', label: '' }] }))
+  const updateSpecialNote = (i, patch) => setTerms(p => ({ ...p, special_notes: p.special_notes.map((m, idx) => idx === i ? { ...m, ...patch } : m) }))
+  const removeSpecialNote = i => setTerms(p => ({ ...p, special_notes: p.special_notes.filter((_, idx) => idx !== i) }))
   const handleFileAdd = e => { 
   const newFiles = Array.from(e.target.files)
   console.log('Adding files to edit modal:', newFiles) // Debug log
@@ -494,9 +921,10 @@ export default function EditQuoteModal({ open, onClose, quotation, onSuccess }) 
       
       // Only include terms if they changed
       const originalTerms = quotation.terms || {}
-      const termsChanged = JSON.stringify(terms) !== JSON.stringify(originalTerms)
+      const finalTerms = buildTermsPayload(terms)
+      const termsChanged = JSON.stringify(finalTerms) !== JSON.stringify(originalTerms)
       if (termsChanged) {
-        payload.terms = { ...terms }
+        payload.terms = finalTerms
       }
       
       // Only send PATCH if there are changes to non-file fields
@@ -705,28 +1133,257 @@ export default function EditQuoteModal({ open, onClose, quotation, onSuccess }) 
 
                 {/* Commercial Terms tab */}
                 {activeTab === 'terms' && (
-                  <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
-                    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:14 }}>
-                      <FL label="Payment Terms"><input style={inputStyle} value={terms.payment_terms||''} onChange={e=>setTerms(p=>({...p,payment_terms:e.target.value}))} /></FL>
-                      <FL label="Sales Tax"><input style={inputStyle} value={terms.sales_tax||''} onChange={e=>setTerms(p=>({...p,sales_tax:e.target.value}))} /></FL>
-                      <FL label="Sup Charges"><input style={inputStyle} value={terms.sup_charges||''} onChange={e=>setTerms(p=>({...p,sup_charges:e.target.value}))} /></FL>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+
+                    {/* 1–4: Price / Packing / Freight / Insurance */}
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                      <div>
+                        <p style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>1) Price Basis</p>
+                        <ClauseDropdown options={CLAUSE_OPTIONS.price_basis}
+                          value={terms.price_basis} onChange={v => setTerms(p => ({ ...p, price_basis: v }))} />
+                      </div>
+
+                      <div>
+                        <p style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>2) Packing & Forwarding</p>
+                        <ClauseDropdown options={CLAUSE_OPTIONS.packing_forwarding}
+                          value={terms.packing_forwarding} onChange={v => setTerms(p => ({ ...p, packing_forwarding: v }))} />
+                        {terms.packing_forwarding === 'Extra' && (
+                          <div style={{ marginTop: 8 }}>
+                            <FL label="Packing Extra %">
+                              <input type="number" min="0" max="100" style={inputStyle}
+                                value={terms.packing_extra_percentage}
+                                onChange={e => setTerms(p => ({ ...p, packing_extra_percentage: e.target.value }))} />
+                            </FL>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:14 }}>
-                      <FL label="Excise Duty"><input style={inputStyle} value={terms.excise_duty||''} onChange={e=>setTerms(p=>({...p,excise_duty:e.target.value}))} /></FL>
-                      <FL label="Price Basis"><input style={inputStyle} value={terms.price_basis||''} onChange={e=>setTerms(p=>({...p,price_basis:e.target.value}))} /></FL>
-                      <FL label="Freight"><input style={inputStyle} value={terms.freight||''} onChange={e=>setTerms(p=>({...p,freight:e.target.value}))} /></FL>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                      <div>
+                        <p style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>3) Freight</p>
+                        <ClauseDropdown options={CLAUSE_OPTIONS.freight}
+                          value={terms.freight} onChange={v => setTerms(p => ({ ...p, freight: v }))} />
+                      </div>
+                      <div>
+                        <p style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>4) Insurance</p>
+                        <ClauseDropdown options={CLAUSE_OPTIONS.insurance}
+                          value={terms.insurance} onChange={v => setTerms(p => ({ ...p, insurance: v }))} />
+                      </div>
                     </div>
-                    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:14 }}>
-                      <FL label="Warranty"><input style={inputStyle} value={terms.warranty||''} onChange={e=>setTerms(p=>({...p,warranty:e.target.value}))} /></FL>
-                      <FL label="Insurance"><input style={inputStyle} value={terms.insurance||''} onChange={e=>setTerms(p=>({...p,insurance:e.target.value}))} /></FL>
-                      <FL label="Delivery"><input style={inputStyle} value={terms.delivery||''} onChange={e=>setTerms(p=>({...p,delivery:e.target.value}))} /></FL>
+
+                    {/* 5–6: GST / Drawing Approval */}
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                      <div>
+                        <p style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>5) GST</p>
+                        <ClauseDropdown options={CLAUSE_OPTIONS.gst_terms}
+                          value={terms.gst_terms} onChange={v => setTerms(p => ({ ...p, gst_terms: v }))} />
+                      </div>
+                      <div>
+                        <p style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>6) Drawing Approval / Manufacturing Clearance</p>
+                        <ClauseDropdown options={CLAUSE_OPTIONS.drawing_approval}
+                          value={terms.drawing_approval} onChange={v => setTerms(p => ({ ...p, drawing_approval: v }))} />
+                      </div>
                     </div>
-                    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:14 }}>
-                      <FL label="Packaging &amp; Forward"><input style={inputStyle} value={terms.packing_forwarding||''} onChange={e=>setTerms(p=>({...p,packing_forwarding:e.target.value}))} /></FL>
-                      <FL label="Validity"><input style={inputStyle} value={terms.validity||''} onChange={e=>setTerms(p=>({...p,validity:e.target.value}))} /></FL>
-                      <FL label="Decision Expected"><input style={inputStyle} value={terms.decision_expected||''} onChange={e=>setTerms(p=>({...p,decision_expected:e.target.value}))} /></FL>
+
+                    {/* 7: Delivery */}
+                    <div>
+                      <p style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>7) Delivery</p>
+                      <div style={{ display: 'grid', gridTemplateColumns: '160px 1fr', gap: 14 }}>
+                        <FL label="Weeks">
+                          <input type="number" min="0" style={inputStyle}
+                            value={terms.delivery_period_weeks}
+                            onChange={e => setTerms(p => ({ ...p, delivery_period_weeks: e.target.value }))} />
+                        </FL>
+                        <ClauseDropdown options={CLAUSE_OPTIONS.delivery_basis}
+                          value={terms.delivery_basis} onChange={v => setTerms(p => ({ ...p, delivery_basis: v }))} />
+                      </div>
                     </div>
-                    <FL label="Remark / Comments"><textarea style={{ ...inputStyle, resize:'vertical', minHeight:72 }} value={terms.remarks||''} onChange={e=>setTerms(p=>({...p,remarks:e.target.value}))} /></FL>
+
+                    {/* 8: Inspection & Dispatch Clearance */}
+                    <div>
+                      <p style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>8) Inspection & Dispatch Clearance</p>
+                      <ClauseDropdown options={CLAUSE_OPTIONS.inspection}
+                        value={terms.inspection} onChange={v => setTerms(p => ({ ...p, inspection: v }))} />
+                    </div>
+
+                    {/* 9: Warranty */}
+                    <div>
+                      <p style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>9) Warranty</p>
+                      <textarea style={{ ...inputStyle, resize: 'vertical', minHeight: 90 }}
+                        value={terms.warranty} onChange={e => setTerms(p => ({ ...p, warranty: e.target.value }))} />
+                    </div>
+
+                    {/* 10: Terms of Payment — multiple milestones */}
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                        <span style={{ fontSize: '13px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>
+                          10) Terms of Payment
+                        </span>
+                        <span style={{
+                          fontSize: '11px', fontFamily: FONT,
+                          color: paymentTotal === 100 || paymentTotal === 0 ? '#6b7280' : '#ef4444',
+                        }}>
+                          Total: {paymentTotal}%
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                        {(terms.payment_milestones || []).map((m, i) => (
+                          <div key={i} style={{ display: 'grid', gridTemplateColumns: '90px 1.5fr 1fr auto', gap: 10, alignItems: 'start' }}>
+                            <FL label="%">
+                              <input type="number" min="0" max="100" style={inputStyle}
+                                value={m.percentage} onChange={e => updateMilestone(i, { percentage: e.target.value })} />
+                            </FL>
+                            <MilestoneDropdown value={m} onChange={patch => updateMilestone(i, patch)} />
+                            {m.option === 'credit_days' && (
+                              <FL label="Days">
+                                <input type="number" min="0" style={inputStyle}
+                                  value={m.days_after_invoice || ''}
+                                  onChange={e => updateMilestone(i, { days_after_invoice: e.target.value })} />
+                              </FL>
+                            )}
+                            {m.option === 'letter_of_credit' && (
+                              <FL label="Days">
+                                <input type="number" min="0" style={inputStyle}
+                                  value={m.lc_usance_days || ''}
+                                  onChange={e => updateMilestone(i, { lc_usance_days: e.target.value })} />
+                              </FL>
+                            )}
+                            {m.option !== 'credit_days' && m.option !== 'letter_of_credit' && <div />}
+                            <button onClick={() => removeMilestone(i)} title="Remove milestone"
+                              style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444', display: 'flex', marginTop: 22 }}>
+                              <Icon d="M18 6L6 18M6 6l12 12" size={14} />
+                            </button>
+                          </div>
+                        ))}
+                        <button onClick={addMilestone} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: `1px dashed ${PRIMARY}`, borderRadius: 8, padding: '8px 16px', cursor: 'pointer', color: PRIMARY, fontSize: '12.5px', fontWeight: 500, fontFamily: FONT, width: 'fit-content' }}>
+                          <Icon d="M12 5v14M5 12h14" size={12} />
+                          Add Payment Milestone
+                        </button>
+                        {(terms.payment_milestones || []).some(m => m.option === 'letter_of_credit') && (
+                          <div style={{
+                            marginTop: 12,
+                            padding: 16,
+                            background: '#fff5f5',
+                            border: '1px solid #feb2b2',
+                            borderRadius: 8,
+                            color: '#c53030',
+                            fontSize: 12.5,
+                            fontFamily: FONT,
+                            lineHeight: '1.65',
+                            whiteSpace: 'pre-wrap',
+                            maxHeight: 300,
+                            overflowY: 'auto',
+                            textAlign: 'left'
+                          }}>
+                            <div style={{ fontWeight: 700, marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.03em', fontSize: 11.5 }}>
+                              Letter of Credit Clauses (will be appended to payment terms):
+                            </div>
+                            {LC_EXTRA_TEXT}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* 11: Special Notes */}
+                    <div>
+                      <p style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>11) Special Notes</p>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                        {(terms.special_notes || []).map((m, i) => {
+                          const hasPct = m.option === 'indemnity' || m.option === 'pbg'
+                          return (
+                            <div key={i} style={{
+                              display: 'grid',
+                              gridTemplateColumns: hasPct ? '90px 1fr auto' : '1fr auto',
+                              gap: 10,
+                              alignItems: 'start'
+                            }}>
+                              {hasPct && (
+                                <FL label="%">
+                                  <input type="number" min="0" max="100" style={inputStyle}
+                                    value={m.percentage} onChange={e => updateSpecialNote(i, { percentage: e.target.value })} />
+                                </FL>
+                              )}
+                              <SpecialNoteDropdown value={m} onChange={patch => updateSpecialNote(i, patch)} />
+                              <button onClick={() => removeSpecialNote(i)} title="Remove special note"
+                                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444', display: 'flex', marginTop: 22 }}>
+                                <Icon d="M18 6L6 18M6 6l12 12" size={14} />
+                              </button>
+                            </div>
+                          )
+                        })}
+                        <button onClick={addSpecialNote} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: `1px dashed ${PRIMARY}`, borderRadius: 8, padding: '8px 16px', cursor: 'pointer', color: PRIMARY, fontSize: '12.5px', fontWeight: 500, fontFamily: FONT, width: 'fit-content' }}>
+                          <Icon d="M12 5v14M5 12h14" size={12} /> Add Special Note
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* 12–13: Erection / Commissioning */}
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                      <div>
+                        <p style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>12) Erection Guidelines</p>
+                        <ClauseDropdown options={CLAUSE_OPTIONS.erection_guidelines}
+                          value={terms.erection_guidelines} onChange={v => setTerms(p => ({ ...p, erection_guidelines: v }))} />
+                      </div>
+
+                      <div>
+                        <p style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>13) Commissioning Assistance</p>
+                        <ClauseDropdown options={CLAUSE_OPTIONS.commissioning_support}
+                          value={terms.commissioning_support} onChange={v => setTerms(p => ({ ...p, commissioning_support: v }))} />
+                        {terms.commissioning_support && terms.commissioning_support !== 'Not Applicable' && (
+                          <>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 8 }}>
+                              <FL label="Visits">
+                                <input type="number" min="0" style={inputStyle}
+                                  value={terms.commissioning_visits}
+                                  onChange={e => setTerms(p => ({ ...p, commissioning_visits: e.target.value }))} />
+                              </FL>
+                              <FL label="Total Days">
+                                <input type="number" min="0" style={inputStyle}
+                                  value={terms.commissioning_days}
+                                  onChange={e => setTerms(p => ({ ...p, commissioning_days: e.target.value }))} />
+                              </FL>
+                            </div>
+                            {terms.commissioning_support.includes('Shall be provided to your Site team') && (
+                              <div style={{
+                                marginTop: 10,
+                                padding: '10px 14px',
+                                background: '#f8fafc',
+                                border: '1px solid #e2e8f0',
+                                borderRadius: 6,
+                                fontSize: 12,
+                                color: '#475569',
+                                fontFamily: FONT,
+                                lineHeight: '1.5',
+                                whiteSpace: 'pre-wrap'
+                              }}>
+                                For Additional visit/days price Adder of INR 25000/- per day shall be    
+Applicable in addition to the To & Fro Air Flight charges (Pune-Site),
+Lodging boarding, local conveyance charges-which will be charged extra at  
+Actuals to the Customer.
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* 14: Technical Spec / BOM override */}
+                    <div>
+                      <p style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>14) Technical Specifications & BOM — override (optional, standard clause applies if blank)</p>
+                      <textarea style={{ ...inputStyle, resize: 'vertical', minHeight: 56 }}
+                        value={terms.technical_spec_note}
+                        onChange={e => setTerms(p => ({ ...p, technical_spec_note: e.target.value }))} />
+                    </div>
+
+                    {/* Quotation-stage-only fields */}
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                      <FL label="Validity"><input style={inputStyle} value={terms.validity} onChange={e => setTerms(p => ({ ...p, validity: e.target.value }))} /></FL>
+                      <FL label="Decision Expected"><input style={inputStyle} value={terms.decision_expected} onChange={e => setTerms(p => ({ ...p, decision_expected: e.target.value }))} /></FL>
+                    </div>
+                    <FL label="Remark / Comments">
+                      <textarea style={{ ...inputStyle, resize: 'vertical', minHeight: 64 }} value={terms.remarks} onChange={e => setTerms(p => ({ ...p, remarks: e.target.value }))} />
+                    </FL>
                   </div>
                 )}
 
