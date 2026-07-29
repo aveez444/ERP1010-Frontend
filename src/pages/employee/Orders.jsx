@@ -189,12 +189,13 @@ export default function Orders({ basePath = '/employee/orders' }) {
           ].map(s => (
             <div
               key={s.key}
+              className="stat-card"
               onClick={() => setStatusFilter(prev => prev === s.key ? '' : s.key)}
               style={{
                 background:'#fff', borderRadius:12, padding:'16px 20px',
                 boxShadow:'0 4px 20px rgba(0,0,0,.09)', cursor:'pointer',
                 border: statusFilter === s.key ? `2px solid ${ACCENT}` : '2px solid transparent',
-                transition:'border-color .15s',
+                transition:'transform .2s, box-shadow .2s, border-color .15s',
               }}
             >
               <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:10 }}>
@@ -219,9 +220,9 @@ export default function Orders({ basePath = '/employee/orders' }) {
             <span style={{ fontSize:13, color:'#9ca3af', fontWeight:400 }}>({filtered.length} results)</span>
           </div>
           <div style={{ display:'flex', gap:10 }}>
-            <button onClick={() => window.print()} style={outlineBtn}>
+            {/* <button onClick={() => window.print()} style={outlineBtn}>
               <Icon d={ic.print} size={13} /> Print
-            </button>
+            </button> */}
             <button style={outlineBtn}>
               <Icon d={ic.export} size={13} /> Export to Excel
             </button>
@@ -279,7 +280,18 @@ export default function Orders({ basePath = '/employee/orders' }) {
                       <div style={{ width:16, height:16, border:'2px solid #e2e8f0', borderTopColor:PRIMARY, borderRadius:'50%', animation:'spin .8s linear infinite' }} />
                       Loading orders…
                     </div>
-                    <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+                    <style>{`
+                    @keyframes spin{to{transform:rotate(360deg)}}
+                    .stat-card {
+                      transition: transform .2s, box-shadow .2s, border-color .15s;
+                    }
+
+                    .stat-card:hover {
+                      transform: translateY(-2px);
+                      box-shadow: 0 8px 28px rgba(0,0,0,.12) !important;
+                    }
+                    `
+                    }</style>
                   </td></tr>
                 ) : filtered.length === 0 ? (
                   <tr><td colSpan={9} style={{ padding:52, textAlign:'center', color:'#9ca3af', fontSize:14 }}>No orders found.</td></tr>

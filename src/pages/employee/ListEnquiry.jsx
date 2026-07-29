@@ -168,9 +168,9 @@ const handlePDFDownload = () => {
           </div>
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
-          <button onClick={handlePrint} style={actionBtn}>
+          {/* <button onClick={handlePrint} style={actionBtn}>
             <Icon d={ic.print} size={13} color="#475569" /> Print Report
-          </button>
+          </button> */}
           <button onClick={handlePDFDownload} style={actionBtn}>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M12 10v6m0 0l-3-3m3 3l3-3m-6 6h6M4 4h16v16H4z" />

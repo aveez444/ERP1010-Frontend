@@ -1416,7 +1416,7 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
               <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:16 }}>
                 <FInput label="Order Number" value={orderDetails.order_number} onChange={() => {}} readOnly />
                 <FSelect label="Order Type" value={orderDetails.order_type} onChange={e=>setOrderDetails(p=>({...p,order_type:e.target.value}))}>
-                  {['std.mfg.comp','service','trading','project'].map(o=><option key={o}>{o}</option>)}
+                  {['std.mfg.comp','service','trading','project','Eng.Project'].map(o=><option key={o}>{o}</option>)}
                 </FSelect>
                 <FInput label="Order Date" value={orderDetails.order_date} onChange={e=>setOrderDetails(p=>({...p,order_date:e.target.value}))} type="date" />
                 <FInput label="Quote Date" value={orderDetails.quote_date} onChange={e=>setOrderDetails(p=>({...p,quote_date:e.target.value}))} type="date" />
@@ -1432,8 +1432,24 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
                 <div style={{ gridColumn:'2/-1' }}>
                   <FSelect label="Project Type" value={orderDetails.project_type} onChange={e=>setOrderDetails(p=>({...p,project_type:e.target.value}))}>
                     <option value="">Select Project Type</option>
-                    <option>Sample Cooler / VREL / TSV / BRVP / Cation Value</option>
-                    <option>Standard Equipment</option><option>Custom Project</option><option>Service Contract</option>
+                    <option>SWAS Projects (LQP)</option>
+                <option>Gas Projects / Trading (Teledyne) - GQP</option>
+                <option>Moisture/Humidity Projects/Oxygen-MQP</option>
+                <option>Liquid / Gas Analyser Spares - SPR</option>
+                <option>Liquid Systems / Trading - LQS</option>
+                <option>Sample Cooler / VREL / TSV / BRVP / Cation / Valves - MFG</option>
+                <option>Analysers (pH/Cond/BOD/COD/TOC/OIW/Opacity/Others) - ANA</option>
+                <option>Services / AMC - SQS</option>
+                <option>Non-Standard / Misc / Custom Made Systems - NSI</option>
+                <option>Ambient Air Quality Monitoring System(AAQMS)</option>
+                <option>Steam Pressure Reducing and Desuperheating System (PRDS)</option>
+                <option>Continous Emmission Monitoring System (CEMS)</option>
+                <option>Flowmeter (FM)</option>
+                <option>Press/Temp Guage RTD</option>
+                <option>Shelter/HVAC/Container - SHL</option>
+                <option>Standard Equipment</option>
+                <option>Custom Project</option>
+                <option>Service Contract</option>
                   </FSelect>
                 </div>
               </div>
@@ -1484,16 +1500,20 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
                   {['By Road','By Air','By Sea','By Rail'].map(o=><option key={o}>{o}</option>)}
                 </FSelect>
                 <FSelect label="Preferred Transporter" value={transport.preferred_transporter} onChange={e=>setTransport(p=>({...p,preferred_transporter:e.target.value}))}>
-                  <option>Will be intimated later</option><option>DHL</option><option>FedEx</option><option>DTDC</option><option>Blue Dart</option>
+                  <option>Will be intimated later</option><option>DHL</option><option>FEDEX</option><option>DTDC</option><option>BlUE DART</option> <option>ANJALI TRANSPORT</option> <option>ANJALI COURIER</option> 
+                  <option>AREMAX</option> <option>AVINASH CARRIERS</option> <option>CHINTAMANI</option> <option>EXPRESS MAIL</option> <option>FAIRHAL</option> <option>FIRST FLIGHT</option> <option>Gati</option> 
+                  <option>GLAZ FLASH</option> <option>JK TRANSPORT</option> <option>MAHAVIR</option> <option>MARUTI</option> <option>NUTRACKONLL</option> <option>OVER NITE</option> <option>PALANDE</option> <option>PERFECT</option>
+                  <option>POSTOFFICE</option> <option>PROFESSIONAL</option> <option>PROFESSIOANAL</option> <option>SAFEEXPRESS</option> <option>SANDEEP TRANSPORT</option> <option>SPEED POST</option> <option>TCI FREIGHT</option> <option>TIRUPATI</option>
+                  <option>TNT</option> <option>TRACKON</option> <option>UPS JETAIR EXPRESS</option> <option>V TRANSPORT</option> <option>VICHARE</option> <option>XPS</option>
                 </FSelect>
                 <FSelect label="Packing Type" value={transport.packing_type} onChange={e=>setTransport(p=>({...p,packing_type:e.target.value}))}>
                   {['Card Board','Wooden Crate','Bubble Wrap','Foam','Custom'].map(o=><option key={o}>{o}</option>)}
                 </FSelect>
                 <FSelect label="ECC Exemption Letter" value={transport.ecc_exemption} onChange={e=>setTransport(p=>({...p,ecc_exemption:e.target.value}))}>
-                  {['Not Applicable','Required','Provided'].map(o=><option key={o}>{o}</option>)}
+                  {['Not Applicable','Applicable'].map(o=><option key={o}>{o}</option>)}
                 </FSelect>
                 <FSelect label="Road Permit" value={transport.road_permit} onChange={e=>setTransport(p=>({...p,road_permit:e.target.value}))}>
-                  {['Not Required','Required','Arranged by Customer'].map(o=><option key={o}>{o}</option>)}
+                  {['Not Required','Required'].map(o=><option key={o}>{o}</option>)}
                 </FSelect>
                 <FSelect label="Shipping GST Number" value={transport.shipping_gst} onChange={e=>setTransport(p=>({...p,shipping_gst:e.target.value}))}>
                   {['Not Required','Required'].map(o=><option key={o}>{o}</option>)}

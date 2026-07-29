@@ -5,6 +5,7 @@ import Toast from '../../components/Toast'
 import NewEnquiryModal from '../../components/modals/NewEnquiryModal'
 import { printEnquiryReport } from '../../components/PrintEnquiryReport'
 import { exportToPDF } from '../../components/ExportToPDF'
+import { useAuth } from '../../auth/AuthContext'
 
 const STATUS_COLORS = {
   'NEW':         { bg: '#E2F1FF', color: '#1E88E5', dot: '#1E88E5', label: 'New Enquiry' },
@@ -87,7 +88,7 @@ const primaryBtn = {
 const TABLE_HEADERS = [
   'Enquiry Number', 'Date', 'Target Date Submission', 'Entity Name',
   'Prospective Value', 'Phone (Mobile)', 'Enq. Type', 'Status',
-  'Sales Rep', 'Created By', 'Priority', 'Source of Enquiry', 'Location', 'Days Since Activity',
+  'Sales Rep', 'Created By', 'Regional Manager', 'Priority', 'Source of Enquiry', 'Location', 'Days Since Activity',
 ]
 
 // ── Helper function to get sales rep name ────────────────────────────────────
@@ -113,6 +114,7 @@ function getCreatedByName(enquiry, usersMap = {}) {
 
 export default function ManagerEnquiryAllList() {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const [enquiries, setEnquiries] = useState([])
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
@@ -125,19 +127,43 @@ export default function ManagerEnquiryAllList() {
   const [showFilters, setShowFilters] = useState(false)
   const [users, setUsers] = useState({}) // Cache for user names
 
+  const [currentUserId, setCurrentUserId] = useState(null)
+  const [filterAll,     setFilterAll]     = useState(false)
+  const [isOpen,        setIsOpen]        = useState(false)
+
+  useEffect(() => {
+    if (!isOpen) return
+    const handleClickOutside = (e) => {
+      if (!e.target.closest('.rm-dropdown-container')) {
+        setIsOpen(false)
+      }
+    }
+    document.addEventListener('click', handleClickOutside)
+    return () => document.removeEventListener('click', handleClickOutside)
+  }, [isOpen])
+
   const fetchEmployees = useCallback(() => {
-    api.get('/accounts/tenant/employees/')
-      .then(res => {
-        const empData = res.data || [];
-        // Create a map of user IDs to usernames
+    Promise.all([
+      api.get('/accounts/tenant/employees/'),
+      api.get('/accounts/users/?role=all').catch(() => ({ data: [] }))
+    ])
+      .then(([empRes, usersRes]) => {
+        const empData = empRes.data || [];
         const userMap = {};
         empData.forEach(emp => {
           userMap[emp.id] = emp.username;
         });
         setUsers(userMap);
+
+        // Find current logged-in user ID
+        const allUsers = usersRes.data?.results || usersRes.data || []
+        const currentUserObj = allUsers.find(u => u.username === user?.username)
+        if (currentUserObj) {
+          setCurrentUserId(currentUserObj.id)
+        }
       })
-      .catch(err => console.error('Failed to fetch employees:', err));
-  }, []);
+      .catch(err => console.error('Failed to fetch employees/users:', err));
+  }, [user]);
 
   const fetchAll = useCallback(() => {
     setLoading(true)
@@ -181,7 +207,8 @@ export default function ManagerEnquiryAllList() {
       const matchDate = !date || e.enquiry_date === date
       const matchStatus = !filterStatus || e.status === filterStatus
       const matchCreatedBy = !filterCreatedBy || getCreatedByName(e, users) === filterCreatedBy
-      return matchSearch && matchLocation && matchDate && matchStatus && matchCreatedBy
+      const matchRegionalManager = filterAll || (currentUserId !== null && e.regional_manager === currentUserId)
+      return matchSearch && matchLocation && matchDate && matchStatus && matchCreatedBy && matchRegionalManager
     })
     .sort((a, b) => {
       if (!a.created_at && !b.created_at) return 0
@@ -204,6 +231,7 @@ export default function ManagerEnquiryAllList() {
         e.enquiry_type, e.status,
         getSalesRepName(e, users),
         getCreatedByName(e, users),
+        e.regional_manager_name || '—',
         e.priority,
         e.source_of_enquiry,
         locationStr,
@@ -239,14 +267,14 @@ export default function ManagerEnquiryAllList() {
           </h2>
         </div>
           <div style={{ display: 'flex', gap: 10 }}>
-            <button onClick={handlePrint} style={outlineBtn}>
+            {/* <button onClick={handlePrint} style={outlineBtn}>
               <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <polyline points="6 9 6 2 18 2 18 9" />
                 <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
                 <rect x="6" y="14" width="12" height="8" />
               </svg>
               Print Report
-            </button>
+            </button> */}
             <button onClick={handlePDFDownload} style={outlineBtn}>
               <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path d="M12 10v6m0 0l-3-3m3 3l3-3m-6 6h6M4 4h16v16H4z" />
@@ -275,6 +303,56 @@ export default function ManagerEnquiryAllList() {
         <FloatingInput label="Search Enquiry" value={search} onChange={setSearch} placeholder="Enter Enquiry Name / Number" />
         <FloatingInput label="Location" value={location} onChange={setLocation} placeholder="Enter Location" />
         <FloatingInput label="Date" value={date} onChange={setDate} type="date" />
+        
+        <div className="rm-dropdown-container" style={{ position: 'relative', flex: '1 1 160px', minWidth: 130 }}>
+          <span style={{ position: 'absolute', top: -9, left: 10, background: '#f4f6fb', padding: '0 4px', fontSize: '11px', color: '#6b7280', fontFamily: 'Lato, sans-serif', zIndex: 1, pointerEvents: 'none' }}>
+            Regional Manager
+          </span>
+          <button
+            type="button"
+            onClick={() => setIsOpen(!isOpen)}
+            style={{
+              width: '100%',
+              padding: '10px 12px',
+              border: '1px solid #d1d5db',
+              borderRadius: 7,
+              fontSize: '13px',
+              fontFamily: 'Lato, sans-serif',
+              outline: 'none',
+              background: '#fff',
+              boxSizing: 'border-box',
+              cursor: 'pointer',
+              textAlign: 'left',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              height: '38px'
+            }}
+          >
+            <span>{filterAll ? 'All' : 'My Enquiries'}</span>
+            <span style={{ fontSize: 9, color: '#6b7280' }}>▼</span>
+          </button>
+          {isOpen && (
+            <div style={{
+              position: 'absolute', top: '100%', left: 0, right: 0,
+              background: '#fff', border: '1px solid #d1d5db', borderRadius: 7,
+              padding: '10px 12px', zIndex: 10, boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+              marginTop: 4, display: 'flex', alignItems: 'center', gap: 8
+            }}>
+              <input 
+                type="checkbox" 
+                id="filter-all-checkbox"
+                checked={filterAll} 
+                onChange={(e) => setFilterAll(e.target.checked)} 
+                style={{ cursor: 'pointer' }}
+              />
+              <label htmlFor="filter-all-checkbox" style={{ fontSize: 13, fontWeight: 500, cursor: 'pointer', color: '#374151', userSelect: 'none', fontFamily: 'Lato, sans-serif' }}>
+                All
+              </label>
+            </div>
+          )}
+        </div>
+
         <button style={outlineBtn}>
           <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" strokeLinecap="round" />
@@ -404,6 +482,7 @@ export default function ManagerEnquiryAllList() {
                       <td style={tdStyle}><StatusBadge status={enq.status} /></td>
                       <td style={tdStyle}>{salesRepName}</td>
                       <td style={tdStyle}>{createdByName}</td>
+                      <td style={tdStyle}>{enq.regional_manager_name || '—'}</td>
                       <td style={tdStyle}><PriorityFlags priority={enq.priority} /></td>
                       <td style={tdStyle}>{enq.source_of_enquiry || '—'}</td>
                       <td style={tdStyle}>{locationStr}</td>

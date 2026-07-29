@@ -103,12 +103,16 @@ const STAT_ICONS = {
 function StatCard({ label, value, highlight }) {
   const iconPath = STAT_ICONS[label]
   return (
-    <div style={{
+    <div 
+    className="stat-card"
+    style={{
       background: '#fff',
       border: highlight ? '1.5px solid #fca5a5' : `1px solid ${BORDER}`,
       borderRadius: 12, padding: '20px 22px',
       display: 'flex', flexDirection: 'column', gap: 8,
-      boxShadow: '0 1px 4px rgba(0,0,0,0.06)',
+      boxShadow: '0 4px 20px rgba(0,0,0,.09)',
+        transition: 'transform .2s, box-shadow .2s',
+        cursor: 'pointer',
     }}>
       <p style={{ margin: 0, fontSize: 13, color: '#64748b', fontWeight: 500, display: 'flex', alignItems: 'center', gap: 7 }}>
         {iconPath && (
@@ -314,6 +318,14 @@ export default function Quotations() {
           width: 16px; height: 16px; border-radius: 50%;
           background: #fff; transition: left 0.2s;
         }
+        .stat-card {
+          transition: transform .2s, box-shadow .2s;
+        }
+
+        .stat-card:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 8px 28px rgba(0,0,0,.12) !important;
+        }
       `}</style>
 
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
@@ -399,12 +411,12 @@ export default function Quotations() {
           </div>
 
           <div style={{ display: 'flex', gap: 10 }}>
-         <button className="btn-outline" onClick={handlePrint}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z" />
-            </svg>
-            Print / PDF
-          </button>
+            {/* <button className="btn-outline" onClick={handlePrint}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z" />
+              </svg>
+              Print / PDF
+            </button> */}
             <button className="btn-outline" onClick={handleExport}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18M3 15h18M9 3v18" />

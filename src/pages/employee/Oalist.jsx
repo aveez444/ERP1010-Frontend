@@ -245,9 +245,9 @@ export default function OAList({ basePath = '/employee/order-acknowledgements' }
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, flexWrap: 'wrap', gap: 10 }}>
           <ViewToggle active={view} onChange={v => { setView(v); setPage(1) }} counts={counts} />
           <div style={{ display: 'flex', gap: 10 }}>
-            <button onClick={handlePrint} style={outlineBtn}>
+            {/* <button onClick={handlePrint} style={outlineBtn}>
               <Icon d={ic.print} size={14} color="#6b7280" /> Print / PDF
-            </button>
+            </button> */}
             <button onClick={handleExport}         style={outlineBtn}><Icon d={ic.export} size={14} color="#6b7280" /> Export</button>
           </div>
         </div>

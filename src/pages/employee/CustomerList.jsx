@@ -82,7 +82,6 @@ export default function CustomerList({ basePath = '/employee/customers' }) {
   const [page, setPage]           = useState(1)
   const [total, setTotal]         = useState(0)
   const [totalPages, setTotalPages] = useState(1)
-  const [showFilters, setShowFilters] = useState(false)
   const PAGE = 15
 
   // Debounced filters
@@ -278,10 +277,10 @@ export default function CustomerList({ basePath = '/employee/customers' }) {
           </div>
           <button onClick={handleSearch} style={searchBtn}><Icon d={ic.search} size={14} color="#fff" /> Search</button>
           <button
-            onClick={() => setShowFilters(p => !p)}
-            style={{ ...outlineBtn, borderColor:showFilters?ACCENT:'#e5e7eb', color:showFilters?ACCENT:'#6b7280', background:showFilters?`${ACCENT}0d`:'#fff' }}
+            onClick={clearFilters}
+            style={outlineBtn}
           >
-            <Icon d={ic.filter} size={14} color={showFilters?ACCENT:'#6b7280'} /> Filters
+            <Icon d={ic.x} size={14} color="#6b7280" /> Clear Filters
           </button>
         </div>
 
@@ -290,19 +289,20 @@ export default function CustomerList({ basePath = '/employee/customers' }) {
             {search && (
               <span className="tag-chip">
                 Search: {search}
-                <button onClick={() => setSearch('')}>×</button>
+                {/* <button onClick={() => setSearch('')}>x</button> */} 
+                {/* remove x marker */}
               </span>
             )}
             {location && (
               <span className="tag-chip">
                 Location: {location}
-                <button onClick={() => setLocation('')}>×</button>
+                {/* <button onClick={() => setLocation('')}>x</button> */}
               </span>
             )}
             {tierFilter && (
               <span className="tag-chip">
                 Tier: {tierFilter}
-                <button onClick={() => setTierFilter('')}>×</button>
+                {/* <button onClick={() => setTierFilter('')}>x</button> */}
               </span>
             )}
             <button onClick={clearFilters} style={{
@@ -470,7 +470,7 @@ const addBtn = {
 const searchBtn = {
   display:'flex', alignItems:'center', gap:6,
   padding:'10px 22px', borderRadius:8, border:'none',
-  background:ACCENT, color:'#fff',
+  background:PRIMARY, color:'#fff',
   fontSize:13, fontWeight:600, cursor:'pointer',
   fontFamily:FONT, whiteSpace:'nowrap',
 }

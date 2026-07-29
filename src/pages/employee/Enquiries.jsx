@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useMemo } from "react"
+import { useEffect, useState, useCallback, useMemo} from "react"
 import { useNavigate } from "react-router-dom"
 import api from "../../api/axios"
 import NewEnquiryModal from "../../components/modals/NewEnquiryModal"
@@ -14,23 +14,23 @@ const FONT = "'Inter', 'Segoe UI', sans-serif"
 const fmt = n => new Intl.NumberFormat("en-IN").format(n ?? 0)
 
 const STATUS_COLORS = {
-  NEW:         { bg: "#e8f4ff", color: "#1a7fd4", dot: "#1a7fd4", border: "#a8d4f5" },
-  PENDING:     { bg: "#fffbe6", color: "#c8860a", dot: "#f0a500", border: "#f5d98a" },
+  NEW: { bg: "#e8f4ff", color: "#1a7fd4", dot: "#1a7fd4", border: "#a8d4f5" },
+  PENDING: { bg: "#fffbe6", color: "#c8860a", dot: "#f0a500", border: "#f5d98a" },
   NEGOTIATION: { bg: "#fdf0ff", color: "#9b30c8", dot: "#b84fe0", border: "#dfa8f5" },
-  QUOTED:      { bg: "#e6fff5", color: "#0a9e6e", dot: "#0fc878", border: "#80e8c0" },
+  QUOTED: { bg: "#e6fff5", color: "#0a9e6e", dot: "#0fc878", border: "#80e8c0" },
   PO_RECEIVED: { bg: "#e6faf0", color: "#0a8c5a", dot: "#12b76a", border: "#6edcaa" },
-  LOST:        { bg: "#fff0f0", color: "#d12b2b", dot: "#f04040", border: "#f5a8a8" },
-  REGRET:      { bg: "#f5f0ff", color: "#7e22ce", dot: "#a855f7", border: "#d4b0f5" }
+  LOST: { bg: "#fff0f0", color: "#d12b2b", dot: "#f04040", border: "#f5a8a8" },
+  REGRET: { bg: "#f5f0ff", color: "#7e22ce", dot: "#a855f7", border: "#d4b0f5" }
 }
 
 const STATUS_LABELS = {
-  NEW:         "New Enquiry",
-  PENDING:     "Pending Enquiry",
+  NEW: "New Enquiry",
+  PENDING: "Pending Enquiry",
   NEGOTIATION: "Under Negotiation",
-  QUOTED:      "Quoted Enquiry",
+  QUOTED: "Quoted Enquiry",
   PO_RECEIVED: "PO Received",
-  LOST:        "Enquiry Lost",
-  REGRET:      "Regret"
+  LOST: "Enquiry Lost",
+  REGRET: "Regret"
 }
 
 // Status options for filter dropdown
@@ -73,25 +73,36 @@ function StatusBadge({ status }) {
 }
 
 const STAT_ICONS = {
-  "Pending Enquiry":     "M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z",
-  "Quoted Enquiry":      "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z",
-  "Under Negotiation":   "M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3",
-  "Enquiry Lost":        "M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+  "Pending Enquiry": "M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z",
+  "Quoted Enquiry": "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z",
+  "Under Negotiation": "M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3",
+  "Enquiry Lost": "M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
 }
 
 function StatCard({ label, value, trend, trendLabel, highlight }) {
   const iconPath = STAT_ICONS[label]
+  const [animateKey, setAnimateKey] = useState(0)
   return (
-    <div style={{
-      background: "#fff",
-      border: highlight ? `1.5px solid #fca5a5` : `1px solid ${BORDER}`,
-      borderRadius: 12,
-      padding: "20px 22px",
-      display: "flex",
-      flexDirection: "column",
-      gap: 6,
-      boxShadow: "0 1px 4px rgba(0,0,0,0.06)"
-    }}>
+    <div
+      className="stat-card"
+      onMouseEnter={() => {
+        if (typeof value === "number" && value > 0) {
+          setAnimateKey(prev => prev + 1)
+        }
+      }}
+      style={{
+        background: "#fff",
+        border: highlight ? `1.5px solid #fca5a5` : `1px solid ${BORDER}`,
+        borderRadius: 12,
+        padding: "20px 22px",
+        display: "flex",
+        flexDirection: "column",
+        gap: 6,
+        boxShadow: "0 4px 20px rgba(0,0,0,.09)",
+        transition: "transform .2s, box-shadow .2s",
+        cursor: "pointer"
+      }}
+    >
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <p style={{ margin: 0, fontSize: 13, color: "#64748b", fontWeight: 500, display: "flex", alignItems: "center", gap: 7 }}>
           {iconPath && (
@@ -103,7 +114,13 @@ function StatCard({ label, value, trend, trendLabel, highlight }) {
         </p>
       </div>
       <h2 style={{ margin: 0, fontSize: 32, fontWeight: 700, color: highlight ? "#dc2626" : PRIMARY, letterSpacing: "-0.5px" }}>
-        {typeof value === "number" ? fmt(value) : value}
+        {/* {typeof value === "number" ? fmt(value) : value} */}
+        {/* {typeof value === "number" ? <CountUpValue value={value} /> : value} */}
+
+        {typeof value === "number" ?
+          
+          fmt(value) : value
+        }
       </h2>
       {trendLabel && (
         <p style={{ margin: 0, fontSize: 12, color: trend === "up" ? "#16a34a" : "#dc2626", display: "flex", alignItems: "center", gap: 4 }}>
@@ -113,6 +130,40 @@ function StatCard({ label, value, trend, trendLabel, highlight }) {
       )}
     </div>
   )
+}
+
+function CountUpValue({ value, duration = 1000, formatter = fmt }) {
+  const [displayValue, setDisplayValue] = useState(0)
+  const frameRef = useRef(null)
+
+  useEffect(() => {
+    const end = Number(value) || 0
+    let startTime = null
+
+    setDisplayValue(0)
+
+    const animate = (now) => {
+      if (startTime === null) startTime = now
+
+      const progress = Math.min((now - startTime) / duration, 1)
+      const eased = 1 - Math.pow(1 - progress, 3)
+      const current = Math.round(end * eased)
+
+      setDisplayValue(current)
+
+      if (progress < 1) {
+        frameRef.current = requestAnimationFrame(animate)
+      }
+    }
+
+    frameRef.current = requestAnimationFrame(animate)
+
+    return () => {
+      if (frameRef.current) cancelAnimationFrame(frameRef.current)
+    }
+  }, [value, duration])
+
+  return <>{formatter(displayValue)}</>
 }
 
 export default function Enquiries({ basePath = "/employee/enquiries" }) {
@@ -144,7 +195,7 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
   const filteredEnquiries = useMemo(() => {
     const filtered = enquiries.filter(enquiry => {
       const searchTerm = search.toLowerCase().trim()
-      const matchesSearch = searchTerm === "" || 
+      const matchesSearch = searchTerm === "" ||
         (enquiry.enquiry_number && enquiry.enquiry_number.toLowerCase().includes(searchTerm)) ||
         (enquiry.customer_detail?.company_name && enquiry.customer_detail.company_name.toLowerCase().includes(searchTerm)) ||
         (enquiry.customer_detail?.telephone_primary && enquiry.customer_detail.telephone_primary.includes(searchTerm)) ||
@@ -152,13 +203,13 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
 
       const locationTerm = location.toLowerCase().trim()
       const enquiryLocation = [
-        enquiry.customer_detail?.city, 
+        enquiry.customer_detail?.city,
         enquiry.customer_detail?.country
       ].filter(Boolean).join(", ").toLowerCase()
       const matchesLocation = locationTerm === "" || enquiryLocation.includes(locationTerm)
 
       const matchesDate = date === "" || enquiry.enquiry_date === date
-      
+
       const matchesStatus = status === "" || enquiry.status === status
 
       return matchesSearch && matchesLocation && matchesDate && matchesStatus
@@ -185,26 +236,26 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
     setStatus("")
   }
 
-    // Simplified print handler
+  // Simplified print handler
   const handlePrint = () => {
     printEnquiryReport(filteredEnquiries, stats)
   }
 
-    // Optional: PDF download handler
+  // Optional: PDF download handler
   const handlePDFDownload = () => {
     exportToPDF(filteredEnquiries, stats)
   }
 
 
   const statCards = [
-    { label: "Pending Enquiry",   value: stats.pending || 0,            trend: "up",   trendLabel: "5% Increment since past week" },
-    { label: "Quoted Enquiry",    value: stats.quoted || 0 },
+    { label: "Pending Enquiry", value: stats.pending || 0, trend: "up", trendLabel: "5% Increment since past week" },
+    { label: "Quoted Enquiry", value: stats.quoted || 0 },
     { label: "Under Negotiation", value: stats.under_negotiation || 0 },
-    { label: "Enquiry Lost",      value: stats.lost || 0,               trend: "down", trendLabel: "Dropped by 5.34% since last month", highlight: true }
+    { label: "Enquiry Lost", value: stats.lost || 0, trend: "down", trendLabel: "Dropped by 5.34% since last month", highlight: true }
   ]
 
   const handleExport = () => {
-    const headers = ["Enquiry Number","Date","Target Date","Entity Name","Prospective Value","Phone","Enq Type","Location","Status"]
+    const headers = ["Enquiry Number", "Date", "Target Date", "Entity Name", "Prospective Value", "Phone", "Enq Type", "Location", "Status"]
     const rows = filteredEnquiries.map(e => [
       e.enquiry_number, e.enquiry_date, e.target_submission_date,
       e.customer_detail?.company_name || "", e.prospective_value || "",
@@ -381,6 +432,14 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
           border-color: #122C41;
           box-shadow: 0 0 0 3px rgba(18,44,65,0.08);
         }
+        .stat-card {
+          transition: transform .2s, box-shadow .2s;
+        }
+
+        .stat-card:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 8px 28px rgba(0,0,0,.12) !important;
+        }
       `}</style>
 
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
@@ -420,7 +479,8 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
               cursor: "pointer",
               color: PRIMARY,
               fontFamily: FONT,
-              boxShadow: "0 2px 8px rgba(0,0,0,0.15)"
+              boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+              margin: "8px",
             }}
           >
             + New Enquiry
@@ -438,7 +498,7 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
           right: 32
         }}>
           {statCards.map((s, i) => (
-            <StatCard key={i} {...s} />
+            <StatCard key={i} {...s} loading={loading} />
           ))}
         </div>
       </div>
@@ -489,12 +549,12 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
             </button>
           </div>
           <div style={{ display: "flex", gap: 10 }}>
-            <button className="btn-outline" onClick={handlePrint}>
+            {/* <button className="btn-outline" onClick={handlePrint}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z" />
               </svg>
               Print / PDF
-            </button>
+            </button> */}
             <button className="btn-outline" onClick={handleExport}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18M3 15h18M9 3v18" />
@@ -553,16 +613,16 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
               ))}
             </select>
           </div>
-          <button 
+          <button
             className="btn-primary"
-            onClick={() => {}} // Filters are applied automatically via useMemo
+            onClick={() => { }} // Filters are applied automatically via useMemo
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="11" cy="11" r="8" /><path d="M21 21l-4.35-4.35" />
             </svg>
             Search
           </button>
-          <button 
+          <button
             className="btn-secondary"
             onClick={clearFilters}
           >
@@ -615,7 +675,7 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
             <thead>
               <tr>
-                {["Enquiry Number","Date","Target Date Submission","Entity Name","Prospective Value","Phone (Mobile)","Enq. Type","Location","Status"]
+                {["Enquiry Number", "Date", "Target Date Submission", "Entity Name", "Prospective Value", "Phone (Mobile)", "Enq. Type", "Location", "Status"]
                   .map(h => <th key={h}>{h}</th>)}
               </tr>
             </thead>

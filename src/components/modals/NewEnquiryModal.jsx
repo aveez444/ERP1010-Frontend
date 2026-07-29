@@ -742,6 +742,51 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
       alert('Please select a customer.'); 
       return 
     }
+
+    if (!s2.subject.trim()) {
+    alert('Email Subject is required.')
+    return
+  }
+
+  if (!s2.product_name.trim()) {
+    alert('Product / Item is required.')
+    return
+  }
+
+  if (!s2.prospective_value) {
+    alert('Quotation Amount is required.')
+    return
+  }
+
+  if (!s2.enquiry_type) {
+    alert('Enquiry Type is required.')
+    return
+  }
+
+  if (!s2.source_of_enquiry.trim()) {
+    alert('Source of Enquiry is required.')
+    return
+  }
+
+  if (!s2.due_date) {
+    alert('Due Date is required.')
+    return
+  }
+
+  if (!s2.target_submission_date) {
+    alert('Target Date Submission is required.')
+    return
+  }
+
+  if (!s2.region) {
+    alert('Region is required.')
+    return
+  }
+
+  if (!s2.regional_manager) {
+    alert('Regional Manager is required.')
+    return
+  }
     
     // Validate tender fields if required
     if (s2.enquiry_type === 'TENDER') {
@@ -987,7 +1032,7 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
 
                   {/* Email Subject */}
-                  <Field label="Email Subject">
+                  <Field label="Email Subject *">
                     <textarea
                       style={{ ...baseInput, resize: 'vertical', minHeight: 78 }}
                       placeholder="Enter the email subject / description"
@@ -998,7 +1043,7 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
 
                   {/* Product + Currency + Value */}
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px 1fr', gap: 18 }}>
-                    <Field label="Product / Item">
+                    <Field label="Product / Item *">
                       <input
                         style={baseInput}
                         placeholder="Enter product or item"
@@ -1014,7 +1059,7 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
                         <option value="GBP">GBP (£)</option>
                       </select>
                     </Field>
-                    <Field label="Quotation Amount">
+                    <Field label="Quotation Amount *">
                       <input
                         style={baseInput}
                         type="number"
@@ -1028,7 +1073,7 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
 
                   {/* Enquiry Type + Source + Priority */}
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 18 }}>
-                    <Field label="Enquiry Type">
+                    <Field label="Enquiry Type *">
                       <select 
                         style={selectBase} 
                         value={s2.enquiry_type} 
@@ -1043,7 +1088,7 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
                         <option value="TENDER">Tender</option>
                       </select>
                     </Field>
-                    <Field label="Source of Enquiry">
+                    <Field label="Source of Enquiry *">
                       <input
                         style={baseInput}
                         placeholder="e.g. Sales Engineer"
@@ -1051,7 +1096,7 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
                         onChange={e => setS2(p => ({ ...p, source_of_enquiry: e.target.value }))}
                       />
                     </Field>
-                    <Field label="Priority">
+                    <Field label="Priority *">
                       <select style={selectBase} value={s2.priority} onChange={e => setS2(p => ({ ...p, priority: e.target.value }))}>
                         <option value="LOW">Low</option>
                         <option value="MEDIUM">Medium</option>
@@ -1160,10 +1205,10 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
 
                   {/* Due Date + Target Submission */}
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
-                    <Field label="Due Date">
+                    <Field label="Due Date *">
                       <input type="date" style={baseInput} value={s2.due_date} onChange={e => setS2(p => ({ ...p, due_date: e.target.value }))} />
                     </Field>
-                    <Field label="Target Date Submission">
+                    <Field label="Target Date Submission *">
                       <input type="date" style={baseInput} value={s2.target_submission_date} onChange={e => setS2(p => ({ ...p, target_submission_date: e.target.value }))} />
                     </Field>
                   </div>
@@ -1176,7 +1221,7 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
 
                   {/* Region dropdown */}
-                  <Field label="Region">
+                  <Field label="Region *">
                     <select
                       style={selectBase}
                       value={s2.region}
@@ -1192,7 +1237,7 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
                   </Field>
 
                   {/* Regional Manager dropdown */}
-            <Field label="Regional Manager">
+            <Field label="Regional Manager *">
               <select
                 style={selectBase}
                 value={s2.regional_manager}

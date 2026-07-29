@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import api from "../../api/axios";
 import DashboardCharts from "./DashboardCharts";
 import banner from "../../assets/dashboard-banner.png";
+import NewEnquiryModal from "../../components/modals/NewEnquiryModal";
+import Toast from "../../components/Toast";
 import "../../styles/dashboard.css";
 
 // Helper for Indian Currency Formatting
@@ -18,6 +20,8 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [toast, setToast] = useState(null);
 
   useEffect(() => {
     fetchDashboard();
@@ -49,7 +53,8 @@ export default function Dashboard() {
       <div className="dashboard-banner" style={{ backgroundImage: `url(${banner})`, borderRadius: '14px' }}>
         <div className="dashboard-title">Performance Dashboard</div>
         <button
-          onClick={() => navigate("/employee/enquiries")}
+        // onClick={() => navigate("/employee/enquiries")}
+          onClick={() => setModalOpen(true)}
           style={styles.primaryBtn}
         >
           + New Enquiry
@@ -172,6 +177,19 @@ export default function Dashboard() {
           loading={loading}
         />
       </div>
+
+      {modalOpen && (
+        <NewEnquiryModal
+          open={modalOpen}
+          onClose={() => setModalOpen(false)}
+          onSuccess={(msg) => {
+            setModalOpen(false);
+            setToast(msg || "Enquiry created");
+            fetchDashboard();
+          }}
+        />
+      )}
+      {toast && <Toast message={toast} onClose={() => setToast(null)} />}
     </div>
   );
 }

@@ -130,7 +130,7 @@ function DonutChart({ data }) {
 
 export default function DashboardCharts({ momSales, revenueByProduct, loading }) {
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: "24px" }}>
+    <div style={{ display: "grid", gridTemplateColumns: "1.1fr 1fr", gap: "24px" }}> 
       <div style={styles.card}>
         <div style={styles.header}>
           <h3 style={styles.title}>MOM Sales & Target</h3>

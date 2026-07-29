@@ -435,9 +435,9 @@ export default function OrderDetail({ basePath = "/orders" }) {
           </button>
           <h2 style={{ margin:0, fontSize:18, fontWeight:700, color:PRIMARY }}>Order Details</h2>
         </div>
-        <button style={{ display:'flex', alignItems:'center', gap:6, padding:'8px 18px', borderRadius:8, border:'1.5px solid #e2e8f0', background:'#fff', color:PRIMARY, fontSize:13, fontWeight:600, cursor:'pointer', fontFamily:FONT }}>
+        {/* <button style={{ display:'flex', alignItems:'center', gap:6, padding:'8px 18px', borderRadius:8, border:'1.5px solid #e2e8f0', background:'#fff', color:PRIMARY, fontSize:13, fontWeight:600, cursor:'pointer', fontFamily:FONT }}>
           <Icon d={ic.print} size={14} color={PRIMARY} /> Print Order Details
-        </button>
+        </button> */}
       </div>
 
       <div style={{ padding:'20px 28px', display:'flex', flexDirection:'column', gap:16 }}>

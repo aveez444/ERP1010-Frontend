@@ -282,12 +282,12 @@ export default function ProformaList({ basePath = '/employee/proforma-invoices' 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, flexWrap: 'wrap', gap: 10 }}>
           <ViewToggle active={view} onChange={v => { setView(v); setPage(1) }} counts={counts} />
           <div style={{ display: 'flex', gap: 10 }}>
-            <button 
+            {/* <button 
               onClick={() => printProformaReport(activeRows, view, counts)} 
               style={outlineBtn}
             >
               <Icon d={ic.print} size={14} color="#6b7280" /> Print
-            </button>
+            </button> */}
             <button onClick={handleExport}         style={outlineBtn}><Icon d={ic.export} size={14} color="#6b7280" /> Export</button>
           </div>
         </div>
@@ -354,5 +354,5 @@ export default function ProformaList({ basePath = '/employee/proforma-invoices' 
 const thStyle   = { padding: '12px 16px', color: '#fff', fontWeight: 600, textAlign: 'left', whiteSpace: 'nowrap', fontSize: 13, fontFamily: FONT, borderRight: '1px solid rgba(255,255,255,.08)' }
 const tdStyle   = { padding: '12px 16px', color: '#374151', borderRight: '1px solid #f3f4f6', whiteSpace: 'nowrap', verticalAlign: 'middle' }
 const outlineBtn = { display: 'flex', alignItems: 'center', gap: 6, padding: '9px 16px', border: '1.5px solid #e5e7eb', borderRadius: 8, background: '#fff', color: '#4b5563', fontSize: 13, fontWeight: 500, cursor: 'pointer', fontFamily: FONT, whiteSpace: 'nowrap' }
-const searchBtn  = { display: 'flex', alignItems: 'center', gap: 6, padding: '10px 22px', borderRadius: 8, border: 'none', background: ACCENT, color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT, whiteSpace: 'nowrap' }
+const searchBtn  = { display: 'flex', alignItems: 'center', gap: 6, padding: '10px 22px', borderRadius: 8, border: 'none', background: PRIMARY, color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT, whiteSpace: 'nowrap' }
 const pgBtn = (disabled, active = false) => ({ minWidth: 34, height: 34, borderRadius: 7, border: '1.5px solid', borderColor: active ? PRIMARY : '#e5e7eb', background: active ? PRIMARY : '#fff', color: active ? '#fff' : disabled ? '#d1d5db' : '#4b5563', fontSize: 13, fontWeight: 600, cursor: disabled ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT, opacity: disabled ? .5 : 1, padding: '0 8px' })

@@ -6,6 +6,7 @@ import Toast from '../../components/Toast'
 import banner from '../../assets/dashboard-banner.png'
 import { printEnquiryReport } from '../../components/PrintEnquiryReport'
 import { exportToPDF } from '../../components/ExportToPDF'
+import { useAuth } from '../../auth/AuthContext'
 
 const PRIMARY = '#122C41'
 const BORDER  = '#e2e8f0'
@@ -157,6 +158,7 @@ function Spinner() {
 // ─── Main component ───────────────────────────────────────────────────────────
 export default function ManagerEnquiries() {
   const navigate = useNavigate()
+  const { user } = useAuth()
 
   const [enquiries,     setEnquiries]     = useState([])
   const [empMap,        setEmpMap]        = useState({})
@@ -171,14 +173,30 @@ export default function ManagerEnquiries() {
   const [createdByFilter, setCreatedByFilter] = useState('') // New filter for created by
   const [showFilters,   setShowFilters]   = useState(false)
 
+  const [currentUserId, setCurrentUserId] = useState(null)
+  const [filterAll,     setFilterAll]     = useState(false)
+  const [isOpen,        setIsOpen]        = useState(false)
+
+  useEffect(() => {
+    if (!isOpen) return
+    const handleClickOutside = (e) => {
+      if (!e.target.closest('.rm-dropdown-container')) {
+        setIsOpen(false)
+      }
+    }
+    document.addEventListener('click', handleClickOutside)
+    return () => document.removeEventListener('click', handleClickOutside)
+  }, [isOpen])
+
   const fetchAll = useCallback(() => {
     setLoading(true)
     Promise.all([
       api.get('/enquiries/'),
       api.get('/enquiries/stats/'),
       api.get('/accounts/tenant/employees/').catch(() => ({ data: [] })),
+      api.get('/accounts/users/?role=all').catch(() => ({ data: [] })),
     ])
-      .then(([enqRes, statsRes, empRes]) => {
+      .then(([enqRes, statsRes, empRes, usersRes]) => {
         setEnquiries(enqRes.data?.results || enqRes.data || [])
         setStats(statsRes.data)
         const empList = empRes.data?.results || empRes.data || []
@@ -189,10 +207,17 @@ export default function ManagerEnquiries() {
           if (id != null && name) { map[id] = name; map[String(id)] = name }
         })
         setEmpMap(map)
+
+        // Find current logged-in user ID
+        const allUsers = usersRes.data?.results || usersRes.data || []
+        const currentUserObj = allUsers.find(u => u.username === user?.username)
+        if (currentUserObj) {
+          setCurrentUserId(currentUserObj.id)
+        }
       })
       .catch(console.error)
       .finally(() => setLoading(false))
-  }, [])
+  }, [user])
 
   useEffect(() => { fetchAll() }, [fetchAll])
 
@@ -209,19 +234,6 @@ export default function ManagerEnquiries() {
     // Fallback to mapping from empMap
     if (enquiry.created_by) {
       return empMap[enquiry.created_by] || empMap[String(enquiry.created_by)] || '—'
-    }
-    return '—'
-  }
-
-  // ─── Get Regional Manager name ─────────────────────────────────────────────
-  const getRegionalManager = (enquiry) => {
-    // Use regional_manager_name from API if available
-    if (enquiry.regional_manager_name) {
-      return enquiry.regional_manager_name
-    }
-    // Fallback to mapping from empMap
-    if (enquiry.regional_manager) {
-      return empMap[enquiry.regional_manager] || empMap[String(enquiry.regional_manager)] || '—'
     }
     return '—'
   }
@@ -248,7 +260,8 @@ export default function ManagerEnquiries() {
       const matchDate     = !dateFilter    || e.enquiry_date === dateFilter
       const matchStatus   = !statusFilter  || e.status === statusFilter
       const matchCreatedBy = !createdByFilter || getCreatedByName(e) === createdByFilter
-      return matchSearch && matchLocation && matchDate && matchStatus && matchCreatedBy
+      const matchRegionalManager = filterAll || (currentUserId !== null && e.regional_manager === currentUserId)
+      return matchSearch && matchLocation && matchDate && matchStatus && matchCreatedBy && matchRegionalManager
     })
     .sort((a, b) => {
       if (!a.created_at && !b.created_at) return 0
@@ -265,7 +278,7 @@ export default function ManagerEnquiries() {
         e.enquiry_number || '', e.enquiry_date || '', e.target_submission_date || '',
         cs.company_name || '', e.status || '', getSalesRep(e.assigned_to),
         getCreatedByName(e),
-        getRegionalManager(e),
+        e.regional_manager_name || '—',
         e.prospective_value ? `${e.currency || 'INR'} ${e.prospective_value}` : '',
         e.source_of_enquiry || '', daysSince(e.last_activity_at) ?? '—',
         e.priority || '—', cs.phone || cs.telephone_primary || '', e.enquiry_type || '',
@@ -295,7 +308,7 @@ export default function ManagerEnquiries() {
     { label: 'Under Negotiation', value: stats?.under_negotiation ?? '—' },
     { 
       label: 'Enquiry Lost', 
-      value: stats?.lost ?? '—',
+      value: stats?.lost ?? '—',  // ← Fixed: shows actual number, not percentage
       trend: 'down', 
       trendLabel: stats?.lost !== undefined ? `Dropped by ${stats.lost} since last month` : undefined, 
       highlight: true 
@@ -465,12 +478,12 @@ export default function ManagerEnquiries() {
             </button>
           </div>
             <div style={{ display: 'flex', gap: 10 }}>
-              <button className="btn-outline" onClick={handlePrint}>
+              {/* <button className="btn-outline" onClick={handlePrint}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z" />
                 </svg>
                 Print Report
-              </button>
+              </button> */}
               <button className="btn-outline" onClick={handlePDFDownload}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M12 10v6m0 0l-3-3m3 3l3-3m-6 6h6M4 4h16v16H4z" />
@@ -487,7 +500,7 @@ export default function ManagerEnquiries() {
         </div>
 
         {/* Search row */}
-        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1.5fr 1fr auto auto', gap: 12, marginBottom: 14, alignItems: 'end' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1.5fr 1fr 1.2fr auto auto', gap: 12, marginBottom: 14, alignItems: 'end' }}>
           <div style={{ position: 'relative' }}>
             <span className="filter-label">Search Enquiry</span>
             <input
@@ -514,6 +527,55 @@ export default function ManagerEnquiries() {
               value={dateFilter}
               onChange={e => setDateFilter(e.target.value)}
             />
+          </div>
+          <div className="rm-dropdown-container" style={{ position: 'relative' }}>
+            <span className="filter-label">Regional Manager</span>
+            <button
+              type="button"
+              onClick={() => setIsOpen(!isOpen)}
+              style={{
+                border: `1.5px solid ${BORDER}`,
+                borderRadius: 8,
+                padding: '10px 14px',
+                fontSize: '13px',
+                fontFamily: FONT,
+                width: '100%',
+                background: '#fff',
+                color: '#1e293b',
+                outline: 'none',
+                cursor: 'pointer',
+                textAlign: 'left',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                height: '41px',
+                boxSizing: 'border-box'
+              }}
+            >
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {filterAll ? 'All' : 'My Enquiries'}
+              </span>
+              <span style={{ fontSize: 9, color: '#64748b', marginLeft: 4 }}>▼</span>
+            </button>
+            {isOpen && (
+              <div style={{
+                position: 'absolute', top: '100%', left: 0, right: 0,
+                background: '#fff', border: `1.5px solid ${BORDER}`, borderRadius: 8,
+                padding: '10px 14px', zIndex: 10, boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+                marginTop: 4, display: 'flex', alignItems: 'center', gap: 8
+              }}>
+                <input 
+                  type="checkbox" 
+                  id="filter-all-checkbox"
+                  checked={filterAll} 
+                  onChange={(e) => setFilterAll(e.target.checked)} 
+                  style={{ cursor: 'pointer' }}
+                />
+                <label htmlFor="filter-all-checkbox" style={{ fontSize: 13, fontWeight: 500, cursor: 'pointer', color: '#1e293b', userSelect: 'none' }}>
+                  All
+                </label>
+              </div>
+            )}
           </div>
           <button className="btn-primary">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -662,7 +724,7 @@ export default function ManagerEnquiries() {
                       <td><StatusBadge status={enq.status} /></td>
                       <td>{getSalesRep(enq.assigned_to)}</td>
                       <td>{getCreatedByName(enq)}</td>
-                      <td>{getRegionalManager(enq)}</td>
+                      <td>{enq.regional_manager_name || '—'}</td>
                       <td style={{ fontWeight: 500 }}>
                         {enq.prospective_value ? `${enq.currency || 'INR'} ${Number(enq.prospective_value).toLocaleString('en-IN')}` : '—'}
                       </td>

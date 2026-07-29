@@ -42,8 +42,10 @@ function StatusBadge({ status, external }) {
 
 // ─── Priority flags ───────────────────────────────────────────────────────────
 function toPriorityKey(p) {
-  if (p === 1) return 'HIGH'
-  if (p === 3) return 'LOW'
+  // if (p === 1) return 'HIGH'
+  // if (p === 3) return 'LOW'
+  if (p === 'HIGH' || p === 1) return 'HIGH'
+  if (p === 'LOW' || p === 3) return 'LOW'
   return 'MEDIUM'
 }
 
@@ -407,12 +409,12 @@ export default function ManagerQuotations() {
           </div>
 
           <div style={{ display: 'flex', gap: 10 }}>
-            <button className="btn-outline" onClick={handlePrint}>
+            {/* <button className="btn-outline" onClick={handlePrint}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z" />
               </svg>
               Print / PDF
-            </button>
+            </button> */}
             <button className="btn-outline" onClick={handleExport}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18M3 15h18M9 3v18" />
@@ -541,7 +543,8 @@ export default function ManagerQuotations() {
                       <td>{q.assigned_to_name || '—'}</td>
                       <td style={{ fontWeight: 500 }}>{q.grand_total ? `₹${Number(q.grand_total).toLocaleString('en-IN')}` : '—'}</td>
                       <td style={{ textAlign: 'center' }} onClick={e => e.stopPropagation()}>
-                        <PriorityFlags priority={q.priority} />
+                        <PriorityFlags priority={q.enquiry_priority} />
+                        {/* <PriorityFlags priority={q.priority} /> */}
                       </td>
                       <td onClick={e => e.stopPropagation()}>
                         <ContactCell phone={phone} name={companyName} />

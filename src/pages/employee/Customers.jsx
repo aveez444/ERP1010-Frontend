@@ -419,7 +419,7 @@ export default function Customers({ basePath = '/employee/customers' }) {
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: PRIMARY }}>
-              Customer Data
+              Customer's Data
             </h3>
             <button
               onClick={() => navigate(`${basePath}/list?search=${encodeURIComponent(search)}&tier=${encodeURIComponent(tierFilter)}&location=${encodeURIComponent(locationFilter)}`)}
@@ -448,7 +448,7 @@ export default function Customers({ basePath = '/employee/customers' }) {
               </svg>
             </button>
           </div>
-          <div style={{ display: "flex", gap: 10 }}>
+          {/* <div style={{ display: "flex", gap: 10 }}>
             <button className="btn-outline" onClick={() => window.print()}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z" />
@@ -461,7 +461,8 @@ export default function Customers({ basePath = '/employee/customers' }) {
               </svg>
               Export to Excel
             </button>
-          </div>
+          </div> */} 
+          {/* Removed the Print and Export to Excel*/}
         </div>
 
         {/* SEARCH ROW */}

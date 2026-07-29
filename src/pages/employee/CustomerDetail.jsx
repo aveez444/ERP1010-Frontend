@@ -50,6 +50,40 @@ const inputBase = {
 const emptyAddr = { entity_name:'', country:'India', state:'', city:'', address_line:'', contact_person:'', contact_email:'', contact_number:'' }
 const emptyPOC  = { name:'', email:'', phone:'', designation:'', is_primary:false }
 
+// Code to typeout a word in customer details form
+
+const Checkbox = ({ checked, onToggle, label }) => (
+  <label style={{ display:'flex', alignItems:'center', gap:8, cursor:'pointer', userSelect:'none' }}>
+    <div onClick={onToggle} style={{ width:18, height:18, borderRadius:4, flexShrink:0, border:`2px solid ${checked?ACCENT:'#d1d5db'}`, background:checked?ACCENT:'#fff', display:'flex', alignItems:'center', justifyContent:'center', transition:'all .15s' }}>
+      {checked && <Icon d={ic.check} size={10} color="#fff" />}
+    </div>
+    <span style={{ fontSize:13.5, color:'#374151', fontWeight:500 }}>{label}</span>
+  </label>
+)
+
+const EField = ({ label, children }) => (
+  <div style={{ display:'flex', flexDirection:'column', gap:5 }}>
+    <label style={{ fontSize:11, fontWeight:600, color:'#9ca3af', letterSpacing:'.05em', textTransform:'uppercase' }}>{label}</label>
+    {children}
+  </div>
+)
+
+const AddrFields = ({ title, data, onChange }) => (
+  <div style={{ background:'#f9fafb', borderRadius:10, border:'1.5px solid #e5e7eb', padding:16 }}>
+    <p style={{ margin:'0 0 12px', fontSize:13.5, fontWeight:700, color:PRIMARY }}>{title}</p>
+    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
+      <div style={{ gridColumn:'1/-1' }}><EField label="Entity Name"><input value={data.entity_name} onChange={e=>onChange('entity_name',e.target.value)} style={inputBase} /></EField></div>
+      <EField label="Country"><input value={data.country} onChange={e=>onChange('country',e.target.value)} style={inputBase} /></EField>
+      <EField label="State"><input value={data.state} onChange={e=>onChange('state',e.target.value)} style={inputBase} /></EField>
+      <EField label="City"><input value={data.city} onChange={e=>onChange('city',e.target.value)} style={inputBase} /></EField>
+      <div style={{ gridColumn:'1/-1' }}><EField label="Address"><textarea value={data.address_line} onChange={e=>onChange('address_line',e.target.value)} style={{ ...inputBase, height:64, resize:'vertical' }} /></EField></div>
+      <EField label="Contact Person"><input value={data.contact_person} onChange={e=>onChange('contact_person',e.target.value)} style={inputBase} /></EField>
+      <EField label="Contact Number"><input value={data.contact_number} onChange={e=>onChange('contact_number',e.target.value)} style={inputBase} /></EField>
+      <div style={{ gridColumn:'1/-1' }}><EField label="Email"><input value={data.contact_email} onChange={e=>onChange('contact_email',e.target.value)} style={inputBase} /></EField></div>
+    </div>
+  </div>
+)
+
 // ========== CONFIRM MODAL ==========
 function ConfirmModal({ open, onClose, onConfirm, isLocked, customerName, loading }) {
   if (!open) return null
@@ -125,37 +159,37 @@ function EditModal({ customer, onClose, onSaved }) {
     } finally { setSaving(false) }
   }
 
-  const Checkbox = ({ checked, onToggle, label }) => (
-    <label style={{ display:'flex', alignItems:'center', gap:8, cursor:'pointer', userSelect:'none' }}>
-      <div onClick={onToggle} style={{ width:18, height:18, borderRadius:4, flexShrink:0, border:`2px solid ${checked?ACCENT:'#d1d5db'}`, background:checked?ACCENT:'#fff', display:'flex', alignItems:'center', justifyContent:'center', transition:'all .15s' }}>
-        {checked && <Icon d={ic.check} size={10} color="#fff" />}
-      </div>
-      <span style={{ fontSize:13.5, color:'#374151', fontWeight:500 }}>{label}</span>
-    </label>
-  )
+  // const Checkbox = ({ checked, onToggle, label }) => (
+  //   <label style={{ display:'flex', alignItems:'center', gap:8, cursor:'pointer', userSelect:'none' }}>
+  //     <div onClick={onToggle} style={{ width:18, height:18, borderRadius:4, flexShrink:0, border:`2px solid ${checked?ACCENT:'#d1d5db'}`, background:checked?ACCENT:'#fff', display:'flex', alignItems:'center', justifyContent:'center', transition:'all .15s' }}>
+  //       {checked && <Icon d={ic.check} size={10} color="#fff" />}
+  //     </div>
+  //     <span style={{ fontSize:13.5, color:'#374151', fontWeight:500 }}>{label}</span>
+  //   </label>
+  // )
 
-  const EField = ({ label, children }) => (
-    <div style={{ display:'flex', flexDirection:'column', gap:5 }}>
-      <label style={{ fontSize:11, fontWeight:600, color:'#9ca3af', letterSpacing:'.05em', textTransform:'uppercase' }}>{label}</label>
-      {children}
-    </div>
-  )
+  // const EField = ({ label, children }) => (
+  //   <div style={{ display:'flex', flexDirection:'column', gap:5 }}>
+  //     <label style={{ fontSize:11, fontWeight:600, color:'#9ca3af', letterSpacing:'.05em', textTransform:'uppercase' }}>{label}</label>
+  //     {children}
+  //   </div>
+  // )
 
-  const AddrFields = ({ title, data, onChange }) => (
-    <div style={{ background:'#f9fafb', borderRadius:10, border:'1.5px solid #e5e7eb', padding:16 }}>
-      <p style={{ margin:'0 0 12px', fontSize:13.5, fontWeight:700, color:PRIMARY }}>{title}</p>
-      <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
-        <div style={{ gridColumn:'1/-1' }}><EField label="Entity Name"><input value={data.entity_name} onChange={e=>onChange('entity_name',e.target.value)} style={inputBase} /></EField></div>
-        <EField label="Country"><input value={data.country} onChange={e=>onChange('country',e.target.value)} style={inputBase} /></EField>
-        <EField label="State"><input value={data.state} onChange={e=>onChange('state',e.target.value)} style={inputBase} /></EField>
-        <EField label="City"><input value={data.city} onChange={e=>onChange('city',e.target.value)} style={inputBase} /></EField>
-        <div style={{ gridColumn:'1/-1' }}><EField label="Address"><textarea value={data.address_line} onChange={e=>onChange('address_line',e.target.value)} style={{ ...inputBase, height:64, resize:'vertical' }} /></EField></div>
-        <EField label="Contact Person"><input value={data.contact_person} onChange={e=>onChange('contact_person',e.target.value)} style={inputBase} /></EField>
-        <EField label="Contact Number"><input value={data.contact_number} onChange={e=>onChange('contact_number',e.target.value)} style={inputBase} /></EField>
-        <div style={{ gridColumn:'1/-1' }}><EField label="Email"><input value={data.contact_email} onChange={e=>onChange('contact_email',e.target.value)} style={inputBase} /></EField></div>
-      </div>
-    </div>
-  )
+  // const AddrFields = ({ title, data, onChange }) => (
+  //   <div style={{ background:'#f9fafb', borderRadius:10, border:'1.5px solid #e5e7eb', padding:16 }}>
+  //     <p style={{ margin:'0 0 12px', fontSize:13.5, fontWeight:700, color:PRIMARY }}>{title}</p>
+  //     <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
+  //       <div style={{ gridColumn:'1/-1' }}><EField label="Entity Name"><input value={data.entity_name} onChange={e=>onChange('entity_name',e.target.value)} style={inputBase} /></EField></div>
+  //       <EField label="Country"><input value={data.country} onChange={e=>onChange('country',e.target.value)} style={inputBase} /></EField>
+  //       <EField label="State"><input value={data.state} onChange={e=>onChange('state',e.target.value)} style={inputBase} /></EField>
+  //       <EField label="City"><input value={data.city} onChange={e=>onChange('city',e.target.value)} style={inputBase} /></EField>
+  //       <div style={{ gridColumn:'1/-1' }}><EField label="Address"><textarea value={data.address_line} onChange={e=>onChange('address_line',e.target.value)} style={{ ...inputBase, height:64, resize:'vertical' }} /></EField></div>
+  //       <EField label="Contact Person"><input value={data.contact_person} onChange={e=>onChange('contact_person',e.target.value)} style={inputBase} /></EField>
+  //       <EField label="Contact Number"><input value={data.contact_number} onChange={e=>onChange('contact_number',e.target.value)} style={inputBase} /></EField>
+  //       <div style={{ gridColumn:'1/-1' }}><EField label="Email"><input value={data.contact_email} onChange={e=>onChange('contact_email',e.target.value)} style={inputBase} /></EField></div>
+  //     </div>
+  //   </div>
+  // )
 
   return (
     <div style={{ position:'fixed', inset:0, background:'rgba(15,23,42,.5)', display:'flex', alignItems:'flex-start', justifyContent:'center', zIndex:1000, backdropFilter:'blur(4px)', overflowY:'auto', padding:'28px 16px' }}>
@@ -164,7 +198,8 @@ function EditModal({ customer, onClose, onSaved }) {
           <div>
             <h2 style={{ margin:0, fontSize:19, fontWeight:700, color:PRIMARY }}>Edit Customer</h2>
             <p style={{ margin:'3px 0 0', fontSize:13, color:'#6b7280' }}>
-              ID: <span style={{ fontFamily:'monospace', fontWeight:700, color:ACCENT }}>{customer.customer_code}</span> — read-only
+              {/* ID: <span style={{ fontFamily:'monospace', fontWeight:700, color:ACCENT }}>{customer.customer_code}</span> — read-only */}
+              ID: <span style={{ fontFamily:'monospace', fontWeight:700, color:ACCENT }}>{customer.customer_code}</span>
             </p>
           </div>
           <button onClick={onClose} style={{ width:32, height:32, borderRadius:8, border:'1.5px solid #e5e7eb', background:'#fff', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}>
@@ -356,7 +391,8 @@ export default function CustomerDetail({ basePath = '/employee/customers' }) {
             <h1 style={{ margin:0, fontSize:22, fontWeight:700, color:PRIMARY }}>Customer Detail</h1>
           </div>
           <button onClick={() => setEditOpen(true)} style={{ display:'flex', alignItems:'center', gap:7, padding:'9px 18px', borderRadius:9, border:`1.5px solid ${PRIMARY}`, background:'#fff', color:PRIMARY, fontSize:13.5, fontWeight:600, cursor:'pointer', fontFamily:FONT }}>
-            <Icon d={ic.edit} size={14} color={PRIMARY} /> Edit Details
+            {/* <Icon d={ic.edit} size={14} color={PRIMARY} /> Edit Details */}
+            <Icon d={ic.edit} size={14} color={PRIMARY} /> Edit Customer
           </button>
         </div>
 

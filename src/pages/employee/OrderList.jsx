@@ -299,12 +299,12 @@ export default function OrderList({ basePath = "/orders", showSalesRep = false, 
               <Icon d={ic.external} size={14} color={ACCENT} />
             </div>
             <div style={{ display:'flex', gap:10, flexWrap:'wrap' }}>
-              <button 
+              {/* <button 
                 onClick={() => window.print()}
-                style={{ display:'flex', alignItems:'center', gap:7, padding:'8px 16px', borderRadius:8, border:'1.5px solid #e5e7eb', background:'#fff', color:'#374151', fontSize:13, fontWeight:600, cursor:'pointer', fontFamily:FONT }}
+                style={{ display:'flex', alignItems: 'center', gap:7, padding:'8px 16px', borderRadius:8, border:'1.5px solid #e5e7eb', background:'#fff', color:'#374151', fontSize:13, fontWeight:600, cursor:'pointer', fontFamily:FONT }}
               >
                 <Icon d={ic.print} size={14} color="#374151" /> Print
-              </button>
+              </button> */}
               <button 
                 onClick={() => {
                   // Export to Excel functionality

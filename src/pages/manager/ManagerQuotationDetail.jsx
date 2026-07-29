@@ -21,8 +21,10 @@ const CLIENT_COLORS = {
 
 // model: priority 1=HIGH, 2=MEDIUM, 3=LOW
 function toPriorityKey(p) {
-  if (p === 1) return 'HIGH'
-  if (p === 3) return 'LOW'
+  // if (p === 1) return 'HIGH'
+  // if (p === 3) return 'LOW'
+  if (p === 'HIGH' || p === 1) return 'HIGH'
+  if (p === 'LOW' || p === 3) return 'LOW'
   return 'MEDIUM'
 }
 function fromPriorityKey(k) {
@@ -136,7 +138,8 @@ export default function ManagerQuotationDetail() {
   const refresh = async () => {
     const r = await api.get(`/quotations/${id}/`)
     setQuotation(r.data)
-    setSelectedPriority(toPriorityKey(r.data.priority))
+    // setSelectedPriority(toPriorityKey(r.data.priority))
+    setSelectedPriority(toPriorityKey(r.data.enquiry_priority))
     // assigned_to is a numeric FK id; compare as string
     setSelectedEmployee(r.data.assigned_to != null ? String(r.data.assigned_to) : '')
     setManagerRemark(r.data.manager_remark || '')
@@ -146,7 +149,8 @@ export default function ManagerQuotationDetail() {
     api.get(`/quotations/${id}/`)
       .then(r => {
         setQuotation(r.data)
-        setSelectedPriority(toPriorityKey(r.data.priority))
+        // setSelectedPriority(toPriorityKey(r.data.priority))
+        setSelectedPriority(toPriorityKey(r.data.enquiry_priority))
         setSelectedEmployee(r.data.assigned_to != null ? String(r.data.assigned_to) : '')
         setManagerRemark(r.data.manager_remark || '')
       })
@@ -227,7 +231,9 @@ export default function ManagerQuotationDetail() {
   const handleSavePriority = async () => {
     setSavingPriority(true)
     try {
-      await api.patch(`/quotations/${id}/`, { priority: fromPriorityKey(selectedPriority) })
+      // await api.patch(`/quotations/${id}/`, { priority: fromPriorityKey(selectedPriority) })
+      const enquiryId = quotation.enquiry || quotation.enquiry_id
+      await api.patch(`/enquiries/${enquiryId}/`, { priority: selectedPriority })
       await refresh()
       setToast('Priority updated!')
     } catch { setToast('Failed to update priority') }
@@ -241,7 +247,8 @@ export default function ManagerQuotationDetail() {
   const canApprove = quotation.review_status === 'UNDER_REVIEW'
   const canReject  = quotation.review_status === 'UNDER_REVIEW'
   const canSend    = quotation.review_status === 'APPROVED' && quotation.client_status !== 'SENT'
-  const currentPriorityKey = toPriorityKey(quotation.priority)
+  // const currentPriorityKey = toPriorityKey(quotation.priority)
+  const currentPriorityKey = toPriorityKey(quotation.enquiry_priority)
 
   // ── Customer data extraction from nested serializer ──
   const customer = quotation.customer_detail || {}
@@ -297,10 +304,10 @@ export default function ManagerQuotationDetail() {
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6, flexWrap: 'wrap' }}>
-             <button onClick={() => printQuotationDetail(quotation)} style={outlineBtn}>
+             {/* <button onClick={() => printQuotationDetail(quotation)} style={outlineBtn}>
                 <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
                 Print
-              </button>
+              </button> */}
               <span style={{ fontSize: '20px', fontWeight: 800, color: '#122C41', fontFamily: 'Lato, sans-serif' }}>{quotation.quotation_number}</span>
               <StatusBadge status={isExternal ? quotation.client_status : quotation.review_status} external={isExternal} />
               {/* Inline priority flags */}
@@ -327,10 +334,10 @@ export default function ManagerQuotationDetail() {
           </div>
 
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <button onClick={() => window.print()} style={outlineBtn}>
+            {/* <button onClick={() => window.print()} style={outlineBtn}>
               <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
               Print
-            </button>
+            </button> */}
             <button onClick={() => setShowEditModal(true)} style={outlineBtn}>
               <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
               Edit Quotation
