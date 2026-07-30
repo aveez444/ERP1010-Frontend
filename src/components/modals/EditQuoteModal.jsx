@@ -475,6 +475,39 @@ function SpecialNoteDropdown({ value, onChange }) {
   )
 }
 
+function formatValidityDate(dateStr) {
+  if (!dateStr) return '';
+  const date = new Date(dateStr);
+  if (isNaN(date.getTime())) return dateStr;
+  const day = date.getDate();
+  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const month = months[date.getMonth()];
+  const year = date.getFullYear();
+  let suffix = 'th';
+  if (day === 1 || day === 21 || day === 31) suffix = 'st';
+  else if (day === 2 || day === 22) suffix = 'nd';
+  else if (day === 3 || day === 23) suffix = 'rd';
+  return `Until ${day}${suffix} ${month}, ${year}`;
+}
+
+function parseValidityDate(text) {
+  if (!text) return '';
+  const cleaned = text.replace(/^Untill?\s+/, '').trim();
+  const withoutSuffix = cleaned.replace(/(\d+)(st|nd|rd|th)/, '$1');
+  const parsed = Date.parse(withoutSuffix);
+  if (!isNaN(parsed)) {
+    const date = new Date(parsed);
+    return date.toISOString().split('T')[0];
+  }
+  return '';
+}
+
+function parseDays(text, pattern) {
+  if (!text) return '';
+  const match = text.match(pattern);
+  return match ? match[1] : '';
+}
+
 // Builds the special_notes string list the backend expects, from the
 // checkbox + percentage UI state kept on `terms`.
 function buildSpecialNotes(t) {
@@ -605,6 +638,15 @@ Actuals to the Customer.`
     validity: terms.validity || '',
     decision_expected: terms.decision_expected || '',
     remarks: terms.remarks || '',
+
+    // 15–21 Extra Commercial Terms
+    price_validity: terms.price_validity || '',
+    po_cancellation: terms.po_cancellation || '',
+    ordering_info: terms.ordering_info || '',
+    force_majeure: terms.force_majeure || '',
+    cost_over_run: terms.cost_over_run || '',
+    late_delivery_charges: terms.late_delivery_charges || '',
+    country_origin_material_certs: terms.country_origin_material_certs || '',
   }
 }
 
@@ -814,6 +856,20 @@ export default function EditQuoteModal({ open, onClose, quotation, onSuccess }) 
       validity: t.validity || 'Valid upto 30 days from the date of this offer',
       decision_expected: t.decision_expected || 'Yet to Know',
       remarks: t.remarks || '',
+
+      // 15–21 Extra Commercial Terms
+      price_validity: t.price_validity || '',
+      price_validity_date: parseValidityDate(t.price_validity),
+      po_cancellation_days: parseDays(t.po_cancellation, /within\s+(\d+)\s+days/) || 30,
+      po_cancellation: t.po_cancellation || 'For PO cancellation the purchaser shall be liable to pay 10% of the total PO value within 30 days from the date of Cancellation.',
+      ordering_info: t.ordering_info || 'Steam Equipments Limited, No-44, Tiny Industrial Estate, Kondhwa Budruk, Pune-411048 India',
+      force_majeure: t.force_majeure || `The delivery schedule shall be suitably extended if the following FORCE MAJEURE conditions affect the VENDOR/MAJOR SUBCONTRACTORS.\nAct of God.\nFires, Epidemics, Floods, Riots, Wars\nChanges in the government’s Import Policy relevant to vendor’s imported inputs.\nAny Act of Govt’s Bodies/Institutions/Law Enforcing Agencies.\nAny situation beyond the reasonable control of the vendor.`,
+      cost_over_run_days: parseDays(t.cost_over_run, /within\s+(\d+)\s+days/) || 30,
+      cost_over_run: t.cost_over_run || 'If the client is not able to receive the system within 30 days from the delivery date agreed upon in the PO, then prices would stand revised as per RBI guidelines on cost escalation.',
+      late_delivery_penalty_percent: parseDays(t.late_delivery_charges, /delay in supply:\s+([\d.]+)\s*%/) || 0.5,
+      late_delivery_max_percent: parseDays(t.late_delivery_charges, /maximum of\s+([\d.]+)\s*%/) || 5,
+      late_delivery_charges: t.late_delivery_charges || 'For delay in supply: 0.5% of the Purchase Order value per week or part thereof, subject to a maximum of 5%',
+      country_origin_material_certs: t.country_origin_material_certs || 'Shall be charges extra if required.',
     })
 
     setFollowUps((quotation.follow_ups || []).map(fu => ({
@@ -1374,6 +1430,116 @@ Actuals to the Customer.
                       <textarea style={{ ...inputStyle, resize: 'vertical', minHeight: 56 }}
                         value={terms.technical_spec_note}
                         onChange={e => setTerms(p => ({ ...p, technical_spec_note: e.target.value }))} />
+                    </div>
+
+                    {/* 15: Price Validity */}
+                    <div>
+                      <p style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>15) Price Validity</p>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: 14 }}>
+                        <FL label="Validity text">
+                          <input style={inputStyle} value={terms.price_validity}
+                            onChange={e => setTerms(p => ({ ...p, price_validity: e.target.value }))} />
+                        </FL>
+                        <FL label="Select Date (Formats to text)">
+                          <input type="date" style={inputStyle}
+                            value={terms.price_validity_date || ''}
+                            onChange={e => {
+                              const d = e.target.value;
+                              const formatted = formatValidityDate(d);
+                              setTerms(p => ({ ...p, price_validity_date: d, price_validity: formatted }));
+                            }} />
+                        </FL>
+                      </div>
+                    </div>
+
+                    {/* 16: PO cancellation */}
+                    <div>
+                      <p style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>16) PO Cancellation</p>
+                      <div style={{ display: 'grid', gridTemplateColumns: '2.5fr 1fr', gap: 14 }}>
+                        <FL label="PO Cancellation Clause">
+                          <textarea style={{ ...inputStyle, resize: 'vertical', minHeight: 40 }} value={terms.po_cancellation}
+                            onChange={e => setTerms(p => ({ ...p, po_cancellation: e.target.value }))} />
+                        </FL>
+                        <FL label="Days">
+                          <input type="number" min="0" style={inputStyle}
+                            value={terms.po_cancellation_days || ''}
+                            onChange={e => {
+                              const days = e.target.value;
+                              const text = `For PO cancellation the purchaser shall be liable to pay 10% of the total PO value within ${days || '___'} days from the date of Cancellation.`;
+                              setTerms(p => ({ ...p, po_cancellation_days: days, po_cancellation: text }));
+                            }} />
+                        </FL>
+                      </div>
+                    </div>
+
+                    {/* 17: Ordering Information */}
+                    <div>
+                      <p style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>17) Ordering Information</p>
+                      <textarea style={{ ...inputStyle, resize: 'vertical', minHeight: 45 }} value={terms.ordering_info}
+                        onChange={e => setTerms(p => ({ ...p, ordering_info: e.target.value }))} />
+                    </div>
+
+                    {/* 18: Force Majeure */}
+                    <div>
+                      <p style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>18) Force Majeure</p>
+                      <textarea style={{ ...inputStyle, resize: 'vertical', minHeight: 90 }} value={terms.force_majeure}
+                        onChange={e => setTerms(p => ({ ...p, force_majeure: e.target.value }))} />
+                    </div>
+
+                    {/* 19: Cost Over Run */}
+                    <div>
+                      <p style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>19) Cost Over Run</p>
+                      <div style={{ display: 'grid', gridTemplateColumns: '2.5fr 1fr', gap: 14 }}>
+                        <FL label="Cost Over Run Clause">
+                          <textarea style={{ ...inputStyle, resize: 'vertical', minHeight: 40 }} value={terms.cost_over_run}
+                            onChange={e => setTerms(p => ({ ...p, cost_over_run: e.target.value }))} />
+                        </FL>
+                        <FL label="Days">
+                          <input type="number" min="0" style={inputStyle}
+                            value={terms.cost_over_run_days || ''}
+                            onChange={e => {
+                              const days = e.target.value;
+                              const text = `If the client is not able to receive the system within ${days || '___'} days from the delivery date agreed upon in the PO, then prices would stand revised as per RBI guidelines on cost escalation.`;
+                              setTerms(p => ({ ...p, cost_over_run_days: days, cost_over_run: text }));
+                            }} />
+                        </FL>
+                      </div>
+                    </div>
+
+                    {/* 20: Late Delivery Charges */}
+                    <div>
+                      <p style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>20) Late Delivery Charges</p>
+                      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: 14 }}>
+                        <FL label="Late Delivery Charges Clause">
+                          <textarea style={{ ...inputStyle, resize: 'vertical', minHeight: 40 }} value={terms.late_delivery_charges}
+                            onChange={e => setTerms(p => ({ ...p, late_delivery_charges: e.target.value }))} />
+                        </FL>
+                        <FL label="Penalty %">
+                          <input type="number" step="0.01" min="0" style={inputStyle}
+                            value={terms.late_delivery_penalty_percent || ''}
+                            onChange={e => {
+                              const pct = e.target.value;
+                              const text = `For delay in supply: ${pct || '____'}% of the Purchase Order value per week or part thereof, subject to a maximum of ${terms.late_delivery_max_percent || '___'}%`;
+                              setTerms(p => ({ ...p, late_delivery_penalty_percent: pct, late_delivery_charges: text }));
+                            }} />
+                        </FL>
+                        <FL label="Max %">
+                          <input type="number" step="0.01" min="0" style={inputStyle}
+                            value={terms.late_delivery_max_percent || ''}
+                            onChange={e => {
+                              const max = e.target.value;
+                              const text = `For delay in supply: ${terms.late_delivery_penalty_percent || '____'}% of the Purchase Order value per week or part thereof, subject to a maximum of ${max || '___'}%`;
+                              setTerms(p => ({ ...p, late_delivery_max_percent: max, late_delivery_charges: text }));
+                            }} />
+                        </FL>
+                      </div>
+                    </div>
+
+                    {/* 21: Country of Origin / Material certificates */}
+                    <div>
+                      <p style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>21) Country of Origin / Material certificates</p>
+                      <ClauseDropdown options={['Shall be charges extra if required.']}
+                        value={terms.country_origin_material_certs} onChange={v => setTerms(p => ({ ...p, country_origin_material_certs: v }))} />
                     </div>
 
                     {/* Quotation-stage-only fields */}

@@ -49,6 +49,10 @@ We Shall furnish following documents through bank.
 const DEFAULT_TECHNICAL_SPEC = `The Material shall be supplied exactly as per our offer and Approved Drawings (Where ever applicable).Our scope of supply and Battery limits will be limited to the Bill of material mentioned in our offer and Approved Drawings (wherever applicable)`
 
 const fmt = n => new Intl.NumberFormat('en-IN').format(n ?? 0)
+const round2 = n => {
+  if (n === null || n === undefined || isNaN(n)) return 0;
+  return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+}
 
 function numToWords(n) {
   if (!n || isNaN(n)) return ''
@@ -618,6 +622,39 @@ function SpecialNoteDropdown({ value, onChange }) {
   )
 }
 
+function formatValidityDate(dateStr) {
+  if (!dateStr) return '';
+  const date = new Date(dateStr);
+  if (isNaN(date.getTime())) return dateStr;
+  const day = date.getDate();
+  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const month = months[date.getMonth()];
+  const year = date.getFullYear();
+  let suffix = 'th';
+  if (day === 1 || day === 21 || day === 31) suffix = 'st';
+  else if (day === 2 || day === 22) suffix = 'nd';
+  else if (day === 3 || day === 23) suffix = 'rd';
+  return `Until ${day}${suffix} ${month}, ${year}`;
+}
+
+function parseValidityDate(text) {
+  if (!text) return '';
+  const cleaned = text.replace(/^Untill?\s+/, '').trim();
+  const withoutSuffix = cleaned.replace(/(\d+)(st|nd|rd|th)/, '$1');
+  const parsed = Date.parse(withoutSuffix);
+  if (!isNaN(parsed)) {
+    const date = new Date(parsed);
+    return date.toISOString().split('T')[0];
+  }
+  return '';
+}
+
+function parseDays(text, pattern) {
+  if (!text) return '';
+  const match = text.match(pattern);
+  return match ? match[1] : '';
+}
+
 function buildSpecialNotes(t) {
   const notes = (t.special_notes || [])
     .map(m => {
@@ -750,18 +787,27 @@ Actuals to the Customer.`
     pbg_format: t.pbg_format || '',
     sd_format: t.sd_format || '',
     schedule_dispatch_date: t.schedule_dispatch_date || null,
+
+    // 15–21 Extra Commercial Terms
+    price_validity: t.price_validity || '',
+    po_cancellation: t.po_cancellation || '',
+    ordering_info: t.ordering_info || '',
+    force_majeure: t.force_majeure || '',
+    cost_over_run: t.cost_over_run || '',
+    late_delivery_charges: t.late_delivery_charges || '',
+    country_origin_material_certs: t.country_origin_material_certs || '',
     // ── Financial totals (auto-calculated from line items) ──
-    net_amount: totalOrderValue,
-    igst: taxSummary.type.includes('IGST') ? totalTax : 0,
-    cgst: taxSummary.type.includes('CGST') ? totalTax / 2 : 0,
-    sgst: taxSummary.type.includes('SGST') ? totalTax / 2 : 0,
-    total_amount: grandTotal,
+    net_amount: round2(totalOrderValue),
+    igst: round2(taxSummary.type.includes('IGST') ? totalTax : 0),
+    cgst: round2(taxSummary.type.includes('CGST') ? totalTax / 2 : 0),
+    sgst: round2(taxSummary.type.includes('SGST') ? totalTax / 2 : 0),
+    total_amount: round2(grandTotal),
     // ── Channel / consultant ──
     channel_partner_name: t.channel_partner || '',
     consultant_name: t.consultant_name || '',
-    commission_percentage: parseFloat(t.commission) || 0,
-    commission_amount: parseFloat(t.commission_amount) || 0,
-    consultant_charges: parseFloat(t.consultant_charges) || 0,
+    commission_percentage: round2(t.commission),
+    commission_amount: round2(t.commission_amount),
+    consultant_charges: round2(t.consultant_charges),
   }
 }
 
@@ -901,6 +947,20 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
     consultant_name:'ZS Associates', consultant_charges:'0',
     order_cancellation:'No', order_cancelled_by:'', cancellation_reason:'NA',
     brief_description:'NA', remark:'NA',
+
+    // 15–21 Extra Commercial Terms
+    price_validity: '',
+    price_validity_date: '',
+    po_cancellation_days: 30,
+    po_cancellation: 'For PO cancellation the purchaser shall be liable to pay 10% of the total PO value within 30 days from the date of Cancellation.',
+    ordering_info: 'Steam Equipments Limited, No-44, Tiny Industrial Estate, Kondhwa Budruk, Pune-411048 India',
+    force_majeure: `The delivery schedule shall be suitably extended if the following FORCE MAJEURE conditions affect the VENDOR/MAJOR SUBCONTRACTORS.\nAct of God.\nFires, Epidemics, Floods, Riots, Wars\nChanges in the government’s Import Policy relevant to vendor’s imported inputs.\nAny Act of Govt’s Bodies/Institutions/Law Enforcing Agencies.\nAny situation beyond the reasonable control of the vendor.`,
+    cost_over_run_days: 30,
+    cost_over_run: 'If the client is not able to receive the system within 30 days from the delivery date agreed upon in the PO, then prices would stand revised as per RBI guidelines on cost escalation.',
+    late_delivery_penalty_percent: 0.5,
+    late_delivery_max_percent: 5,
+    late_delivery_charges: 'For delay in supply: 0.5% of the Purchase Order value per week or part thereof, subject to a maximum of 5%',
+    country_origin_material_certs: 'Shall be charges extra if required.',
   })
   const [shortSupplyItems, setShortSupplyItems] = useState([])
   const [attachments, setAttachments] = useState([])
@@ -1005,6 +1065,20 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
             commissioning_days: commMatch ? commMatch[2] : (ct.commissioning_days || ''),
             payment_milestones: Array.isArray(ct.payment_milestones) ? ct.payment_milestones : [],
             ...parseSpecialNotes(ct.special_notes),
+
+            // 15–21 Extra Commercial Terms
+            price_validity: ct.price_validity || '',
+            price_validity_date: parseValidityDate(ct.price_validity),
+            po_cancellation_days: parseDays(ct.po_cancellation, /within\s+(\d+)\s+days/) || 30,
+            po_cancellation: ct.po_cancellation || 'For PO cancellation the purchaser shall be liable to pay 10% of the total PO value within 30 days from the date of Cancellation.',
+            ordering_info: ct.ordering_info || 'Steam Equipments Limited, No-44, Tiny Industrial Estate, Kondhwa Budruk, Pune-411048 India',
+            force_majeure: ct.force_majeure || `The delivery schedule shall be suitably extended if the following FORCE MAJEURE conditions affect the VENDOR/MAJOR SUBCONTRACTORS.\nAct of God.\nFires, Epidemics, Floods, Riots, Wars\nChanges in the government’s Import Policy relevant to vendor’s imported inputs.\nAny Act of Govt’s Bodies/Institutions/Law Enforcing Agencies.\nAny situation beyond the reasonable control of the vendor.`,
+            cost_over_run_days: parseDays(ct.cost_over_run, /within\s+(\d+)\s+days/) || 30,
+            cost_over_run: ct.cost_over_run || 'If the client is not able to receive the system within 30 days from the delivery date agreed upon in the PO, then prices would stand revised as per RBI guidelines on cost escalation.',
+            late_delivery_penalty_percent: parseDays(ct.late_delivery_charges, /delay in supply:\s+([\d.]+)\s*%/) || 0.5,
+            late_delivery_max_percent: parseDays(ct.late_delivery_charges, /maximum of\s+([\d.]+)\s*%/) || 5,
+            late_delivery_charges: ct.late_delivery_charges || 'For delay in supply: 0.5% of the Purchase Order value per week or part thereof, subject to a maximum of 5%',
+            country_origin_material_certs: ct.country_origin_material_certs || 'Shall be charges extra if required.',
           }))
         }
 
@@ -1058,13 +1132,13 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
       part_no:          li.part_no          || '',
       description:      li.product_name_snapshot || li.description || '',
       hsn_code:         li.hsn_code         || '',
-      quantity:         parseFloat(li.quantity)    || 0,
+      quantity:         round2(li.quantity),
       unit:             li.unit             || 'NOS',
-      unit_price:       parseFloat(li.unit_price)  || 0,
+      unit_price:       round2(li.unit_price),
       tax_group_code:   li.tax_group_code   || '',
-      tax_percent:      parseFloat(li.tax_percent) || 0,
-      tax_amount:       parseFloat(li.tax_amount)  || 0,
-      total:            parseFloat(li.total)        || 0,
+      tax_percent:      round2(li.tax_percent),
+      tax_amount:       round2(li.tax_amount),
+      total:            round2(li.total),
     })),
     commercial_terms: buildCommercialTermsPayload(commTerms, { totalOrderValue, totalTax, grandTotal, taxSummary }),
   })
@@ -1680,6 +1754,93 @@ Actuals to the Customer.
               <div>
                 <p style={{ margin:'0 0 8px', fontSize:13, fontWeight:600, color:PRIMARY }}>14) Technical Specifications & BOM — override (optional, standard clause applies if blank)</p>
                 <FTextarea value={commTerms.technical_spec_note} onChange={e=>setCommTerms(p=>({...p,technical_spec_note:e.target.value}))} rows={3} />
+              </div>
+
+              {/* 15: Price Validity */}
+              <div>
+                <p style={{ margin:'0 0 8px', fontSize:13, fontWeight:600, color:PRIMARY }}>15) Price Validity</p>
+                <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: 16 }}>
+                  <FInput label="Validity text" value={commTerms.price_validity}
+                    onChange={e => setCommTerms(p => ({ ...p, price_validity: e.target.value }))} />
+                  <FInput label="Select Date (Formats to text)" type="date" value={commTerms.price_validity_date || ''}
+                    onChange={e => {
+                      const d = e.target.value;
+                      const formatted = formatValidityDate(d);
+                      setCommTerms(p => ({ ...p, price_validity_date: d, price_validity: formatted }));
+                    }} />
+                </div>
+              </div>
+
+              {/* 16: PO cancellation */}
+              <div>
+                <p style={{ margin:'0 0 8px', fontSize:13, fontWeight:600, color:PRIMARY }}>16) PO Cancellation</p>
+                <div style={{ display: 'grid', gridTemplateColumns: '2.5fr 1fr', gap: 16 }}>
+                  <FTextarea label="PO Cancellation Clause" value={commTerms.po_cancellation}
+                    onChange={e => setCommTerms(p => ({ ...p, po_cancellation: e.target.value }))} rows={2} />
+                  <FInput label="Days" type="number" min="0" value={commTerms.po_cancellation_days || ''}
+                    onChange={e => {
+                      const days = e.target.value;
+                      const text = `For PO cancellation the purchaser shall be liable to pay 10% of the total PO value within ${days || '___'} days from the date of Cancellation.`;
+                      setCommTerms(p => ({ ...p, po_cancellation_days: days, po_cancellation: text }));
+                    }} />
+                </div>
+              </div>
+
+              {/* 17: Ordering Information */}
+              <div>
+                <p style={{ margin:'0 0 8px', fontSize:13, fontWeight:600, color:PRIMARY }}>17) Ordering Information</p>
+                <FTextarea value={commTerms.ordering_info}
+                  onChange={e => setCommTerms(p => ({ ...p, ordering_info: e.target.value }))} rows={3} />
+              </div>
+
+              {/* 18: Force Majeure */}
+              <div>
+                <p style={{ margin:'0 0 8px', fontSize:13, fontWeight:600, color:PRIMARY }}>18) Force Majeure</p>
+                <FTextarea value={commTerms.force_majeure}
+                  onChange={e => setCommTerms(p => ({ ...p, force_majeure: e.target.value }))} rows={5} />
+              </div>
+
+              {/* 19: Cost Over Run */}
+              <div>
+                <p style={{ margin:'0 0 8px', fontSize:13, fontWeight:600, color:PRIMARY }}>19) Cost Over Run</p>
+                <div style={{ display: 'grid', gridTemplateColumns: '2.5fr 1fr', gap: 16 }}>
+                  <FTextarea label="Cost Over Run Clause" value={commTerms.cost_over_run}
+                    onChange={e => setCommTerms(p => ({ ...p, cost_over_run: e.target.value }))} rows={2} />
+                  <FInput label="Days" type="number" min="0" value={commTerms.cost_over_run_days || ''}
+                    onChange={e => {
+                      const days = e.target.value;
+                      const text = `If the client is not able to receive the system within ${days || '___'} days from the delivery date agreed upon in the PO, then prices would stand revised as per RBI guidelines on cost escalation.`;
+                      setCommTerms(p => ({ ...p, cost_over_run_days: days, cost_over_run: text }));
+                    }} />
+                </div>
+              </div>
+
+              {/* 20: Late Delivery Charges */}
+              <div>
+                <p style={{ margin:'0 0 8px', fontSize:13, fontWeight:600, color:PRIMARY }}>20) Late Delivery Charges</p>
+                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: 16 }}>
+                  <FTextarea label="Late Delivery Charges Clause" value={commTerms.late_delivery_charges}
+                    onChange={e => setCommTerms(p => ({ ...p, late_delivery_charges: e.target.value }))} rows={2} />
+                  <FInput label="Penalty %" type="number" step="0.01" min="0" value={commTerms.late_delivery_penalty_percent || ''}
+                    onChange={e => {
+                      const pct = e.target.value;
+                      const text = `For delay in supply: ${pct || '____'}% of the Purchase Order value per week or part thereof, subject to a maximum of ${commTerms.late_delivery_max_percent || '___'}%`;
+                      setCommTerms(p => ({ ...p, late_delivery_penalty_percent: pct, late_delivery_charges: text }));
+                    }} />
+                  <FInput label="Max %" type="number" step="0.01" min="0" value={commTerms.late_delivery_max_percent || ''}
+                    onChange={e => {
+                      const max = e.target.value;
+                      const text = `For delay in supply: ${commTerms.late_delivery_penalty_percent || '____'}% of the Purchase Order value per week or part thereof, subject to a maximum of ${max || '___'}%`;
+                      setCommTerms(p => ({ ...p, late_delivery_max_percent: max, late_delivery_charges: text }));
+                    }} />
+                </div>
+              </div>
+
+              {/* 21: Country of Origin / Material certificates */}
+              <div>
+                <p style={{ margin:'0 0 8px', fontSize:13, fontWeight:600, color:PRIMARY }}>21) Country of Origin / Material certificates</p>
+                <ClauseDropdown options={['Shall be charges extra if required.']}
+                  value={commTerms.country_origin_material_certs} onChange={v => setCommTerms(p => ({ ...p, country_origin_material_certs: v }))} />
               </div>
 
               {/* Existing document/format references — unchanged by the T&C form */}
