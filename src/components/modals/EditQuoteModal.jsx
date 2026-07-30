@@ -215,7 +215,7 @@ const PAYMENT_MILESTONE_OPTIONS = [
   { value: 'drawing_approval', label: 'Along with Drawing Approval & Manufacturing Clearance' },
   { value: 'proforma_invoice', label: 'Payment with Applicable Taxes and duties against proforma invoice (Prior to dispatch)' },
   { value: 'credit_days', label: 'Payment with Applicable Taxes and duties within _______ Days from Invoice date.' },
-  { value: 'letter_of_credit', label: 'Payment with Applicable Taxes and Duties thru Unconditional and irrevocable Letter of Credit for _____ days ussance period.' },
+  { value: 'letter_of_credit', label: 'Payment with Applicable Taxes and Duties through unconditional and irrevocable Letter of Credit for _____ days issuance period.' },
   { value: 'custom', label: 'Editable' },
 ]
 
@@ -530,7 +530,7 @@ function milestoneLabel(m) {
     case 'drawing_approval': return `${pct} Along with Drawing Approval & Manufacturing Clearance`
     case 'proforma_invoice': return `${pct} Payment with Applicable Taxes and duties against proforma invoice (Prior to dispatch)`
     case 'credit_days': return `${pct} Payment with Applicable Taxes and duties within ${m.days_after_invoice || '_______'} Days from Invoice date.`
-    case 'letter_of_credit': return `${pct} Payment with Applicable Taxes and Duties thru Unconditional and irrevocable Letter of Credit for ${m.lc_usance_days || '_____'} days ussance period.`
+    case 'letter_of_credit': return `${pct} Payment with Applicable Taxes and Duties through unconditional and irrevocable Letter of Credit for ${m.lc_usance_days || '_____'} days issuance period.`
     case 'custom': return m.label || pct
     default: return pct
   }
