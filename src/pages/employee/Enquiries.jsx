@@ -249,8 +249,8 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
 
   const statCards = [
     { label: "Pending Enquiry", value: stats.pending || 0, trend: "up", trendLabel: "5% Increment since past week" },
-    { label: "Quoted Enquiry", value: stats.quoted || 0 },
     { label: "Under Negotiation", value: stats.under_negotiation || 0 },
+    { label: "Quoted Enquiry", value: stats.quoted || 0 },
     { label: "Enquiry Lost", value: stats.lost || 0, trend: "down", trendLabel: "Dropped by 5.34% since last month", highlight: true }
   ]
 

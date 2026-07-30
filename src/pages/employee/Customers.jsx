@@ -50,9 +50,13 @@ export default function Customers({ basePath = '/employee/customers' }) {
   const [totalCustomers, setTotalCustomers] = useState(0)
   const [stats, setStats] = useState({
     active: 0,
+    active_change: 0,
     domestic: 0,
+    domestic_change: 0,
     offshore: 0,
-    inactive: 0
+    offshore_change: 0,
+    inactive: 0,
+    inactive_change: 0
   })
   const [statsLoading, setStatsLoading] = useState(true)
 
@@ -103,9 +107,13 @@ export default function Customers({ basePath = '/employee/customers' }) {
       
       setStats({
         active: res.data.active,
+        active_change: res.data.active_change ?? 0,
         domestic: res.data.domestic,
+        domestic_change: res.data.domestic_change ?? 0,
         offshore: res.data.offshore,
+        offshore_change: res.data.offshore_change ?? 0,
         inactive: res.data.inactive,
+        inactive_change: res.data.inactive_change ?? 0,
       })
     } catch (error) {
       console.error('Error fetching customer stats:', error)
@@ -153,11 +161,16 @@ export default function Customers({ basePath = '/employee/customers' }) {
     setLocationFilter("")
   }
 
+  const formatTrend = (val) => {
+    if (val >= 0) return `+${val}% since past month`;
+    return `−${Math.abs(val)}% since past month`;
+  }
+
   const statCards = [
-    { label: 'Active Customers',    value: stats.active,   icon: ic.users,  trend: '+30% since past month', up: true  },
-    { label: 'Domestic Customers',  value: stats.domestic, icon: ic.home,   trend: '+12% since past month', up: true  },
-    { label: 'Off Shore Customers', value: stats.offshore, icon: ic.globe,  trend: '−5% since past month',  up: false },
-    { label: 'Inactive Customers',  value: stats.inactive, icon: ic.lock,   trend: '+5% since past month',  up: true  },
+    { label: 'Active Customers',    value: stats.active,   icon: ic.users,  trend: formatTrend(stats.active_change),   up: stats.active_change >= 0   },
+    { label: 'Domestic Customers',  value: stats.domestic, icon: ic.home,   trend: formatTrend(stats.domestic_change),   up: stats.domestic_change >= 0 },
+    { label: 'Off Shore Customers', value: stats.offshore, icon: ic.globe,  trend: formatTrend(stats.offshore_change),  up: stats.offshore_change >= 0 },
+    { label: 'Inactive Customers',  value: stats.inactive, icon: ic.lock,   trend: formatTrend(stats.inactive_change),  up: stats.inactive_change >= 0 },
   ]
 
   const handleExport = () => {

@@ -26,6 +26,9 @@ const ic = {
   building:  'M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 22V12h6v10',
   tag:       'M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z',
   pencil:    'M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z',
+  file:      'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6',
+  download:  'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M7 10l5 5 5-5 M12 15V3',
+  trash:     'M3 6h18 M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2',
 }
 
 const DEFAULT_WARRANTY = `The material shall be warranted for a period of 18 months from the date of invoice or 12 months from the date of Commissioning of our equipment/instrument whichever is earlier; against manufacturing defects.
@@ -236,7 +239,7 @@ const PAYMENT_MILESTONE_OPTIONS = [
   { value: 'drawing_approval', label: 'Along with Drawing Approval & Manufacturing Clearance' },
   { value: 'proforma_invoice', label: 'Payment with Applicable Taxes and duties against proforma invoice (Prior to dispatch)' },
   { value: 'credit_days', label: 'Payment with Applicable Taxes and duties within _______ Days from Invoice date.' },
-  { value: 'letter_of_credit', label: 'Payment with Applicable Taxes and Duties thru Unconditional and irrevocable Letter of Credit for _____ days ussance period.' },
+  { value: 'letter_of_credit', label: 'Payment with Applicable Taxes and Duties through unconditional and irrevocable Letter of Credit for _____ days issuance period.' },
   { value: 'custom', label: 'Editable' },
 ]
 
@@ -667,7 +670,7 @@ function milestoneLabel(m) {
     case 'drawing_approval': return `${pct} Along with Drawing Approval & Manufacturing Clearance`
     case 'proforma_invoice': return `${pct} Payment with Applicable Taxes and duties against proforma invoice (Prior to dispatch)`
     case 'credit_days': return `${pct} Payment with Applicable Taxes and duties within ${m.days_after_invoice || '_______'} Days from Invoice date.`
-    case 'letter_of_credit': return `${pct} Payment with Applicable Taxes and Duties thru Unconditional and irrevocable Letter of Credit for ${m.lc_usance_days || '_____'} days ussance period.`
+    case 'letter_of_credit': return `${pct} Payment with Applicable Taxes and Duties through unconditional and irrevocable Letter of Credit for ${m.lc_usance_days || '_____'} days issuance period.`
     case 'custom': return m.label || pct
     default: return pct
   }
@@ -900,6 +903,8 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
     brief_description:'NA', remark:'NA',
   })
   const [shortSupplyItems, setShortSupplyItems] = useState([])
+  const [attachments, setAttachments] = useState([])
+  const [uploading, setUploading] = useState(false)
 
   // ── Compute totals inline on every render — no useCallback/stale closure ──
   const { enriched: enrichedItems, subTotal: totalOrderValue, totalTax, grandTotal } = computeTotals(lineItems)
@@ -933,6 +938,7 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
       .then(r => {
         const data = r.data
         setOa(data)
+        setAttachments(data.attachments || [])
 
         const tr = data.transport_details || {}
         setTransport(p => ({
@@ -1087,6 +1093,64 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
     } finally { setSaving(false) }
   }
 
+  const handleFileUpload = async (e) => {
+    const files = e.target.files
+    if (!files || files.length === 0) return
+    setUploading(true)
+
+    const uploadPromises = Array.from(files).map(async (file) => {
+      const formData = new FormData()
+      formData.append('file', file)
+      try {
+        const res = await api.post(`/orders/oa/${id}/upload_file/`, formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data'
+          }
+        })
+        return res.data
+      } catch (err) {
+        console.error('File upload failed:', err)
+        return null
+      }
+    })
+
+    const results = await Promise.all(uploadPromises)
+    const successUploads = results.filter(Boolean)
+    if (successUploads.length > 0) {
+      setAttachments(prev => [...prev, ...successUploads])
+    }
+    setUploading(false)
+  }
+
+  const handleDeleteAttachment = async (attachmentId) => {
+    if (!window.confirm('Are you sure you want to remove this attachment?')) return
+    try {
+      await api.delete(`/orders/oa-attachments/${attachmentId}/`)
+      setAttachments(prev => prev.filter(att => att.id !== attachmentId))
+    } catch (err) {
+      console.error('Failed to delete attachment:', err)
+      alert('Failed to delete attachment. Please try again.')
+    }
+  }
+
+  const handleDownload = async (fileUrl, fileName) => {
+    try {
+      const response = await fetch(fileUrl)
+      const blob = await response.blob()
+      const url = window.URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.setAttribute('download', fileName)
+      document.body.appendChild(link)
+      link.click()
+      link.parentNode.removeChild(link)
+      window.URL.revokeObjectURL(url)
+    } catch (err) {
+      console.error('Download failed:', err)
+      window.open(fileUrl, '_blank')
+    }
+  }
+
   // ── Derived values ────────────────────────────────────────────────────────
   const customerData = oa?.customer_detail || null
   const primaryPOC   = customerData?.pocs?.find(p => p.is_primary) || customerData?.pocs?.[0] || null
@@ -1151,12 +1215,6 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
           )}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <button 
-            onClick={() => printOADetail(oa)} 
-            style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '8px 18px', borderRadius: 8, border: '1.5px solid #e2e8f0', background: '#fff', color: PRIMARY, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT }}
-          >
-            <Icon d={ic.print} size={14} color={PRIMARY} /> Print OA
-          </button>
           {oa && (
             <OAPDFPanel
               oaId={oa.id}
@@ -1712,6 +1770,62 @@ Actuals to the Customer.
                   return copy.filter((_, idx) => idx !== i)
                 })}
               />
+            </div>
+          )}
+        </div>
+
+        {/* ── SECTION: ATTACHMENTS ── */}
+        <div style={card}>
+          <SectionTitle 
+            title="Attachments" 
+            action={
+              !isConverted && (
+                <label style={{ display:'flex', alignItems:'center', gap:6, padding:'8px 18px', borderRadius:8, border:'1.5px solid #e2e8f0', background:'#fff', color:PRIMARY, fontSize:13, fontWeight:600, cursor:'pointer', fontFamily:FONT, boxShadow:'0 1px 3px rgba(0,0,0,0.06)' }}>
+                  <Icon d={ic.plus} size={13} color={PRIMARY} /> Attach File
+                  <input type="file" multiple onChange={handleFileUpload} style={{ display: 'none' }} disabled={uploading} />
+                </label>
+              )
+            }
+          />
+          {uploading && (
+            <div style={{ fontSize:13, color:PRIMARY, marginBottom:12, fontWeight:500 }}>
+              Uploading files...
+            </div>
+          )}
+          {attachments.length > 0 ? (
+            <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
+              {attachments.map((att, idx) => {
+                const fileName = att.file.split('/').pop() || 'Attachment'
+                return (
+                  <div key={att.id || idx} style={{ display:'flex', alignItems:'center', gap:12, padding:'10px 16px', background:'#f8fafc', borderRadius:8, border:'1px solid #e2e8f0', boxShadow:'0 1px 2px rgba(0,0,0,0.02)' }}>
+                    <Icon d={ic.file} size={15} color={PRIMARY} />
+                    <div style={{ flex:1, minWidth:0 }}>
+                      <a href={att.file_url || att.file} target="_blank" rel="noopener noreferrer" style={{ display:'block', fontSize:13, color:PRIMARY, fontWeight:600, textDecoration:'none', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>
+                        {fileName}
+                      </a>
+                      <span style={{ fontSize:11, color:'#94a3b8' }}>
+                        {new Date(att.uploaded_at).toLocaleString()}
+                      </span>
+                    </div>
+                    <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                      <button onClick={() => handleDownload(att.file_url || att.file, fileName)} title="Download File"
+                        style={{ display:'flex', alignItems:'center', justifyContent:'center', width:32, height:32, borderRadius:6, border:'1px solid #e2e8f0', background:'#fff', color:'#4b5563', cursor:'pointer', transition:'all .15s' }}>
+                        <Icon d={ic.download} size={14} color="currentColor" />
+                      </button>
+                      {!isConverted && (
+                        <button onClick={() => handleDeleteAttachment(att.id)} title="Remove Attachment"
+                          style={{ display:'flex', alignItems:'center', justifyContent:'center', width:32, height:32, borderRadius:6, border:'1px solid #fee2e2', background:'#fff', color:'#ef4444', cursor:'pointer', transition:'all .15s' }}>
+                          <Icon d={ic.trash} size={14} color="currentColor" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          ) : (
+            <div style={{ color:'#94a3b8', textAlign:'center', padding:16, fontSize:13 }}>
+              No attachments uploaded yet.
             </div>
           )}
         </div>

@@ -383,7 +383,7 @@ export default function ProformaDetail({ basePath = '/employee/proforma-invoices
           <div style={{ display:'flex', gap:10, alignItems:'center' }}>
             {proforma?.status === 'DRAFT' && (
               <button onClick={handleSend} disabled={saving}
-                style={{ display:'flex', alignItems:'center', gap:6, padding:'10px 20px', borderRadius:9, border:'none', background:ACCENT, color:'#fff', fontSize:13.5, fontWeight:600, cursor:saving?'not-allowed':'pointer', fontFamily:FONT }}>
+                style={{ display:'flex', alignItems:'center', gap:6, padding:'10px 20px', borderRadius:9, border:'none', background:PRIMARY, color:'#fff', fontSize:13.5, fontWeight:600, cursor:saving?'not-allowed':'pointer', fontFamily:FONT }}>
                 <Icon d={ic.send} size={14} color="#fff" />
                 {saving ? 'Sending…' : 'Send Invoice'}
               </button>

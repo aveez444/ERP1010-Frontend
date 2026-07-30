@@ -304,8 +304,8 @@ export default function ManagerEnquiries() {
 
   const statCards = [
     { label: 'Pending Enquiry',   value: stats?.pending ?? '—',             trend: 'up',   trendLabel: '5% Increment since past week' },
-    { label: 'Quoted Enquiry',    value: stats?.quoted ?? '—' },
     { label: 'Under Negotiation', value: stats?.under_negotiation ?? '—' },
+    { label: 'Quoted Enquiry',    value: stats?.quoted ?? '—' },
     { 
       label: 'Enquiry Lost', 
       value: stats?.lost ?? '—',  // ← Fixed: shows actual number, not percentage
