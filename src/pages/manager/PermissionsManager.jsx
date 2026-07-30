@@ -157,7 +157,7 @@ export default function PermissionsManager() {
     for (const perm of filteredPerms) {
       if (!hasPermission(perm.id)) {
         try {
-          await api.post('/assign-permission/', { user_id: selectedEmp.id, permission_id: perm.id })
+          await api.post('/accounts/assign-permission/', { user_id: selectedEmp.id, permission_id: perm.id })
           setEmpPerms(prev => [...prev, perm])
         } catch {}
       }
