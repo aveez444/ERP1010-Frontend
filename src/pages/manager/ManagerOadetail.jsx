@@ -1057,7 +1057,7 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
   const [orderDetails, setOrderDetails] = useState({
     order_number:'', order_type:'std.mfg.comp', order_date:'', quote_date:'',
     order_book_number:'', customer_po_number:'NA', po_date:'', delivery_date:'',
-    division:'LQP', project_type:'',
+    division:'LQP', project_type:'', expected_delivery_date:'',  // ← ADD THIS
   })
   const [transport, setTransport] = useState({
     mode_of_transport:'By Road', preferred_transporter:'Will be intimated later',
@@ -1159,34 +1159,40 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
     setShippingEntities(ship.length ? ship : customerData.addresses)
   }
 
-  // Load OA from API
   useEffect(() => {
-    if (!id) { setError('No OA ID provided.'); setLoading(false); return }
-    setLoading(true)
-    api.get(`/orders/oa/${id}/`)
-      .then(r => {
-        const data = r.data
-        setOa(data)
-        setAttachments(data.attachments || [])
+      if (!id) { setError('No OA ID provided.'); setLoading(false); return }
+      setLoading(true)
+      api.get(`/orders/oa/${id}/`)
+        .then(r => {
+          const data = r.data
+          setOa(data)
+          setAttachments(data.attachments || [])
 
-        const tr = data.transport_details || {}
-        setTransport(p => ({ ...p, ...tr }))
+          const tr = data.transport_details || {}
+          
+          // 🔥 CRITICAL: If po_date is empty in transport_details but exists in quotation, use it
+          let poDateValue = tr.po_date || ''
+          if (!poDateValue && data.quotation?.po_date) {
+            poDateValue = data.quotation.po_date
+          }
 
-        setOrderDetails({
-          order_number: data.oa_number || tr.order_number || '',
-          order_type: tr.order_type || 'std.mfg.comp',
-          order_date: tr.order_date || '',
-          quote_date: tr.quote_date || '',
-          order_book_number: data.oa_number || tr.order_book_number || '',
-          customer_po_number: tr.customer_po_number || 'NA',
-          po_date: tr.po_date || '',
-          delivery_date: tr.delivery_date || '',
-          division: tr.division || 'LQP',
-          project_type: tr.project_type || '',
-        })
+          setTransport(p => ({ ...p, ...tr }))
 
-        setBilling(data.billing_snapshot || {})
-        setShipping(data.shipping_snapshot || {})
+          setOrderDetails({
+            order_number: data.oa_number || tr.order_number || '',
+            order_type: tr.order_type || 'std.mfg.comp',
+            order_date: tr.order_date || '',
+            quote_date: tr.quote_date || '',
+            order_book_number: data.oa_number || tr.order_book_number || '',
+            customer_po_number: tr.customer_po_number || 'NA',
+            po_date: poDateValue,
+            delivery_date: tr.delivery_date || '',
+            expected_delivery_date: tr.expected_delivery_date || '',  // ← ADD THIS
+            division: tr.division || 'LQP',
+            project_type: tr.project_type || '',
+          })
+          setBilling(data.billing_snapshot || {})
+          setShipping(data.shipping_snapshot || {})
 
         const items = (data.line_items || []).map(li => ({
           id: li.id,
@@ -1279,20 +1285,29 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
     status,
     billing_snapshot: billing,
     shipping_snapshot: sameAsBilling ? billing : shipping,
-    transport_details: { ...transport, ...orderDetails },
+    transport_details: { 
+        ...transport, 
+        ...orderDetails,
+        // Ensure po_date is included and preserved
+        po_date: orderDetails.po_date || transport.po_date || '',
+        // Ensure order_date is also set
+        order_date: orderDetails.order_date || orderDetails.po_date || transport.order_date || '',
+        // Ensure expected_delivery_date is included
+        expected_delivery_date: orderDetails.expected_delivery_date || transport.expected_delivery_date || '',
+    },
     line_items: enrichedItems.map(li => ({
-      job_code: li.job_code || '',
-      customer_part_no: li.customer_part_no || '',
-      part_no: li.part_no || '',
-      description: li.product_name_snapshot || li.description || '',
-      hsn_code: li.hsn_code || '',
-      quantity:         round2(li.quantity),
-      unit:             li.unit             || 'NOS',
-      unit_price:       round2(li.unit_price),
-      tax_group_code:   li.tax_group_code   || '',
-      tax_percent:      round2(li.tax_percent),
-      tax_amount:       round2(li.tax_amount),
-      total:            round2(li.total),
+        job_code: li.job_code || '',
+        customer_part_no: li.customer_part_no || '',
+        part_no: li.part_no || '',
+        description: li.product_name_snapshot || li.description || '',
+        hsn_code: li.hsn_code || '',
+        quantity:         round2(li.quantity),
+        unit:             li.unit             || 'NOS',
+        unit_price:       round2(li.unit_price),
+        tax_group_code:   li.tax_group_code   || '',
+        tax_percent:      round2(li.tax_percent),
+        tax_amount:       round2(li.tax_amount),
+        total:            round2(li.total),
     })),
     commercial_terms: buildCommercialTermsPayload(commTerms, { totalOrderValue, totalTax, grandTotal, taxSummary }),
   })
@@ -1542,50 +1557,50 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
               </div>
             </div>
 
-            {/* SECTION 3: ORDER DETAILS */}
-            <div style={{ background:'#fff', borderRadius:10, padding:'20px 24px', border:'1px solid #e8edf2', boxShadow:'0 1px 3px rgba(0,0,0,0.04)', marginBottom:16 }}>
-              <SectionTitle title="Order Details" />
-              <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:16 }}>
-                <FInput label="Order Number" value={orderDetails.order_number} onChange={() => {}} readOnly />
-                <FSelect label="Order Type" value={orderDetails.order_type} onChange={e=>setOrderDetails(p=>({...p,order_type:e.target.value}))}>
-                  {['std.mfg.comp','service','trading','project','Eng.Project'].map(o=><option key={o}>{o}</option>)}
-                </FSelect>
-                <FInput label="Order Date" value={orderDetails.order_date} onChange={e=>setOrderDetails(p=>({...p,order_date:e.target.value}))} type="date" />
-                <FInput label="Quote Date" value={orderDetails.quote_date} onChange={e=>setOrderDetails(p=>({...p,quote_date:e.target.value}))} type="date" />
-                <FInput label="Order Book Number" value={orderDetails.order_book_number} onChange={e=>setOrderDetails(p=>({...p,order_book_number:e.target.value}))} />
-                <FSelect label="Customer PO Number" value={orderDetails.customer_po_number} onChange={e=>setOrderDetails(p=>({...p,customer_po_number:e.target.value}))}>
-                  <option>NA</option><option>Customer PO</option>
-                </FSelect>
-                <FInput label="PO Date" value={orderDetails.po_date} onChange={e=>setOrderDetails(p=>({...p,po_date:e.target.value}))} type="date" />
-                <FInput label="Delivery Date" value={orderDetails.delivery_date} onChange={e=>setOrderDetails(p=>({...p,delivery_date:e.target.value}))} type="date" />
-                <FSelect label="Division" value={orderDetails.division} onChange={e=>setOrderDetails(p=>({...p,division:e.target.value}))}>
-                  {['LQP','Engineering','Manufacturing','Services'].map(o=><option key={o}>{o}</option>)}
-                </FSelect>
-                <div style={{ gridColumn:'2/-1' }}>
-                  <FSelect label="Project Type" value={orderDetails.project_type} onChange={e=>setOrderDetails(p=>({...p,project_type:e.target.value}))}>
-                    <option value="">Select Project Type</option>
-                    <option>SWAS Projects (LQP)</option>
-                <option>Gas Projects / Trading (Teledyne) - GQP</option>
-                <option>Moisture/Humidity Projects/Oxygen-MQP</option>
-                <option>Liquid / Gas Analyser Spares - SPR</option>
-                <option>Liquid Systems / Trading - LQS</option>
-                <option>Sample Cooler / VREL / TSV / BRVP / Cation / Valves - MFG</option>
-                <option>Analysers (pH/Cond/BOD/COD/TOC/OIW/Opacity/Others) - ANA</option>
-                <option>Services / AMC - SQS</option>
-                <option>Non-Standard / Misc / Custom Made Systems - NSI</option>
-                <option>Ambient Air Quality Monitoring System(AAQMS)</option>
-                <option>Steam Pressure Reducing and Desuperheating System (PRDS)</option>
-                <option>Continous Emmission Monitoring System (CEMS)</option>
-                <option>Flowmeter (FM)</option>
-                <option>Press/Temp Guage RTD</option>
-                <option>Shelter/HVAC/Container - SHL</option>
-                <option>Standard Equipment</option>
-                <option>Custom Project</option>
-                <option>Service Contract</option>
-                  </FSelect>
-                </div>
-              </div>
-            </div>
+    {/* ── SECTION 3: ORDER DETAILS ── */}
+    <div style={card}>  
+      <SectionTitle title="Order Details" />
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:16 }}>
+        <FInput label="Order Number" value={orderDetails.order_number} onChange={() => {}} readOnly />
+        <FInput label="Order Book Number" value={orderDetails.order_book_number} onChange={() => {}} readOnly />
+        <FInput label="Customer PO Number" value={orderDetails.customer_po_number} onChange={() => {}} readOnly />
+        <FInput label="PO Date" value={orderDetails.po_date} onChange={() => {}} readOnly type="date" />
+        <FInput label="Quote Date" value={orderDetails.quote_date} onChange={() => {}} readOnly type="date" />
+        <FInput 
+          label="Expected Delivery Date" 
+          value={orderDetails.expected_delivery_date} 
+          onChange={e => setOrderDetails(p => ({ ...p, expected_delivery_date: e.target.value }))} 
+          type="date" 
+          placeholder="Set expected delivery date"
+        />
+        <FSelect label="Division" value={orderDetails.division} onChange={e => setOrderDetails(p => ({ ...p, division: e.target.value }))}>
+          {['LQP', 'Engineering', 'Manufacturing', 'Services'].map(o => <option key={o}>{o}</option>)}
+        </FSelect>
+        <div style={{ gridColumn: 'span 2' }}>
+          <FSelect label="Project Type" value={orderDetails.project_type} onChange={e => setOrderDetails(p => ({ ...p, project_type: e.target.value }))}>
+            <option value="">Select Project Type</option>
+            <option value="SWAS Projects (LQP)">SWAS Projects (LQP)</option>
+            <option value="Gas Projects / Trading (Teledyne) - GQP">Gas Projects / Trading (Teledyne) - GQP</option>
+            <option value="Moisture/Humidity Projects/Oxygen-MQP">Moisture/Humidity Projects/Oxygen-MQP</option>
+            <option value="Liquid / Gas Analyser Spares - SPR">Liquid / Gas Analyser Spares - SPR</option>
+            <option value="Liquid Systems / Trading - LQS">Liquid Systems / Trading - LQS</option>
+            <option value="Sample Cooler / VREL / TSV / BRVP / Cation / Valves - MFG">Sample Cooler / VREL / TSV / BRVP / Cation / Valves - MFG</option>
+            <option value="Analysers (pH/Cond/BOD/COD/TOC/OIW/Opacity/Others) - ANA">Analysers (pH/Cond/BOD/COD/TOC/OIW/Opacity/Others) - ANA</option>
+            <option value="Services / AMC - SQS">Services / AMC - SQS</option>
+            <option value="Non-Standard / Misc / Custom Made Systems - NSI">Non-Standard / Misc / Custom Made Systems - NSI</option>
+            <option value="Ambient Air Quality Monitoring System(AAQMS)">Ambient Air Quality Monitoring System(AAQMS)</option>
+            <option value="Steam Pressure Reducing and Desuperheating System (PRDS)">Steam Pressure Reducing and Desuperheating System (PRDS)</option>
+            <option value="Continous Emmission Monitoring System (CEMS)">Continous Emmission Monitoring System (CEMS)</option>
+            <option value="Flowmeter (FM)">Flowmeter (FM)</option>
+            <option value="Press/Temp Guage RTD">Press/Temp Guage RTD</option>
+            <option value="Shelter/HVAC/Container - SHL">Shelter/HVAC/Container - SHL</option>
+            <option value="Standard Equipment">Standard Equipment</option>
+            <option value="Custom Project">Custom Project</option>
+            <option value="Service Contract">Service Contract</option>
+          </FSelect>
+        </div>
+      </div>
+    </div>
 
             {/* SECTION 6: LINE ITEMS */}
             <div style={{ background:'#fff', borderRadius:10, padding:'20px 24px', border:'1px solid #e8edf2', boxShadow:'0 1px 3px rgba(0,0,0,0.04)', marginBottom:16 }}>
@@ -2180,3 +2195,5 @@ Actuals to the Customer.
     </div>
   )
 }
+
+const card = { background:'#fff', borderRadius:10, padding:'20px 24px', border:'1px solid #e8edf2', boxShadow:'0 1px 3px rgba(0,0,0,0.04)', marginBottom:16 }
