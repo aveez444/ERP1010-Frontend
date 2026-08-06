@@ -796,8 +796,8 @@ Actuals to the Customer.`
     ordering_info: t.ordering_info || '',
     force_majeure: t.force_majeure || '',
     cost_over_run: t.cost_over_run || '',
-    late_delivery_charges: t.late_delivery_charges || '',
     country_origin_material_certs: t.country_origin_material_certs || '',
+    escalation_metrics: t.escalation_metrics || [],
     // ── Financial totals (auto-calculated from line items) ──
     net_amount: round2(totalOrderValue),
     igst: round2(taxSummary.type.includes('IGST') ? totalTax : 0),
@@ -1126,10 +1126,13 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
     force_majeure: `The delivery schedule shall be suitably extended if the following FORCE MAJEURE conditions affect the VENDOR/MAJOR SUBCONTRACTORS.\nAct of God.\nFires, Epidemics, Floods, Riots, Wars\nChanges in the government’s Import Policy relevant to vendor’s imported inputs.\nAny Act of Govt’s Bodies/Institutions/Law Enforcing Agencies.\nAny situation beyond the reasonable control of the vendor.`,
     cost_over_run_days: 30,
     cost_over_run: 'If the client is not able to receive the system within 30 days from the delivery date agreed upon in the PO, then prices would stand revised as per RBI guidelines on cost escalation.',
-    late_delivery_penalty_percent: 0.5,
-    late_delivery_max_percent: 5,
-    late_delivery_charges: 'For delay in supply: 0.5% of the Purchase Order value per week or part thereof, subject to a maximum of 5%',
     country_origin_material_certs: 'Shall be charges extra if required.',
+    escalation_metrics: [
+      { name: '', phone: '' },
+      { name: '', phone: '' },
+      { name: '', phone: '' },
+      { name: '', phone: '' },
+    ],
   })
   const [shortSupplyItems, setShortSupplyItems] = useState([])
   const [attachments, setAttachments] = useState([])
@@ -1172,12 +1175,20 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
         const tr = data.transport_details || {}
         setTransport(p => ({ ...p, ...tr }))
 
+        // Order number uses the OD-prefixed format assigned at OA creation,
+        // derived from the quotation number. Deriving (rather than reading
+        // tr.order_number) also corrects older records whose stored value was
+        // overwritten with the OA number by this screen.
+        const derivedOrderNo = data.quotation_number
+          ? `OD${data.quotation_number.replace('QT', '')}`
+          : ''
+
         setOrderDetails({
-          order_number: data.oa_number || tr.order_number || '',
+          order_number: derivedOrderNo || tr.order_number || '',
           order_type: tr.order_type || 'std.mfg.comp',
           order_date: tr.order_date || '',
           quote_date: tr.quote_date || '',
-          order_book_number: data.oa_number || tr.order_book_number || '',
+          order_book_number: tr.order_book_number || data.oa_number || '',
           customer_po_number: tr.customer_po_number || 'NA',
           po_date: tr.po_date || '',
           delivery_date: tr.delivery_date || '',
@@ -1233,10 +1244,14 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
             force_majeure: ct.force_majeure || `The delivery schedule shall be suitably extended if the following FORCE MAJEURE conditions affect the VENDOR/MAJOR SUBCONTRACTORS.\nAct of God.\nFires, Epidemics, Floods, Riots, Wars\nChanges in the government’s Import Policy relevant to vendor’s imported inputs.\nAny Act of Govt’s Bodies/Institutions/Law Enforcing Agencies.\nAny situation beyond the reasonable control of the vendor.`,
             cost_over_run_days: parseDays(ct.cost_over_run, /within\s+(\d+)\s+days/) || 30,
             cost_over_run: ct.cost_over_run || 'If the client is not able to receive the system within 30 days from the delivery date agreed upon in the PO, then prices would stand revised as per RBI guidelines on cost escalation.',
-            late_delivery_penalty_percent: parseDays(ct.late_delivery_charges, /delay in supply:\s+([\d.]+)\s*%/) || 0.5,
-            late_delivery_max_percent: parseDays(ct.late_delivery_charges, /maximum of\s+([\d.]+)\s*%/) || 5,
-            late_delivery_charges: ct.late_delivery_charges || 'For delay in supply: 0.5% of the Purchase Order value per week or part thereof, subject to a maximum of 5%',
             country_origin_material_certs: ct.country_origin_material_certs || 'Shall be charges extra if required.',
+            escalation_metrics: (() => {
+              const list = Array.isArray(ct.escalation_metrics) ? ct.escalation_metrics : [];
+              return [0,1,2,3].map(i => ({
+                name: (list[i] && list[i].name) || '',
+                phone: (list[i] && list[i].phone) || '',
+              }));
+            })(),
           }))
         }
 
@@ -1973,32 +1988,41 @@ Actuals to the Customer.
                     </div>
                   </div>
 
-                  {/* 20: Late Delivery Charges */}
+                  {/* 20: Country of Origin / Material certificates */}
                   <div>
-                    <p style={{ margin:'0 0 8px', fontSize:13, fontWeight:600, color:PRIMARY }}>20) Late Delivery Charges</p>
-                    <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: 16 }}>
-                      <FTextarea label="Late Delivery Charges Clause" value={commTerms.late_delivery_charges}
-                        onChange={e => setCommTerms(p => ({ ...p, late_delivery_charges: e.target.value }))} rows={2} />
-                      <FInput label="Penalty %" type="number" step="0.01" min="0" value={commTerms.late_delivery_penalty_percent || ''}
-                        onChange={e => {
-                          const pct = e.target.value;
-                          const text = `For delay in supply: ${pct || '____'}% of the Purchase Order value per week or part thereof, subject to a maximum of ${commTerms.late_delivery_max_percent || '___'}%`;
-                          setCommTerms(p => ({ ...p, late_delivery_penalty_percent: pct, late_delivery_charges: text }));
-                        }} />
-                      <FInput label="Max %" type="number" step="0.01" min="0" value={commTerms.late_delivery_max_percent || ''}
-                        onChange={e => {
-                          const max = e.target.value;
-                          const text = `For delay in supply: ${commTerms.late_delivery_penalty_percent || '____'}% of the Purchase Order value per week or part thereof, subject to a maximum of ${max || '___'}%`;
-                          setCommTerms(p => ({ ...p, late_delivery_max_percent: max, late_delivery_charges: text }));
-                        }} />
-                    </div>
-                  </div>
-
-                  {/* 21: Country of Origin / Material certificates */}
-                  <div>
-                    <p style={{ margin:'0 0 8px', fontSize:13, fontWeight:600, color:PRIMARY }}>21) Country of Origin / Material certificates</p>
+                    <p style={{ margin:'0 0 8px', fontSize:13, fontWeight:600, color:PRIMARY }}>20) Country of Origin / Material certificates</p>
                     <ClauseDropdown options={['Shall be charges extra if required.']}
                       value={commTerms.country_origin_material_certs} onChange={v => setCommTerms(p => ({ ...p, country_origin_material_certs: v }))} />
+                  </div>
+
+                  {/* 21: Escalation Metrics */}
+                  <div>
+                    <p style={{ margin:'0 0 8px', fontSize:13, fontWeight:600, color:PRIMARY }}>21) Escalation Metrics</p>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                      {(commTerms.escalation_metrics || []).map((row, idx) => (
+                        <div key={idx} style={{ display: 'grid', gridTemplateColumns: '24px 1fr 1fr', gap: 12, alignItems: 'center' }}>
+                          <div style={{ fontSize: 13, fontWeight: 600, color: PRIMARY }}>{idx + 1}.</div>
+                          <FInput label="Name" value={row.name || ''}
+                            onChange={e => {
+                              const val = e.target.value;
+                              setCommTerms(p => {
+                                const next = [...(p.escalation_metrics || [])];
+                                next[idx] = { ...next[idx], name: val };
+                                return { ...p, escalation_metrics: next };
+                              });
+                            }} />
+                          <FInput label="Phone Number" value={row.phone || ''}
+                            onChange={e => {
+                              const val = e.target.value;
+                              setCommTerms(p => {
+                                const next = [...(p.escalation_metrics || [])];
+                                next[idx] = { ...next[idx], phone: val };
+                                return { ...p, escalation_metrics: next };
+                              });
+                            }} />
+                        </div>
+                      ))}
+                    </div>
                   </div>
 
                   {/* Existing document/format references — unchanged by the T&C form */}
