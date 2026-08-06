@@ -1,181 +1,269 @@
+// pages/employee/Dashboard.jsx
+
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../api/axios";
-import DashboardCharts from "./DashboardCharts";
+import { SalesTrendChart, DomesticExportSplit } from "./DashboardCharts";
+import DashboardFunnel from "./DashboardFunnel";
+import DashboardProducts from "./DashboardProducts";
 import banner from "../../assets/dashboard-banner.png";
 import NewEnquiryModal from "../../components/modals/NewEnquiryModal";
 import Toast from "../../components/Toast";
-import "../../styles/dashboard.css";
+import { formatMoney, formatChange, formatShortDate } from "./dashboardFormat";
+import "./employeeDashboard.css";
 
-// Helper for Indian Currency Formatting
-function formatNum(n) {
-  if (!n || n === 0) return "₹0";
-  const absN = Math.abs(Number(n));
-  if (absN >= 10000000) return `₹${(absN / 10000000).toFixed(2)} Cr`;
-  if (absN >= 100000) return `₹${(absN / 100000).toFixed(2)} L`;
-  return `₹${Number(n).toLocaleString("en-IN")}`;
-}
+const PERIOD_OPTIONS = [
+  { value: "today", label: "Today" },
+  { value: "this_week", label: "This Week" },
+  { value: "this_month", label: "This Month" },
+  { value: "this_quarter", label: "This Quarter" },
+  { value: "this_year", label: "This Year" },
+  { value: "custom", label: "Custom Range" },
+];
 
 export default function Dashboard() {
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [toast, setToast] = useState(null);
 
+  const [period, setPeriod] = useState("this_month");
+  const [customStart, setCustomStart] = useState("");
+  const [customEnd, setCustomEnd] = useState("");
+
   useEffect(() => {
-    fetchDashboard();
-  }, []);
+    if (period !== "custom" || (customStart && customEnd)) {
+      fetchDashboard();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [period, customStart, customEnd]);
 
   const fetchDashboard = () => {
     setLoading(true);
-    api.get("/dashboard/")
-      .then((res) => setData(res.data))
-      .catch(console.error)
+    setError(null);
+
+    const params = { period };
+    if (period === "custom") {
+      params.start_date = customStart;
+      params.end_date = customEnd;
+    }
+
+    api
+      .get("/dashboard/", { params })
+      .then((res) => setData(res.data?.data))
+      .catch((err) => {
+        console.error(err);
+        setError("Could not load dashboard data. Try again.");
+      })
       .finally(() => setLoading(false));
   };
 
-  function getStatusClass(status) {
-    if (!status) return "";
-    const s = status.toUpperCase();
-    if (s.includes("NEW")) return "status-new";
-    if (s.includes("PENDING")) return "status-pending";
-    if (s.includes("PO")) return "status-po";
-    if (s.includes("QUOTE")) return "status-quoted";
-    if (s.includes("NEGOT")) return "status-negotiation";
-    if (s.includes("LOST")) return "status-lost";
-    return "";
-  }
+  const kpis = data?.kpis;
+  const periodRange = data?.period?.current;
 
   return (
-    <div className="dashboard-wrapper">
-      {/* ─── BANNER ─── */}
-      <div className="dashboard-banner" style={{ backgroundImage: `url(${banner})`, borderRadius: '14px' }}>
-        <div className="dashboard-title">Performance Dashboard</div>
-        <button
-        // onClick={() => navigate("/employee/enquiries")}
-          onClick={() => setModalOpen(true)}
-          style={styles.primaryBtn}
+    <div className="ed-wrapper">
+      {/* ─── HEADER / BANNER + OVERLAPPING KPI STRIP ─── */}
+      <div className="ed-hero">
+        <div
+          className="ed-banner"
+          style={{ backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})` }}
         >
-          + New Enquiry
-        </button>
-      </div>
-
-      {/* ─── STAT CARDS ─── */}
-      <div className="stats-row">
-        {loading
-          ? [...Array(4)].map((_, i) => (
-              <div key={i} className="stat-card skeleton" style={{ height: 115 }} />
-            ))
-          : data?.summary_cards &&
-            Object.entries(data.summary_cards).slice(0, 4).map(([key, value], i) => (
-              <div key={i} className="stat-card" style={styles.statCardCustom}>
-                <div className="stat-title" style={styles.statTitleCustom}>
-                  {key.replaceAll("_", " ")}
-                </div>
-                <div className="stat-value" style={styles.statValueCustom}>
-                  {typeof value === "number" && key.toLowerCase().includes('value') ? formatNum(value) : value}
-                </div>
-              </div>
-            ))}
-      </div>
-
-      {/* ─── MIDDLE SECTION ─── */}
-      <div style={styles.middleGrid}>
-        
-        {/* Recent Enquiries Table */}
-        <div className="table-card" style={styles.cardWrapper}>
-          <div style={styles.cardHeader}>
-            <span style={styles.cardHeaderText}>Recent Enquiries</span>
-            <button onClick={() => navigate("/employee/enquiries")} style={styles.viewAllBtn}>View All ↗</button>
-          </div>
-          <div style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: 'collapse' }}>
-              <thead className="table-header">
-                <tr>
-                  <th style={styles.th}>Enquiry No.</th>
-                  <th style={styles.th}>Customer</th>
-                  <th style={styles.th}>City</th>
-                  <th style={styles.th}>Due Date</th>
-                  <th style={styles.th}>Status</th>
-                </tr>
-              </thead>
-              <tbody className="table-body">
-                {data?.recent_enquiries?.length > 0 ? (
-                  // data.recent_enquiries.map((e, i) => (
-                    // data.recent_enquiries.slice(0, 5).map((e, i) => (
-                      data.recent_enquiries
-                      .filter(e => e.status?.toLowerCase() === "new")
-                      .slice(0, 5)
-                      .map((e, i) => (
-                    <tr key={i} style={styles.tr}>
-                      <td style={{ fontWeight: 600, color: '#2563EB' }}>{e.enquiry_number || "—"}</td>
-                      <td>{e.customer_name || "—"}</td>
-                      <td>{e.city || "—"}</td>
-                      <td>
-                        {e.due_date ? (
-                          <span style={{ color: e.days_remaining <= 2 ? "#DC2626" : "#4B5563", fontWeight: e.days_remaining <= 2 ? 700 : 500 }}>
-                            {e.due_date} {e.days_remaining ? `(${e.days_remaining}d)` : ""}
-                          </span>
-                        ) : "—"}
-                      </td>
-                      <td>
-                        <span className={`status-badge ${getStatusClass(e.status)}`}>
-                          {e.status}
-                        </span>
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr><td colSpan="5" style={styles.emptyText}>No recent enquiries found.</td></tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Quote Expiry Alerts */}
-        <div style={styles.cardWrapper}>
-          <div style={styles.cardHeader}>
-            <span style={styles.cardHeaderText}>Quote Expiry Alerts</span>
-          </div>
-          <div style={styles.quoteListWrapper}>
-            {data?.expiring_quotations?.length > 0 ? (
-              data.expiring_quotations.map((q, i) => {
-                const color = q.days_remaining <= 2 ? "#EF4444" : q.days_remaining <= 7 ? "#EAB308" : "#3B82F6";
-                return (
-                  <div key={i} className="quote-card" style={{ ...styles.quoteCardCustom, borderLeft: `5px solid ${color}` }}>
-                    <div>
-                      <div style={{ fontWeight: 700, fontSize: '14px' }}>{q.quotation_number}</div>
-                      <div style={{ color: "#6B7280", fontSize: '13px' }}>{q.customer_name}</div>
-                    </div>
-                    <div style={{ textAlign: "right" }}>
-                      <div style={{ background: color + "15", color, padding: '2px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: 600 }}>
-                        Expires in {q.days_remaining}d
-                      </div>
-                      <div style={{ fontWeight: 700, marginTop: 6, fontSize: '15px' }}>{formatNum(q.grand_total)}</div>
-                    </div>
-                  </div>
-                );
-              })
-            ) : (
-              <div style={styles.emptyStateContainer}>
-                <div style={{ fontSize: '40px', marginBottom: '10px' }}>📄</div>
-                <div style={{ fontWeight: 600, color: '#64748B' }}>No quotes expiring soon</div>
-                <div style={{ fontSize: '12px', color: '#94A3B8' }}>Everything looks up to date!</div>
+          <div>
+            <div className="ed-banner-eyebrow">Sales &amp; Marketing</div>
+            <div className="ed-banner-title">Performance Dashboard</div>
+            {periodRange && (
+              <div className="ed-banner-range">
+                {formatShortDate(periodRange.start_date)} – {formatShortDate(periodRange.end_date)}
               </div>
             )}
           </div>
+
+          <div className="ed-banner-actions">
+            <div className="ed-period-select">
+              <select value={period} onChange={(e) => setPeriod(e.target.value)}>
+                {PERIOD_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <button className="ed-primary-btn" onClick={() => setModalOpen(true)}>
+              + New Enquiry
+            </button>
+          </div>
+        </div>
+
+        {/* ─── KPI STRIP (overlaps banner bottom edge) ─── */}
+        <div className="ed-kpi-grid ed-kpi-overlap">
+          {loading || !kpis
+            ? [...Array(6)].map((_, i) => <div key={i} className="ed-kpi-card ed-skeleton" />)
+            : [
+                {
+                  label: "Confirmed Sales",
+                  value: formatMoney(kpis.confirmed_sales.value),
+                  change: formatChange(kpis.confirmed_sales.change_percentage),
+                  onClick: () => navigate("/employee/orders"),
+                  definition: data.definitions?.confirmed_sales,
+                },
+                {
+                  label: "Collected",
+                  value: formatMoney(kpis.collected.value),
+                  change: formatChange(kpis.collected.change_percentage),
+                  onClick: () => navigate("/employee/proforma-invoice"),
+                  definition: data.definitions?.collected,
+                },
+                {
+                  label: "Outstanding",
+                  value: formatMoney(kpis.outstanding.value),
+                  change: formatChange(kpis.outstanding.change_percentage),
+                  onClick: () => navigate("/employee/proforma-invoice"),
+                  definition: data.definitions?.outstanding,
+                },
+                {
+                  label: "Quoted Business",
+                  value: formatMoney(kpis.quoted_business.value),
+                  change: formatChange(kpis.quoted_business.change_percentage),
+                  onClick: () => navigate("/employee/quotations"),
+                  definition: data.definitions?.quoted_business,
+                },
+                {
+                  label: "Open Opportunities",
+                  value: kpis.open_opportunities.value,
+                  sub: formatMoney(kpis.open_opportunities.pipeline_value),
+                  onClick: () => navigate("/employee/enquiries"),
+                  definition: data.definitions?.pipeline,
+                },
+                {
+                  label: "Needs Attention",
+                  value: kpis.needs_attention.value,
+                  sub: "overdue + expiring soon",
+                  tone: kpis.needs_attention.value > 0 ? "warning" : "neutral",
+                  onClick: () => navigate("/employee/enquiries"),
+                },
+              ].map((card, i) => (
+                <button
+                  key={i}
+                  className={`ed-kpi-card${card.tone ? ` ed-kpi-${card.tone}` : ""}`}
+                  onClick={card.onClick}
+                  title={card.definition || undefined}
+                >
+                  <div className="ed-kpi-label">{card.label}</div>
+                  <div className="ed-kpi-value">{card.value}</div>
+                  {card.change && (
+                    <div className={`ed-kpi-change ed-change-${card.change.tone}`}>
+                      {card.change.label} <span className="ed-kpi-change-sub">vs last period</span>
+                    </div>
+                  )}
+                  {card.sub && !card.change && <div className="ed-kpi-sub">{card.sub}</div>}
+                </button>
+              ))}
         </div>
       </div>
 
-      {/* ─── CHARTS ─── */}
-      <div style={{ marginTop: "28px" }}>
-        <DashboardCharts
-          momSales={data?.monthly_revenue || []}
-          revenueByProduct={data?.product_wise_revenue || []}
-          loading={loading}
-        />
+      {period === "custom" && (
+        <div className="ed-custom-range">
+          <label>
+            From
+            <input type="date" value={customStart} onChange={(e) => setCustomStart(e.target.value)} />
+          </label>
+          <label>
+            To
+            <input type="date" value={customEnd} onChange={(e) => setCustomEnd(e.target.value)} />
+          </label>
+        </div>
+      )}
+
+      {error && (
+        <div className="ed-error-banner">
+          {error} <button onClick={fetchDashboard}>Retry</button>
+        </div>
+      )}
+
+      {/* ─── SIGNATURE: PIPELINE FLOW ─── */}
+      <div className="ed-panel ed-panel-dark">
+        <div className="ed-panel-header">
+          <span className="ed-panel-title">Pipeline Flow</span>
+          <span className="ed-panel-sub">This period's conversion, stage by stage</span>
+        </div>
+        {loading ? (
+          <div className="ed-chart-skeleton" style={{ height: 140, background: "rgba(255,255,255,0.06)" }} />
+        ) : (
+          <DashboardFunnel funnel={data?.funnel} />
+        )}
+      </div>
+
+      {/* ─── TREND + DOMESTIC/EXPORT ─── */}
+      <div className="ed-mid-grid">
+        <div className="ed-panel">
+          <div className="ed-panel-header">
+            <span className="ed-panel-title">Confirmed Sales Trend</span>
+            <button className="ed-view-all" onClick={() => navigate("/employee/orders")}>
+              View Orders ↗
+            </button>
+          </div>
+          <SalesTrendChart data={data?.sales_trend} loading={loading} />
+        </div>
+
+        <div className="ed-panel">
+          <div className="ed-panel-header">
+            <span className="ed-panel-title">Domestic vs Export</span>
+          </div>
+          <DomesticExportSplit data={data?.domestic_export} loading={loading} />
+
+          <div className="ed-mini-stat">
+            <span className="ed-mini-stat-label">Avg. Order Value</span>
+            <span className="ed-mini-stat-value">
+              {loading ? "—" : formatMoney(data?.sales_metrics?.average_order_value)}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* ─── MY PRODUCTS ─── */}
+      <DashboardProducts period={period} customStart={customStart} customEnd={customEnd} />
+
+      {/* ─── RECENT CONFIRMED BUSINESS ─── */}
+      <div className="ed-panel">
+        <div className="ed-panel-header">
+          <span className="ed-panel-title">Recent Confirmed Business</span>
+          <button className="ed-view-all" onClick={() => navigate("/employee/orders")}>
+            View All ↗
+          </button>
+        </div>
+
+        {loading ? (
+          <div className="ed-skeleton" style={{ height: 180 }} />
+        ) : data?.recent_business?.length > 0 ? (
+          <div className="ed-recent-list">
+            {data.recent_business.map((order) => (
+              <button
+                key={order.id}
+                className="ed-recent-row"
+                onClick={() => navigate(`/employee/orders/${order.id}`)}
+              >
+                <div className="ed-recent-main">
+                  <span className="ed-recent-number">{order.order_number || "—"}</span>
+                  <span className="ed-recent-customer">{order.customer || "Unknown customer"}</span>
+                </div>
+                <div className="ed-recent-side">
+                  <span className="ed-recent-value">{formatMoney(order.value)}</span>
+                  <span className="ed-recent-date">{formatShortDate(order.date)}</span>
+                </div>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="ed-empty-state">
+            <div className="ed-empty-icon">📦</div>
+            <div className="ed-empty-title">No confirmed orders yet this period</div>
+            <div className="ed-empty-sub">Orders will show here once a quotation converts.</div>
+          </div>
+        )}
       </div>
 
       {modalOpen && (
@@ -193,115 +281,3 @@ export default function Dashboard() {
     </div>
   );
 }
-
-const styles = {
-  primaryBtn: {
-    background: "#19364A",
-    border: "1px solid rgba(255,255,255,0.3)",
-    color: "white",
-    padding: "10px 22px",
-    borderRadius: 10,
-    cursor: "pointer",
-    fontWeight: 600,
-    fontSize: "14px",
-    transition: "all 0.2s",
-    marginBottom:"38px"
-  },
-  statCardCustom: {
-    background: "#fff",
-    border: "1px solid #E2E8F0",
-    borderRadius: "14px",
-    padding: "20px",
-    boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.05)",
-  },
-  statTitleCustom: {
-    fontSize: "12px",
-    fontWeight: 700,
-    color: "#64748B",
-    textTransform: "uppercase",
-    letterSpacing: "0.5px",
-    marginBottom: "8px"
-  },
-  statValueCustom: {
-    fontSize: "26px",
-    fontWeight: 800,
-    color: "#1E293B"
-  },
-  middleGrid: {
-    display: "grid",
-    gridTemplateColumns: "1fr 400px",
-    gap: "26px",
-    marginTop: "28px"
-  },
-  cardWrapper: {
-    background: "#fff",
-    border: "1px solid #E2E8F0",
-    borderRadius: "16px",
-    padding: "20px",
-    boxShadow: "0 2px 4px rgba(0,0,0,0.02)",
-    display: "flex",
-    flexDirection: "column"
-  },
-  cardHeader: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: "18px",
-    paddingBottom: "12px",
-    borderBottom: "1px solid #F1F5F9"
-  },
-  cardHeaderText: {
-    fontSize: "18px",
-    fontWeight: 700,
-    color: "#1E293B"
-  },
-  viewAllBtn: {
-    background: "none",
-    border: "none",
-    color: "#2563EB",
-    fontWeight: 600,
-    cursor: "pointer",
-    fontSize: "13px"
-  },
-  th: {
-    textAlign: "left",
-    padding: "12px 8px",
-    color: "#64748B",
-    fontSize: "13px",
-    fontWeight: 600,
-    background: "#F8FAFC"
-  },
-  tr: {
-    borderBottom: "1px solid #F1F5F9"
-  },
-  quoteListWrapper: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "12px",
-    maxHeight: "450px",
-    overflow: "auto"
-  },
-  quoteCardCustom: {
-    background: "#F8FAFC",
-    border: "1px solid #E2E8F0",
-    borderRadius: "12px",
-    padding: "14px",
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center"
-  },
-  emptyStateContainer: {
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
-    padding: "40px 20px",
-    textAlign: "center"
-  },
-  emptyText: {
-    textAlign: "center",
-    padding: "30px",
-    color: "#94A3B8",
-    fontSize: "14px"
-  }
-};
