@@ -1,5 +1,6 @@
 // pages/shared/logistics/OrderLogisticsList.jsx
-import { useEffect, useState, useCallback } from 'react'
+
+import { useEffect, useState, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
 import banner from '../../../assets/dashboard-banner.png'
@@ -13,7 +14,31 @@ const fmtDate = (dateStr) => {
   return new Date(dateStr).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
-const fmtAmt = (n) => `₹${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }).format(n ?? 0)}`
+// Helper function to calculate order status based on dispatch progress
+const calculateOrderStatus = (totalQty, dispatchedQty, remainingQty, fallbackStatus = 'PENDING') => {
+  // If total quantity is 0, consider it pending
+  if (totalQty === 0) {
+    return 'PENDING'
+  }
+  
+  // If remaining quantity is 0 and dispatched quantity equals or exceeds total
+  if (remainingQty === 0 && dispatchedQty >= totalQty) {
+    return 'COMPLETED'
+  }
+  
+  // If some items are dispatched but not all
+  if (dispatchedQty > 0 && dispatchedQty < totalQty) {
+    return 'IN_PROGRESS'
+  }
+  
+  // If no items are dispatched yet
+  if (dispatchedQty === 0) {
+    return 'PENDING'
+  }
+  
+  // Fallback to the provided status
+  return fallbackStatus
+}
 
 function StatusBadge({ status, type = 'order' }) {
   const configs = {
@@ -21,6 +46,8 @@ function StatusBadge({ status, type = 'order' }) {
       COMPLETED: { bg: "#e6fff5", color: "#0a9e6e", label: "Completed" },
       IN_PROGRESS: { bg: "#e6f0ff", color: "#1a7fd4", label: "In Progress" },
       HOLD: { bg: "#fef2f2", color: "#dc2626", label: "On Hold" },
+      PENDING: { bg: "#fffbe6", color: "#c8860a", label: "Pending" },
+      CANCELLED: { bg: "#f1f5f9", color: "#64748b", label: "Cancelled" },
     },
     dispatch: {
       DELIVERED: { bg: "#e6fff5", color: "#0a9e6e", label: "Delivered" },
@@ -30,7 +57,7 @@ function StatusBadge({ status, type = 'order' }) {
       CANCELLED: { bg: "#f1f5f9", color: "#64748b", label: "Cancelled" },
     }
   }
-  const s = configs[type][status] || { bg: "#f1f5f9", color: "#64748b", label: status }
+  const s = configs[type]?.[status] || { bg: "#f1f5f9", color: "#64748b", label: status || 'Unknown' }
   return (
     <span style={{
       background: s.bg, color: s.color,
@@ -70,10 +97,10 @@ function LogisticsOrderCard({ order, onClick }) {
             ORDER #{order.number}
           </div>
           <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: PRIMARY }}>
-            {order.customer_name}
+            {order.customer_name || 'Unknown Customer'}
           </h3>
         </div>
-        <StatusBadge status={order.status} type="order" />
+        <StatusBadge status={order.status || 'PENDING'} type="order" />
       </div>
       
       <div style={{ display: "flex", gap: 16, marginBottom: 16, fontSize: 12, color: "#64748b" }}>
@@ -81,7 +108,7 @@ function LogisticsOrderCard({ order, onClick }) {
         <span>•</span>
         <span>Created: {fmtDate(order.created_at)}</span>
         <span>•</span>
-        <span>Dispatches: {order.total_backorders}</span>
+        <span>Dispatches: {order.total_backorders || 0}</span>
       </div>
       
       <div style={{ marginBottom: 12 }}>
@@ -90,7 +117,7 @@ function LogisticsOrderCard({ order, onClick }) {
           <span style={{ fontWeight: 600, color: PRIMARY }}>{completionPercent}%</span>
         </div>
         <div style={{ height: 6, background: "#e2e8f0", borderRadius: 3, overflow: "hidden" }}>
-          <div style={{ width: `${completionPercent}%`, height: "100%", background: PRIMARY, borderRadius: 3 }} />
+          <div style={{ width: `${Math.min(completionPercent, 100)}%`, height: "100%", background: PRIMARY, borderRadius: 3 }} />
         </div>
       </div>
       
@@ -138,72 +165,154 @@ export default function OrderLogisticsList({ role = 'employee' }) {
   const [loading, setLoading] = useState(true)
   const [searchPO, setSearchPO] = useState("")
   const [statusFilter, setStatusFilter] = useState("")
+  const [error, setError] = useState(null)
   
   const fetchOrders = useCallback(async () => {
     try {
       setLoading(true)
-      const params = {}
-      if (searchPO) params.po_number = searchPO
-      if (statusFilter) params.status = statusFilter
+      setError(null)
       
-      const res = await api.get("/orders/orders/", { params })
+      // Get all orders with their logistics data
+      const response = await api.get("/orders/orders/")
       
-      // Fetch logistics summary for each order
+      let ordersData = []
+      if (Array.isArray(response.data)) {
+        ordersData = response.data
+      } else if (response.data && typeof response.data === 'object') {
+        ordersData = response.data.results || 
+                    response.data.data || 
+                    response.data.items || 
+                    []
+      }
+      
+      if (ordersData.length === 0) {
+        setOrders([])
+        setError("No orders found.")
+        setLoading(false)
+        return
+      }
+      
+      // Fetch logistics data for each order
       const ordersWithLogistics = await Promise.all(
-        res.data.map(async (order) => {
-          try {
-            const logisticsRes = await api.get(`/logistics/back-orders/order-logistics/${order.id}/`)
-            const data = logisticsRes.data
-            return {
-              id: order.id,
-              number: order.order_number,
-              customer_name: data.customer?.name || '—',
-              po_number: order.oa?.quotation?.po_number || '—',
-              status: order.status,
-              created_at: order.created_at,
-              total_quantity: data.summary.total_order_quantity,
-              dispatched_quantity: data.summary.total_dispatched_quantity,
-              remaining_quantity: data.summary.remaining_quantity,
-              completion_percentage: data.summary.completion_percentage,
-              total_backorders: data.summary.total_backorders,
-              total_invoices: data.summary.total_invoices,
+        ordersData
+          .filter(order => order.stage === 'DISPATCH') // Only show orders in dispatch stage
+          .map(async (order) => {
+            const orderId = order.id
+            
+            try {
+              const logisticsRes = await api.get(`/logistics/back-orders/order-logistics/${orderId}/`)
+              const data = logisticsRes.data
+              
+              // Extract quantities from summary
+              const totalQty = data.summary?.total_order_quantity || 0
+              const dispatchedQty = data.summary?.total_dispatched_quantity || 0
+              const remainingQty = data.summary?.remaining_quantity || 0
+              const completionPercent = data.summary?.completion_percentage || 0
+              
+              // Calculate status based on dispatch progress
+              const calculatedStatus = calculateOrderStatus(
+                totalQty,
+                dispatchedQty,
+                remainingQty,
+                order.status || 'PENDING'
+              )
+              
+              // Debug log to verify status calculation
+              console.log(`Order ${order.order_number}:`, {
+                totalQty,
+                dispatchedQty,
+                remainingQty,
+                completionPercent,
+                calculatedStatus,
+                originalStatus: order.status
+              })
+              
+              return {
+                id: orderId,
+                number: order.order_number || 'N/A',
+                customer_name: data.customer?.name || order.customer_name || '—',
+                po_number: data.oa?.billing_address?.po_number || order.po_number || '—',
+                status: calculatedStatus,
+                created_at: order.created_at,
+                total_quantity: totalQty,
+                dispatched_quantity: dispatchedQty,
+                remaining_quantity: remainingQty,
+                completion_percentage: completionPercent,
+                total_backorders: data.summary?.total_backorders || 0,
+                total_invoices: data.summary?.total_invoices || 0,
+              }
+            } catch (err) {
+              console.error(`Failed to fetch logistics for order ${orderId}:`, err)
+              // Return minimal order data if logistics fetch fails
+              return {
+                id: orderId,
+                number: order.order_number || 'N/A',
+                customer_name: order.customer_name || '—',
+                po_number: order.po_number || '—',
+                status: order.status || 'PENDING',
+                created_at: order.created_at,
+                total_quantity: 0,
+                dispatched_quantity: 0,
+                remaining_quantity: 0,
+                completion_percentage: 0,
+                total_backorders: 0,
+                total_invoices: 0,
+              }
             }
-          } catch (err) {
-            return {
-              id: order.id,
-              number: order.order_number,
-              customer_name: '—',
-              po_number: '—',
-              status: order.status,
-              created_at: order.created_at,
-              total_quantity: 0,
-              dispatched_quantity: 0,
-              remaining_quantity: 0,
-              completion_percentage: 0,
-            }
-          }
-        })
+          })
       )
       
       setOrders(ordersWithLogistics)
+      
     } catch (err) {
-      console.error("Error fetching orders:", err)
+      console.error('Error fetching orders:', err)
+      setError("Failed to load orders. Please try again.")
     } finally {
       setLoading(false)
     }
-  }, [searchPO, statusFilter])
+  }, [])
   
   useEffect(() => {
     fetchOrders()
   }, [fetchOrders])
   
+  // Filter orders based on search and status filter - without mutating state
+  const filteredOrders = useMemo(() => {
+    return orders.filter(order => {
+      const searchTerm = searchPO.toLowerCase().trim()
+      const matchPO = !searchTerm || 
+        (order.po_number && order.po_number.toLowerCase().includes(searchTerm)) ||
+        (order.number && order.number.toLowerCase().includes(searchTerm))
+      const matchStatus = !statusFilter || order.status === statusFilter
+      return matchPO && matchStatus
+    })
+  }, [orders, searchPO, statusFilter])
+  
   const handleOrderClick = (orderId) => {
     navigate(`/${role}/logistics/order-logistics/${orderId}`)
+  }
+  
+  const handleClearFilters = () => {
+    setSearchPO("")
+    setStatusFilter("")
+    // No need to call fetchOrders since filtering is done via useMemo
+  }
+  
+  if (loading) {
+    return (
+      <div style={{ fontFamily: FONT, background: "#f1f5f9", minHeight: "100vh", padding: "24px 32px" }}>
+        <div style={{ textAlign: "center", padding: 60, background: "#fff", borderRadius: 12 }}>
+          <div style={{ width: 32, height: 32, border: `3px solid ${BORDER}`, borderTopColor: PRIMARY, borderRadius: "50%", animation: "spin 0.8s linear infinite", margin: "0 auto" }} />
+          <p style={{ marginTop: 16, color: "#64748b" }}>Loading orders...</p>
+        </div>
+      </div>
+    )
   }
   
   return (
     <div style={{ fontFamily: FONT, background: "#f1f5f9", minHeight: "100vh", padding: "24px 32px" }}>
       <style>{`
+        @keyframes spin { to { transform: rotate(360deg); } }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
       `}</style>
       
@@ -282,11 +391,30 @@ export default function OrderLogisticsList({ role = 'employee' }) {
               }}
             >
               <option value="">All Status</option>
-              <option value="IN_PROGRESS">In Progress</option>
               <option value="COMPLETED">Completed</option>
+              <option value="IN_PROGRESS">In Progress</option>
+              <option value="PENDING">Pending</option>
               <option value="HOLD">On Hold</option>
+              <option value="CANCELLED">Cancelled</option>
             </select>
           </div>
+          <button
+            onClick={handleClearFilters}
+            style={{
+              background: "#fff",
+              color: "#64748b",
+              border: `1px solid ${BORDER}`,
+              padding: "0 24px",
+              borderRadius: 8,
+              fontSize: 13,
+              fontWeight: 600,
+              cursor: "pointer",
+              fontFamily: FONT,
+              marginTop: 24,
+            }}
+          >
+            Clear Filters
+          </button>
           <button
             onClick={fetchOrders}
             style={{
@@ -302,41 +430,58 @@ export default function OrderLogisticsList({ role = 'employee' }) {
               marginTop: 24,
             }}
           >
-            Search
-          </button>
-          <button
-            onClick={() => { setSearchPO(""); setStatusFilter("") }}
-            style={{
-              background: "#fff",
-              color: "#64748b",
-              border: `1px solid ${BORDER}`,
-              padding: "0 24px",
-              borderRadius: 8,
-              fontSize: 13,
-              fontWeight: 600,
-              cursor: "pointer",
-              fontFamily: FONT,
-              marginTop: 24,
-            }}
-          >
-            Clear
+            Refresh
           </button>
         </div>
       </div>
       
-      {/* Orders Grid */}
-      {loading ? (
-        <div style={{ textAlign: "center", padding: 60, background: "#fff", borderRadius: 12 }}>
-          <div style={{ width: 32, height: 32, border: `3px solid ${BORDER}`, borderTopColor: PRIMARY, borderRadius: "50%", animation: "spin 0.8s linear infinite", margin: "0 auto" }} />
-          <p style={{ marginTop: 16, color: "#64748b" }}>Loading orders...</p>
+      {/* Error Message */}
+      {error && (
+        <div style={{ 
+          background: "#FEE2E2", 
+          color: "#DC2626", 
+          padding: "16px 20px", 
+          borderRadius: 12, 
+          marginBottom: 20,
+          fontSize: 14,
+          fontWeight: 500
+        }}>
+          {error}
         </div>
-      ) : orders.length === 0 ? (
+      )}
+      
+      {/* Orders Grid */}
+      {filteredOrders.length === 0 ? (
         <div style={{ textAlign: "center", padding: 60, background: "#fff", borderRadius: 12 }}>
-          <p style={{ color: "#64748b" }}>No orders found</p>
+          <p style={{ color: "#64748b" }}>
+            {orders.length === 0 ? 'No orders found in dispatch stage' : 'No orders match your filters'}
+          </p>
+          <p style={{ color: "#94a3b8", fontSize: 13, marginTop: 8 }}>
+            {orders.length === 0 
+              ? 'Orders will appear here once they reach the DISPATCH stage.'
+              : 'Try adjusting your search or filter criteria.'}
+          </p>
+          {orders.length === 0 && (
+            <button 
+              onClick={fetchOrders}
+              style={{
+                marginTop: 16,
+                padding: "8px 24px",
+                background: PRIMARY,
+                color: "#fff",
+                border: "none",
+                borderRadius: 8,
+                cursor: "pointer",
+                fontSize: 13,
+              }}
+            >
+              Refresh
+            </button>
+          )}
         </div>
       ) : (
         <div style={{ display: "grid", gap: 16, animation: "fadeIn 0.3s ease" }}>
-          {orders.map(order => (
+          {filteredOrders.map(order => (
             <LogisticsOrderCard key={order.id} order={order} onClick={handleOrderClick} />
           ))}
         </div>

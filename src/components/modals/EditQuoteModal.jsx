@@ -508,6 +508,17 @@ function parseDays(text, pattern) {
   return match ? match[1] : '';
 }
 
+// Ensures the escalation-metrics list always has exactly 4 rows so the
+// UI renders the fixed 4-row grid regardless of what the backend returned.
+function normalizeEscalation(list) {
+  const base = Array.isArray(list) ? list : [];
+  const out = [0, 1, 2, 3].map(i => ({
+    name: (base[i] && base[i].name) || '',
+    phone: (base[i] && base[i].phone) || '',
+  }));
+  return out;
+}
+
 // Builds the special_notes string list the backend expects, from the
 // checkbox + percentage UI state kept on `terms`.
 function buildSpecialNotes(t) {
@@ -645,8 +656,8 @@ Actuals to the Customer.`
     ordering_info: terms.ordering_info || '',
     force_majeure: terms.force_majeure || '',
     cost_over_run: terms.cost_over_run || '',
-    late_delivery_charges: terms.late_delivery_charges || '',
     country_origin_material_certs: terms.country_origin_material_certs || '',
+    escalation_metrics: terms.escalation_metrics || [],
   }
 }
 
@@ -740,20 +751,129 @@ function StepIndicator({ step, onStepChange }) {
 }
 
 // ─── MAIN EDIT MODAL ──────────────────────────────────────────────────────────
+const defaultCoveringLetterBody = (preparedByName) => `Dear Sir/Madam,
+
+Greetings from Steam Equipments Limited.
+
+We are pleased to introduce Steam Equipments Limited as a leading engineering company specializing in steam systems, process engineering solutions, water and steam analysis systems, process instrumentation, heat transfer equipment, pressure reducing stations, condensate recovery systems, and customized engineered packages for power, process, oil & gas, steel, pharmaceutical, food, chemical, paper, sugar, textile, infrastructure, and other industrial sectors.
+
+With over two decades of engineering excellence, we have established ourselves as a trusted partner by delivering reliable, energy-efficient, and innovative solutions that enhance plant performance, improve process reliability, and reduce operating costs.
+
+Our capabilities include:
+• Engineering, design, manufacturing, supply, installation, commissioning, and after-sales support.
+• Steam and condensate system solutions.
+• Water & steam quality monitoring systems (SWAS).
+• Process instrumentation and analyzers.
+• Pressure reducing and desuperheating stations.
+• Heat exchangers, pressure vessels, and fabricated process equipment.
+• Chemical dosing and injection systems.
+• Customized skid-mounted process packages.
+• Energy audits and steam system optimization.
+• Comprehensive AMC, maintenance, and field service support.
+
+Our manufacturing facility, experienced engineering team, and stringent quality systems enable us to execute projects from concept to commissioning while meeting international quality and safety standards.
+
+Enclosed for your kind reference are our company profile, product portfolio, technical credentials, and relevant documents. We would be honored to be considered for your current and future projects and look forward to the opportunity of becoming an approved supplier and long-term engineering partner.
+
+We assure you of our commitment to delivering quality products, competitive pricing, timely deliveries, and responsive customer support.
+
+Should you require any additional information or wish to discuss your project requirements, our team will be pleased to assist you.
+
+Thank you for your valuable time and consideration. We look forward to establishing a mutually beneficial business relationship.
+
+Yours faithfully,
+For Steam Equipments Limited
+
+Authorized Signatory
+
+Name: ${preparedByName || 'Moiz'}
+Designation: Sales Representative
+Mobile: _________
+Email: _________
+Website: www.steamequipments.com`;
+
 export default function EditQuoteModal({ open, onClose, quotation, onSuccess }) {
   const fileRef = useRef()
   const [step, setStep] = useState(1)
-  const [activeTab, setActiveTab] = useState('products')
+  const [activeTab, setActiveTab] = useState('documents')
   const [showProductModal, setShowProductModal] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [coveringLetterTo, setCoveringLetterTo] = useState('')
+  const [coveringLetterSubject, setCoveringLetterSubject] = useState('')
+  const [coveringLetterBody, setCoveringLetterBody] = useState('')
 
   const [cust, setCust] = useState({})
   const [currency, setCurrency] = useState('INR')
+  const [quotationType, setQuotationType] = useState('Projects')
   const [lineItems, setLineItems] = useState([])
   const [terms, setTerms] = useState({})
   const [followUps, setFollowUps] = useState([])
   const [files, setFiles] = useState([])
   const [existingAttachments, setExistingAttachments] = useState([])
+  const [quoteDocs, setQuoteDocs] = useState([
+    { id: 'profile', name: 'Company Profile', file: null, isEdit: false },
+    { id: 'capability', name: 'Manufacturing Capability and Quality Assurance', file: null, isEdit: false },
+    { id: 'references', name: 'Customer & Project References', file: null, isEdit: false }
+  ])
+  const [scopeOfSupply, setScopeOfSupply] = useState([])
+  const [scopeBoundary, setScopeBoundary] = useState({
+    'Design & Engineering': false,
+    'Manufacturing': false,
+    'Factory Acceptance Test (FAT)': false,
+    'Documentation': false,
+    'Comissioning suppport': false,
+    'Civil Work & foundation': false,
+    'Electrical cabling & power supply': false,
+    'Instrument air': false,
+    'Water supply': false,
+    'Plant Operator': false
+  })
+  const [techCompliance, setTechCompliance] = useState([])
+  const [exclusionsDeliverables, setExclusionsDeliverables] = useState({
+    'GA Drawings, P&ID, Hook-up Drawings': false,
+    'Foundation Drawings & Wiring Diagram': false,
+    'Datasheets & O&M Manual': false,
+    'Calibration & Test Certificates': false,
+    'Packing List': false,
+    'Commissioning Report': false,
+    'Civil Work & Foundation': false,
+    'Cable laying & power supply': false,
+    'Compressed air & water supply': false,
+    'Building modification': false,
+    'Third-party inspection charges': false,
+    'Custom duties & local taxes': false
+  })
+  const [warrantyMatrix, setWarrantyMatrix] = useState({
+    'Mechanical components': '18 months from invoice / 12 months from commissioning, whichever earlier',
+    'Electrical components': '18 months from invoice / 12 months from commissioning, whichever earlier',
+    'Software': '12 months',
+    'Consumables (chemicals, gases)': 'Excluded',
+    'Glass sensors': 'Excluded'
+  })
+  const [recommendedSpares, setRecommendedSpares] = useState([])
+  const [afterSalesSupport, setAfterSalesSupport] = useState({
+    '24×7 Support': false,
+    'Remote Support': false,
+    'Annual Maintenance Contract': false,
+    'Calibration': false,
+    'Operator Training': false,
+    'Site Visits': false,
+    'Emergency Breakdown': false
+  })
+  const [proposalIndex, setProposalIndex] = useState({
+    'Company Profile & Steam Equipments': true,
+    'Manufacturing Capability & Quality Assurance': true,
+    'Customer & Project References': true,
+    'Covering Letter': true,
+    'Scope of Supply & Scope Matrix': true,
+    'Technical Compliance Matrix': true,
+    'Product Description': true,
+    'Price Schedule': true,
+    'Commercial Terms & Conditions': true,
+    'Exclusions & List of Deliverables': true,
+    'Warranty Spares & After Sales Support': true,
+    'Escalation Matrix': true
+  })
 
   // Pre-fill from quotation whenever modal opens
   useEffect(() => {
@@ -784,6 +904,14 @@ export default function EditQuoteModal({ open, onClose, quotation, onSuccess }) 
           state: billingAddress.state || shippingAddress.state || customerData.state || '',
           address: billingAddress.address_line || shippingAddress.address_line || '',
         })
+        if (!quotation.covering_letter_to) {
+          const toText = `To,
+${customerData.pocs?.find(poc => poc.is_primary)?.name || customerData.pocs?.[0]?.name || ''}
+${customerData.company_name || ''}
+${billingAddress.address_line || shippingAddress.address_line || ''}
+${billingAddress.city || shippingAddress.city || customerData.city || ''}${billingAddress.state || shippingAddress.state || customerData.state ? ', ' + (billingAddress.state || shippingAddress.state || customerData.state) : ''}${billingAddress.country || shippingAddress.country || customerData.country ? ' — ' + (billingAddress.country || shippingAddress.country || customerData.country) : ''}`
+          setCoveringLetterTo(toText)
+        }
       } catch (error) {
         console.error('Failed to fetch customer details:', error)
         // Fallback to empty customer data
@@ -798,9 +926,148 @@ export default function EditQuoteModal({ open, onClose, quotation, onSuccess }) 
     fetchCustomerDetails()
     
     setStep(1)
-    setActiveTab('products')
+    setActiveTab('documents')
     setFiles([])
     setCurrency(quotation.currency || 'INR')
+    setCoveringLetterTo(quotation.covering_letter_to || '')
+    setCoveringLetterSubject(quotation.covering_letter_subject || 'Introduction of Steam Equipments Limited and Submission of Company Credentials')
+    setCoveringLetterBody(quotation.covering_letter_body || defaultCoveringLetterBody(quotation.assigned_to_name))
+    setQuotationType(quotation.quotation_type || 'Projects')
+    setScopeOfSupply(quotation.scope_of_supply || [])
+    setScopeBoundary(quotation.scope_boundary_matrix || {
+      'Design & Engineering': false,
+      'Manufacturing': false,
+      'Factory Acceptance Test (FAT)': false,
+      'Documentation': false,
+      'Comissioning suppport': false,
+      'Civil Work & foundation': false,
+      'Electrical cabling & power supply': false,
+      'Instrument air': false,
+      'Water supply': false,
+      'Plant Operator': false
+    })
+    setTechCompliance(quotation.technical_compliance || [])
+    setExclusionsDeliverables(quotation.exclusions_deliverables || {
+      'GA Drawings, P&ID, Hook-up Drawings': false,
+      'Foundation Drawings & Wiring Diagram': false,
+      'Datasheets & O&M Manual': false,
+      'Calibration & Test Certificates': false,
+      'Packing List': false,
+      'Commissioning Report': false,
+      'Civil Work & Foundation': false,
+      'Cable laying & power supply': false,
+      'Compressed air & water supply': false,
+      'Building modification': false,
+      'Third-party inspection charges': false,
+      'Custom duties & local taxes': false
+    })
+    setWarrantyMatrix(quotation.warranty_matrix || {
+      'Mechanical components': '18 months from invoice / 12 months from commissioning, whichever earlier',
+      'Electrical components': '18 months from invoice / 12 months from commissioning, whichever earlier',
+      'Software': '12 months',
+      'Consumables (chemicals, gases)': 'Excluded',
+      'Glass sensors': 'Excluded'
+    })
+    setRecommendedSpares(quotation.recommended_spares || [])
+    setAfterSalesSupport(quotation.after_sales_support || {
+      '24×7 Support': false,
+      'Remote Support': false,
+      'Annual Maintenance Contract': false,
+      'Calibration': false,
+      'Operator Training': false,
+      'Site Visits': false,
+      'Emergency Breakdown': false
+    })
+    setProposalIndex(quotation.proposal_index || {
+      'Company Profile & Steam Equipments': true,
+      'Manufacturing Capability & Quality Assurance': true,
+      'Customer & Project References': true,
+      'Covering Letter': true,
+      'Scope of Supply & Scope Matrix': true,
+      'Technical Compliance Matrix': true,
+      'Product Description': true,
+      'Price Schedule': true,
+      'Commercial Terms & Conditions': true,
+      'Exclusions & List of Deliverables': true,
+      'Warranty Spares & After Sales Support': true,
+      'Escalation Matrix': true
+    })
+
+    const existing = quotation.attachments || []
+    const findExisting = (name) => {
+      const match = existing.find(att => {
+        const decoded = decodeURIComponent(att.file.split('/').pop())
+        return decoded.startsWith(`${name} - `)
+      })
+      return match ? { name: match.file.split('/').pop(), id: match.id, url: match.file } : null
+    }
+
+    const defaultNames = [
+      'Company Profile',
+      'Manufacturing Capability and Quality Assurance',
+      'Customer & Project References'
+    ]
+
+    const customDocs = []
+    existing.forEach(att => {
+      const decoded = decodeURIComponent(att.file.split('/').pop())
+      const dashIdx = decoded.indexOf(' - ')
+      if (dashIdx > 0) {
+        const catName = decoded.substring(0, dashIdx)
+        if (!defaultNames.includes(catName)) {
+          if (!customDocs.some(d => d.name === catName)) {
+            customDocs.push({
+              id: catName,
+              name: catName,
+              file: null,
+              existing: { name: decoded, id: att.id, url: att.file },
+              isEdit: false
+            })
+          }
+        }
+      }
+    })
+
+    setQuoteDocs([
+      { id: 'profile', name: 'Company Profile', file: null, existing: findExisting('Company Profile'), isEdit: false },
+      { id: 'capability', name: 'Manufacturing Capability and Quality Assurance', file: null, existing: findExisting('Manufacturing Capability and Quality Assurance'), isEdit: false },
+      { id: 'references', name: 'Customer & Project References', file: null, existing: findExisting('Customer & Project References'), isEdit: false },
+      ...customDocs
+    ])
+
+    const fetchDefaultDocuments = async () => {
+      try {
+        const res = await api.get('/documents/letterhead/')
+        const lh = res.data
+        if (lh.configured) {
+          setQuoteDocs(prev => prev.map(doc => {
+            if (!doc.existing) {
+              let defaultUrl = null
+              if (doc.id === 'profile') defaultUrl = lh.default_company_profile_url
+              if (doc.id === 'capability') defaultUrl = lh.default_manufacturing_capability_url
+              if (doc.id === 'references') defaultUrl = lh.default_customer_references_url
+              
+              if (defaultUrl) {
+                const filename = defaultUrl.split('/').pop()
+                return {
+                  ...doc,
+                  existing: {
+                    id: 'default',
+                    name: decodeURIComponent(filename),
+                    url: defaultUrl
+                  }
+                }
+              }
+            }
+            return doc
+          }))
+        }
+      } catch (err) {
+        console.error('Failed to fetch default documents:', err)
+      }
+    }
+
+    fetchDefaultDocuments()
 
     // Map existing line items
     setLineItems((quotation.line_items || []).map(item => ({
@@ -866,10 +1133,8 @@ export default function EditQuoteModal({ open, onClose, quotation, onSuccess }) 
       force_majeure: t.force_majeure || `The delivery schedule shall be suitably extended if the following FORCE MAJEURE conditions affect the VENDOR/MAJOR SUBCONTRACTORS.\nAct of God.\nFires, Epidemics, Floods, Riots, Wars\nChanges in the government’s Import Policy relevant to vendor’s imported inputs.\nAny Act of Govt’s Bodies/Institutions/Law Enforcing Agencies.\nAny situation beyond the reasonable control of the vendor.`,
       cost_over_run_days: parseDays(t.cost_over_run, /within\s+(\d+)\s+days/) || 30,
       cost_over_run: t.cost_over_run || 'If the client is not able to receive the system within 30 days from the delivery date agreed upon in the PO, then prices would stand revised as per RBI guidelines on cost escalation.',
-      late_delivery_penalty_percent: parseDays(t.late_delivery_charges, /delay in supply:\s+([\d.]+)\s*%/) || 0.5,
-      late_delivery_max_percent: parseDays(t.late_delivery_charges, /maximum of\s+([\d.]+)\s*%/) || 5,
-      late_delivery_charges: t.late_delivery_charges || 'For delay in supply: 0.5% of the Purchase Order value per week or part thereof, subject to a maximum of 5%',
       country_origin_material_certs: t.country_origin_material_certs || 'Shall be charges extra if required.',
+      escalation_metrics: normalizeEscalation(t.escalation_metrics),
     })
 
     setFollowUps((quotation.follow_ups || []).map(fu => ({
@@ -924,6 +1189,50 @@ export default function EditQuoteModal({ open, onClose, quotation, onSuccess }) 
     setLineItems(prev => prev.filter((_, i) => i !== index))
   }
 
+  const handleRemoveExistingAttachment = async (attachmentId, docIdx) => {
+    try {
+      await api.delete(`/quotations/${quotation.id}/attachments/${attachmentId}/`)
+      setQuoteDocs(prev => prev.map((d, i) => i === docIdx ? { ...d, existing: null } : d))
+      setExistingAttachments(prev => prev.filter(att => att.id !== attachmentId))
+    } catch (err) {
+      console.error('Failed to delete attachment:', err)
+      alert('Failed to delete file. Please try again.')
+    }
+  }
+
+  const renderPlaceholderTab = (title, description) => (
+    <div style={{
+      border: '1px solid #e5e7eb',
+      borderRadius: 8,
+      padding: 24,
+      background: '#f9fafb',
+      fontFamily: FONT,
+      color: '#374151',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: 12,
+      marginBottom: 16
+    }}>
+      <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: PRIMARY }}>{title}</h3>
+      <p style={{ margin: 0, fontSize: '13px', lineHeight: 1.5, color: '#4b5563' }}>
+        {description}
+      </p>
+      <div style={{
+        marginTop: 8,
+        padding: '10px 14px',
+        borderLeft: `3px solid ${PRIMARY}`,
+        background: '#fff',
+        borderRadius: '0 6px 6px 0',
+        fontSize: '12px',
+        color: '#6b7280',
+        fontWeight: 500
+      }}>
+        Note: This section is automatically appended and formatted in the generated PDF proposal using the default template.
+      </div>
+    </div>
+  )
+
+
   const handleSubmit = async () => {
     if (lineItems.length === 0) { alert('Add at least one product'); return }
     setSubmitting(true)
@@ -937,6 +1246,30 @@ export default function EditQuoteModal({ open, onClose, quotation, onSuccess }) 
       if (currency !== quotation.currency) {
         payload.currency = currency
       }
+
+      // Only include quotation_type if it changed
+      if (quotationType !== quotation.quotation_type) {
+        payload.quotation_type = quotationType
+      }
+      
+      const defaultDocsToCopy = quoteDocs
+        .filter(doc => doc.existing && doc.existing.id === 'default')
+        .map(doc => doc.id)
+      if (defaultDocsToCopy.length > 0) {
+        payload.default_docs_to_copy = defaultDocsToCopy
+      }
+      
+      payload.scope_of_supply = scopeOfSupply.filter(x => x.item && x.item.trim())
+      payload.scope_boundary_matrix = scopeBoundary
+      payload.technical_compliance = techCompliance.filter(x => x.customer_specification && x.customer_specification.trim())
+      payload.exclusions_deliverables = exclusionsDeliverables
+      payload.warranty_matrix = warrantyMatrix
+      payload.recommended_spares = recommendedSpares.filter(x => x.spare && x.spare.trim())
+      payload.after_sales_support = afterSalesSupport
+      payload.proposal_index = proposalIndex
+      payload.covering_letter_to = coveringLetterTo
+      payload.covering_letter_subject = coveringLetterSubject
+      payload.covering_letter_body = coveringLetterBody
       
       // Always include follow_ups (they're always sent)
       payload.follow_ups = followUps.filter(fu => fu.follow_up_date).map(fu => ({
@@ -988,9 +1321,19 @@ export default function EditQuoteModal({ open, onClose, quotation, onSuccess }) 
         await api.patch(`/quotations/${quotation.id}/`, payload)
       }
       
+      // Rename category files to keep type association and upload them
+      const docFilesToUpload = quoteDocs
+        .filter(d => d.file)
+        .map(d => {
+          const orig = d.file
+          return new File([orig], `${d.name} - ${orig.name}`, { type: orig.type })
+        })
+
+      const allFilesToUpload = [...files, ...docFilesToUpload]
+
       // Upload new files using the upload_file endpoint
-      if (files.length > 0) {
-        for (const file of files) {
+      if (allFilesToUpload.length > 0) {
+        for (const file of allFilesToUpload) {
           const formData = new FormData()
           formData.append('file', file)
           await api.post(`/quotations/${quotation.id}/upload_file/`, formData, {
@@ -1102,16 +1445,1035 @@ export default function EditQuoteModal({ open, onClose, quotation, onSuccess }) 
                 </div>
               </div>
 
+              {/* Quotation Type */}
+              <div>
+                <div style={sectionTitle}>Quotation Type</div>
+                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
+                  <FL label="Select Quotation Type">
+                    <select
+                      style={selectStyle}
+                      value={quotationType}
+                      onChange={e => setQuotationType(e.target.value)}
+                    >
+                      <option value="Projects">Projects</option>
+                      <option value="Standard Product">Standard Product</option>
+                    </select>
+                  </FL>
+                  <div></div>
+                </div>
+              </div>
+
               <div>
                 <div style={sectionTitle}>Quotation Details</div>
                 {/* Tabs */}
-                <div style={{ display:'flex', gap:0, borderBottom:'1px solid #e5e7eb', marginBottom:20 }}>
-                  {[['products','Product Details'],['terms','Commercial Terms'],['followup','Follow Up'],['files','Files']].map(([key,label]) => (
+                <div style={{ display:'flex', gap:0, borderBottom:'1px solid #e5e7eb', marginBottom:20, overflowX: 'auto', paddingBottom: '4px' }}>
+                  {[
+                    ['documents', 'Quotation Documents'],
+                    ['covering_letter', 'Covering Letter'],
+                    ['scope_matrix', 'Scope of Supply and Scope Matrix'],
+                    ['technical_compliance', 'Technical Compliance Matrix'],
+                    ['products', 'Product Details'],
+                    ['terms', 'Commercial Terms'],
+                    ['exclusions', 'Exclusions & List of Deliverables'],
+                    ['warranty_support', 'Warranty, Spares & After Sales Support'],
+                    ['followup', 'Follow Up'],
+                    ['files', 'Files'],
+                    ['proposal_index', 'Proposal Index'],
+                  ].map(([key,label]) => (
                     <button key={key} onClick={()=>setActiveTab(key)} style={{ padding:'10px 16px', background:'none', border:'none', cursor:'pointer', fontFamily:'Lato, sans-serif', fontSize:'13px', fontWeight:activeTab===key?700:500, color:activeTab===key?'#122C41':'#6b7280', borderBottom:activeTab===key?'2px solid #122C41':'2px solid transparent', marginBottom:-1, whiteSpace:'nowrap' }}>
                       {label}
                     </button>
                   ))}
                 </div>
+
+                {/* ── Quotation Documents tab ── */}
+                {activeTab === 'documents' && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+                      <span style={{ fontSize: '13px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>Quotation Documents List</span>
+                      <button
+                        onClick={() => {
+                          setQuoteDocs(prev => [...prev, { name: '', file: null, isEdit: true, tempName: '' }])
+                        }}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          padding: '6px 12px',
+                          border: 'none',
+                          borderRadius: 6,
+                          background: PRIMARY,
+                          color: '#fff',
+                          fontSize: '12.5px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          fontFamily: FONT
+                        }}
+                      >
+                        <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                        Add Document
+                      </button>
+                    </div>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                      {quoteDocs.map((doc, idx) => (
+                        <div key={idx} style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          padding: '12px 16px',
+                          border: '1px solid #e5e7eb',
+                          borderRadius: 8,
+                          background: '#f9fafb',
+                          fontFamily: FONT
+                        }}>
+                          {doc.isEdit ? (
+                            <div style={{ display: 'flex', gap: 10, flex: 1, alignItems: 'center' }}>
+                              <input
+                                type="text"
+                                style={{ ...inputStyle, padding: '8px 12px' }}
+                                placeholder="Enter Document Name"
+                                value={doc.tempName || ''}
+                                onChange={e => {
+                                  setQuoteDocs(prev => prev.map((d, i) => i === idx ? { ...d, tempName: e.target.value } : d))
+                                }}
+                                onKeyDown={e => {
+                                  if (e.key === 'Enter') {
+                                    if (!doc.tempName?.trim()) { alert('Document name cannot be empty'); return }
+                                    setQuoteDocs(prev => prev.map((d, i) => i === idx ? { ...d, name: d.tempName, isEdit: false } : d))
+                                  }
+                                }}
+                              />
+                              <button
+                                onClick={() => {
+                                  if (!doc.tempName?.trim()) { alert('Document name cannot be empty'); return }
+                                  setQuoteDocs(prev => prev.map((d, i) => i === idx ? { ...d, name: d.tempName, isEdit: false } : d))
+                                }}
+                                style={{
+                                  padding: '8px 16px',
+                                  background: PRIMARY,
+                                  color: '#fff',
+                                  border: 'none',
+                                  borderRadius: 6,
+                                  fontWeight: 600,
+                                  cursor: 'pointer',
+                                  fontFamily: FONT,
+                                  fontSize: '12.5px'
+                                }}
+                              >
+                                Save
+                              </button>
+                              <button
+                                onClick={() => {
+                                  setQuoteDocs(prev => prev.filter((_, i) => i !== idx))
+                                }}
+                                style={{
+                                  background: 'none',
+                                  border: 'none',
+                                  color: '#ef4444',
+                                  cursor: 'pointer',
+                                  padding: 4,
+                                  fontFamily: FONT,
+                                  fontSize: '12.5px'
+                                }}
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          ) : (
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                                <span style={{ fontSize: '13.5px', fontWeight: 600, color: '#374151' }}>{doc.name}</span>
+                                {doc.file && (
+                                  <span style={{ fontSize: '11.5px', color: '#10b981', display: 'flex', alignItems: 'center', gap: 4 }}>
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}><polyline points="20 6 9 17 4 12"/></svg>
+                                    {doc.file.name}
+                                  </span>
+                                )}
+                                {doc.existing && (
+                                  <span style={{ fontSize: '11.5px', color: '#122C41', display: 'flex', alignItems: 'center', gap: 4 }}>
+                                    <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                                    {doc.existing.id === 'default' ? 'Default Document' : (decodeURIComponent(doc.existing.name.split(' - ').slice(1).join(' - ')) || doc.existing.name)} (Attached)
+                                  </span>
+                                )}
+                              </div>
+
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                {doc.file ? (
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                    <button
+                                      onClick={() => {
+                                        const url = URL.createObjectURL(doc.file)
+                                        window.open(url, '_blank')
+                                      }}
+                                      style={{
+                                        background: 'none',
+                                        border: 'none',
+                                        color: '#4b5563',
+                                        cursor: 'pointer',
+                                        fontSize: '12.5px',
+                                        fontFamily: FONT,
+                                        fontWeight: 500,
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: 4
+                                      }}
+                                    >
+                                      <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                      Preview
+                                    </button>
+                                    <button
+                                      onClick={() => {
+                                        setQuoteDocs(prev => prev.map((d, i) => i === idx ? { ...d, file: null } : d))
+                                      }}
+                                      style={{
+                                        background: 'none',
+                                        border: 'none',
+                                        color: '#ef4444',
+                                        cursor: 'pointer',
+                                        fontSize: '12.5px',
+                                        fontFamily: FONT,
+                                        fontWeight: 500
+                                      }}
+                                    >
+                                      Remove File
+                                    </button>
+                                  </div>
+                                ) : doc.existing ? (
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                    <a
+                                      href={doc.existing.url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      style={{
+                                        color: '#6b7280',
+                                        fontSize: '12.5px',
+                                        fontFamily: FONT,
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: 4
+                                      }}
+                                    >
+                                      <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                      View
+                                    </a>
+                                    <button
+                                      onClick={() => handleRemoveExistingAttachment(doc.existing.id, idx)}
+                                      style={{
+                                        background: 'none',
+                                        border: 'none',
+                                        color: '#ef4444',
+                                        cursor: 'pointer',
+                                        fontSize: '12.5px',
+                                        fontFamily: FONT,
+                                        fontWeight: 500
+                                      }}
+                                    >
+                                      Remove
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <label style={{
+                                    padding: '6px 12px',
+                                    border: `1px solid ${PRIMARY}`,
+                                    borderRadius: 6,
+                                    color: PRIMARY,
+                                    background: '#fff',
+                                    fontSize: '12.5px',
+                                    fontWeight: 600,
+                                    cursor: 'pointer',
+                                    fontFamily: FONT
+                                  }}>
+                                    Attach File
+                                    <input
+                                      type="file"
+                                      style={{ display: 'none' }}
+                                      onChange={e => {
+                                        const f = e.target.files[0]
+                                        if (f) {
+                                          setQuoteDocs(prev => prev.map((d, i) => i === idx ? { ...d, file: f } : d))
+                                        }
+                                      }}
+                                    />
+                                  </label>
+                                )}
+                                
+                                  <button
+                                    onClick={async () => {
+                                      if (doc.existing) {
+                                        try {
+                                          await api.delete(`/quotations/${quotation.id}/attachments/${doc.existing.id}/`)
+                                          setExistingAttachments(prev => prev.filter(att => att.id !== doc.existing.id))
+                                        } catch (err) {
+                                          console.error('Failed to delete attachment:', err)
+                                          alert('Failed to delete file from server. Please try again.')
+                                          return
+                                        }
+                                      }
+                                      setQuoteDocs(prev => prev.filter((_, i) => i !== idx))
+                                    }}
+                                    style={{
+                                      background: 'none',
+                                      border: 'none',
+                                      color: '#ef4444',
+                                      cursor: 'pointer',
+                                      padding: 4
+                                    }}
+                                    title="Delete Document"
+                                  >
+                                    <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                                  </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'covering_letter' && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+                    <div>
+                      <h4 style={{ margin: '0 0 12px', fontSize: '15px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>Covering Letter Fields</h4>
+                      <p style={{ margin: '0 0 16px', fontSize: '13px', color: '#6b7280', fontFamily: FONT }}>
+                        Fill in or customize the covering letter fields below. If left blank, they will automatically fall back to the default company credentials.
+                      </p>
+                    </div>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 15 }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        <label style={{ fontSize: '12px', fontWeight: 600, color: '#374151', fontFamily: FONT }}>To / Recipient Field</label>
+                        <textarea
+                          rows={4}
+                          value={coveringLetterTo}
+                          onChange={(e) => setCoveringLetterTo(e.target.value)}
+                          style={{
+                            width: '100%',
+                            padding: '10px 14px',
+                            border: '1px solid #d1d5db',
+                            borderRadius: '6px',
+                            fontFamily: FONT,
+                            fontSize: '13px',
+                            color: '#232323',
+                            outline: 'none',
+                            resize: 'vertical',
+                          }}
+                          placeholder="e.g. To,\nName\nCompany Name\nAddress..."
+                        />
+                      </div>
+
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        <label style={{ fontSize: '12px', fontWeight: 600, color: '#374151', fontFamily: FONT }}>Subject Field</label>
+                        <input
+                          type="text"
+                          value={coveringLetterSubject}
+                          onChange={(e) => setCoveringLetterSubject(e.target.value)}
+                          style={{
+                            width: '100%',
+                            padding: '10px 14px',
+                            border: '1px solid #d1d5db',
+                            borderRadius: '6px',
+                            fontFamily: FONT,
+                            fontSize: '13px',
+                            color: '#232323',
+                            outline: 'none',
+                          }}
+                          placeholder="Subject line..."
+                        />
+                      </div>
+
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        <label style={{ fontSize: '12px', fontWeight: 600, color: '#374151', fontFamily: FONT }}>Letter Body Field</label>
+                        <textarea
+                          rows={12}
+                          value={coveringLetterBody}
+                          onChange={(e) => setCoveringLetterBody(e.target.value)}
+                          style={{
+                            width: '100%',
+                            padding: '10px 14px',
+                            border: '1px solid #d1d5db',
+                            borderRadius: '6px',
+                            fontFamily: FONT,
+                            fontSize: '13px',
+                            color: '#232323',
+                            outline: 'none',
+                            resize: 'vertical',
+                            lineHeight: '1.5',
+                          }}
+                          placeholder="Dear Sir/Madam, ..."
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'scope_matrix' && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+                    {/* Scope of Supply Section */}
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                        <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>Scope of Supply</h4>
+                        <button
+                          onClick={() => setScopeOfSupply(prev => [...prev, { item: '', qty: '' }])}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 6,
+                            padding: '6px 14px',
+                            border: `1px solid ${PRIMARY}`,
+                            borderRadius: 6,
+                            background: '#fff',
+                            color: PRIMARY,
+                            fontSize: '12.5px',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                            fontFamily: FONT
+                          }}
+                        >
+                          <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path d="M12 5v14M5 12h14"/></svg>
+                          Add Supply Item
+                        </button>
+                      </div>
+
+                      {scopeOfSupply.length === 0 ? (
+                        <div style={{ border: '1px dashed #e2e8f0', borderRadius: 8, padding: '20px', textAlign: 'center', color: '#64748b', fontSize: '13px', fontFamily: FONT }}>
+                          No supply items added. Click "Add Supply Item" to populate the scope of supply.
+                        </div>
+                      ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                          {scopeOfSupply.map((row, idx) => (
+                            <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                              <div style={{ flex: 3 }}>
+                                <input
+                                  type="text"
+                                  placeholder="Item description (e.g. Steam Pressure Reducing Station)"
+                                  value={row.item}
+                                  onChange={e => {
+                                    const val = e.target.value
+                                    setScopeOfSupply(prev => prev.map((r, i) => i === idx ? { ...r, item: val } : r))
+                                  }}
+                                  style={{
+                                    width: '100%',
+                                    padding: '8px 12px',
+                                    border: '1px solid #cbd5e1',
+                                    borderRadius: 6,
+                                    fontSize: '13px',
+                                    fontFamily: FONT,
+                                    color: '#334155'
+                                  }}
+                                />
+                              </div>
+                              <div style={{ flex: 1 }}>
+                                <input
+                                  type="text"
+                                  placeholder="Qty (e.g. 1 Set)"
+                                  value={row.qty}
+                                  onChange={e => {
+                                    const val = e.target.value
+                                    setScopeOfSupply(prev => prev.map((r, i) => i === idx ? { ...r, qty: val } : r))
+                                  }}
+                                  style={{
+                                    width: '100%',
+                                    padding: '8px 12px',
+                                    border: '1px solid #cbd5e1',
+                                    borderRadius: 6,
+                                    fontSize: '13px',
+                                    fontFamily: FONT,
+                                    color: '#334155'
+                                  }}
+                                />
+                              </div>
+                              <button
+                                onClick={() => setScopeOfSupply(prev => prev.filter((_, i) => i !== idx))}
+                                style={{
+                                  background: 'none',
+                                  border: 'none',
+                                  cursor: 'pointer',
+                                  color: '#ef4444',
+                                  padding: 4,
+                                  display: 'flex',
+                                  alignItems: 'center'
+                                }}
+                              >
+                                <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <hr style={{ border: 0, borderTop: '1px solid #f1f5f9', margin: 0 }} />
+
+                    {/* Scope Boundary Matrix Section */}
+                    <div>
+                      <h4 style={{ margin: '0 0 14px', fontSize: '15px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>Scope Boundary Matrix</h4>
+                      
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+                        {/* Interactive Selector */}
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                          <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 600, fontFamily: FONT }}>Select items included in your scope:</span>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: '280px', overflowY: 'auto', paddingRight: 6 }}>
+                            {Object.keys(scopeBoundary).map((key) => (
+                              <label key={key} style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 10,
+                                padding: '8px 12px',
+                                background: scopeBoundary[key] ? '#eff6ff' : '#f8fafc',
+                                border: `1px solid ${scopeBoundary[key] ? '#bfdbfe' : '#e2e8f0'}`,
+                                borderRadius: 6,
+                                cursor: 'pointer',
+                                fontSize: '13px',
+                                fontFamily: FONT,
+                                color: scopeBoundary[key] ? '#1e40af' : '#475569',
+                                fontWeight: scopeBoundary[key] ? 600 : 500,
+                                transition: 'all 0.15s ease'
+                              }}>
+                                <input
+                                  type="checkbox"
+                                  checked={scopeBoundary[key]}
+                                  onChange={e => {
+                                    const checked = e.target.checked
+                                    setScopeBoundary(prev => ({ ...prev, [key]: checked }))
+                                  }}
+                                  style={{
+                                    width: '16px',
+                                    height: '16px',
+                                    accentColor: PRIMARY,
+                                    cursor: 'pointer'
+                                  }}
+                                />
+                                {key}
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Real-time Preview Table */}
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                          <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 600, fontFamily: FONT }}>Boundary Matrix Preview:</span>
+                          <div style={{
+                            border: '1px solid #e2e8f0',
+                            borderRadius: 8,
+                            overflow: 'hidden',
+                            fontFamily: FONT
+                          }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', background: '#f1f5f9', borderBottom: '1px solid #e2e8f0', padding: '10px 14px' }}>
+                              <span style={{ fontWeight: 700, fontSize: '12.5px', color: '#334155' }}>Included</span>
+                              <span style={{ fontWeight: 700, fontSize: '12.5px', color: '#334155' }}>Not Included</span>
+                            </div>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', minHeight: '180px' }}>
+                              {/* Included list */}
+                              <div style={{ borderRight: '1px solid #e2e8f0', padding: '12px 14px', background: '#fff' }}>
+                                <ul style={{ margin: 0, paddingLeft: 18, fontSize: '12.5px', color: '#16a34a', lineHeight: '1.7', listStyleType: 'disc' }}>
+                                  {Object.keys(scopeBoundary).filter(k => scopeBoundary[k]).map(k => (
+                                    <li key={k} style={{ fontWeight: 500 }}>{k}</li>
+                                  ))}
+                                  {Object.keys(scopeBoundary).filter(k => scopeBoundary[k]).length === 0 && (
+                                    <span style={{ color: '#94a3b8', fontSize: '12px', fontStyle: 'italic' }}>None selected</span>
+                                  )}
+                                </ul>
+                              </div>
+                              {/* Not Included list */}
+                              <div style={{ padding: '12px 14px', background: '#fff' }}>
+                                <ul style={{ margin: 0, paddingLeft: 18, fontSize: '12.5px', color: '#dc2626', lineHeight: '1.7', listStyleType: 'disc' }}>
+                                  {Object.keys(scopeBoundary).filter(k => !scopeBoundary[k]).map(k => (
+                                    <li key={k} style={{ opacity: 0.8 }}>{k}</li>
+                                  ))}
+                                </ul>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                {activeTab === 'technical_compliance' && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+                      <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>Technical Compliance Matrix</h4>
+                      <button
+                        onClick={() => setTechCompliance(prev => [...prev, { customer_specification: '', compliance: 'Complied', remarks: '' }])}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          padding: '6px 14px',
+                          border: `1px solid ${PRIMARY}`,
+                          borderRadius: 6,
+                          background: '#fff',
+                          color: PRIMARY,
+                          fontSize: '12.5px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          fontFamily: FONT
+                        }}
+                      >
+                        <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path d="M12 5v14M5 12h14"/></svg>
+                        Add Specification Row
+                      </button>
+                    </div>
+
+                    {techCompliance.length === 0 ? (
+                      <div style={{ border: '1px dashed #e2e8f0', borderRadius: 8, padding: '20px', textAlign: 'center', color: '#64748b', fontSize: '13px', fontFamily: FONT }}>
+                        No compliance rows added. Click "Add Specification Row" to populate the technical compliance matrix.
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                        <div style={{ display: 'flex', gap: 12, padding: '0 4px', fontWeight: 600, fontSize: '12px', color: '#64748b', fontFamily: FONT }}>
+                          <span style={{ flex: 2.5 }}>Customer Specification</span>
+                          <span style={{ flex: 1 }}>Compliance</span>
+                          <span style={{ flex: 2.5 }}>Remarks / Reference</span>
+                          <span style={{ width: 24 }}></span>
+                        </div>
+                        {techCompliance.map((row, idx) => (
+                          <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                            <div style={{ flex: 2.5 }}>
+                              <input
+                                type="text"
+                                placeholder="Customer Specification (e.g. MOC of tubes: SS316L)"
+                                value={row.customer_specification}
+                                onChange={e => {
+                                  const val = e.target.value
+                                  setTechCompliance(prev => prev.map((r, i) => i === idx ? { ...r, customer_specification: val } : r))
+                                }}
+                                style={{
+                                  width: '100%',
+                                  padding: '8px 12px',
+                                  border: '1px solid #cbd5e1',
+                                  borderRadius: 6,
+                                  fontSize: '13px',
+                                  fontFamily: FONT,
+                                  color: '#334155'
+                                }}
+                              />
+                            </div>
+                            <div style={{ flex: 1 }}>
+                              <select
+                                value={row.compliance}
+                                onChange={e => {
+                                  const val = e.target.value
+                                  setTechCompliance(prev => prev.map((r, i) => i === idx ? { ...r, compliance: val } : r))
+                                }}
+                                style={{
+                                  width: '100%',
+                                  padding: '8px 12px',
+                                  border: '1px solid #cbd5e1',
+                                  borderRadius: 6,
+                                  fontSize: '13px',
+                                  fontFamily: FONT,
+                                  color: '#334155',
+                                  background: '#fff',
+                                  cursor: 'pointer'
+                                }}
+                              >
+                                <option value="Complied">Complied</option>
+                                <option value="Deviation">Deviation</option>
+                              </select>
+                            </div>
+                            <div style={{ flex: 2.5 }}>
+                              <input
+                                type="text"
+                                placeholder="Remarks / Reference"
+                                value={row.remarks}
+                                onChange={e => {
+                                  const val = e.target.value
+                                  setTechCompliance(prev => prev.map((r, i) => i === idx ? { ...r, remarks: val } : r))
+                                }}
+                                style={{
+                                  width: '100%',
+                                  padding: '8px 12px',
+                                  border: '1px solid #cbd5e1',
+                                  borderRadius: 6,
+                                  fontSize: '13px',
+                                  fontFamily: FONT,
+                                  color: '#334155'
+                                }}
+                              />
+                            </div>
+                            <button
+                              onClick={() => setTechCompliance(prev => prev.filter((_, i) => i !== idx))}
+                              style={{
+                                background: 'none',
+                                border: 'none',
+                                cursor: 'pointer',
+                                color: '#ef4444',
+                                padding: 4,
+                                display: 'flex',
+                                alignItems: 'center'
+                              }}
+                            >
+                              <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+                {activeTab === 'exclusions' && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                    <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>Exclusions & List of Deliverables</h4>
+                    
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+                      {/* Interactive Selector */}
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                        <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 600, fontFamily: FONT }}>Select items included in Deliverables:</span>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: '350px', overflowY: 'auto', paddingRight: 6 }}>
+                          {Object.keys(exclusionsDeliverables).map((key) => (
+                            <label key={key} style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 10,
+                              padding: '8px 12px',
+                              background: exclusionsDeliverables[key] ? '#eff6ff' : '#f8fafc',
+                              border: `1px solid ${exclusionsDeliverables[key] ? '#bfdbfe' : '#e2e8f0'}`,
+                              borderRadius: 6,
+                              cursor: 'pointer',
+                              fontSize: '13px',
+                              fontFamily: FONT,
+                              color: exclusionsDeliverables[key] ? '#1e40af' : '#475569',
+                              fontWeight: exclusionsDeliverables[key] ? 600 : 500,
+                              transition: 'all 0.15s ease'
+                            }}>
+                              <input
+                                type="checkbox"
+                                checked={exclusionsDeliverables[key]}
+                                onChange={e => {
+                                  const checked = e.target.checked
+                                  setExclusionsDeliverables(prev => ({ ...prev, [key]: checked }))
+                                }}
+                                style={{
+                                  width: '16px',
+                                  height: '16px',
+                                  accentColor: PRIMARY,
+                                  cursor: 'pointer'
+                                }}
+                              />
+                              {key}
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Real-time Preview */}
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                        {/* Deliverables List */}
+                        <div>
+                          <span style={{ fontSize: '12.5px', color: '#334155', fontWeight: 700, fontFamily: FONT, display: 'block', marginBottom: 6 }}>LIST OF DELIVERABLES (Included)</span>
+                          <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: '12px 14px', background: '#fff', minHeight: '100px' }}>
+                            <ul style={{ margin: 0, paddingLeft: 18, fontSize: '12.5px', color: '#16a34a', lineHeight: '1.7', listStyleType: 'disc' }}>
+                              {Object.keys(exclusionsDeliverables).filter(k => exclusionsDeliverables[k]).map(k => (
+                                <li key={k} style={{ fontWeight: 500 }}>{k}</li>
+                              ))}
+                              {Object.keys(exclusionsDeliverables).filter(k => exclusionsDeliverables[k]).length === 0 && (
+                                <span style={{ color: '#94a3b8', fontSize: '12px', fontStyle: 'italic' }}>None selected</span>
+                              )}
+                            </ul>
+                          </div>
+                        </div>
+
+                        {/* Exclusions List */}
+                        <div>
+                          <span style={{ fontSize: '12.5px', color: '#334155', fontWeight: 700, fontFamily: FONT, display: 'block', marginBottom: 6 }}>EXCLUSIONS (Not Included)</span>
+                          <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: '12px 14px', background: '#fff', minHeight: '100px' }}>
+                            <ul style={{ margin: 0, paddingLeft: 18, fontSize: '12.5px', color: '#dc2626', lineHeight: '1.7', listStyleType: 'disc' }}>
+                              {Object.keys(exclusionsDeliverables).filter(k => !exclusionsDeliverables[k]).map(k => (
+                                <li key={k} style={{ opacity: 0.8 }}>{k}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                {activeTab === 'warranty_support' && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+                    {/* Warranty Matrix Section */}
+                    <div>
+                      <h4 style={{ margin: '0 0 12px', fontSize: '15px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>WARRANTY MATRIX</h4>
+                      <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, overflow: 'hidden', fontFamily: FONT, marginBottom: 12 }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', background: '#f1f5f9', borderBottom: '1px solid #e2e8f0', padding: '10px 14px', fontWeight: 700, fontSize: '12.5px', color: '#334155' }}>
+                          <span>ITEM</span>
+                          <span>WARRANTY</span>
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column' }}>
+                          {Object.keys(warrantyMatrix).map((key, idx) => (
+                            <div key={key} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', borderBottom: idx < 4 ? '1px solid #e2e8f0' : 'none', padding: '10px 14px', alignItems: 'center', background: '#fff' }}>
+                              <span style={{ fontSize: '13px', fontWeight: 500, color: '#334155' }}>{key}</span>
+                              <select
+                                value={warrantyMatrix[key]}
+                                onChange={e => {
+                                  const val = e.target.value
+                                  setWarrantyMatrix(prev => ({ ...prev, [key]: val }))
+                                }}
+                                style={{
+                                  width: '100%',
+                                  padding: '6px 10px',
+                                  border: '1px solid #cbd5e1',
+                                  borderRadius: 6,
+                                  fontSize: '13px',
+                                  fontFamily: FONT,
+                                  color: '#334155',
+                                  background: '#fff',
+                                  cursor: 'pointer'
+                                }}
+                              >
+                                <option value="18 months from invoice / 12 months from commissioning, whichever earlier">18 months from invoice / 12 months from commissioning, whichever earlier</option>
+                                <option value="12 months">12 months</option>
+                                <option value="Excluded">Excluded</option>
+                              </select>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                      <p style={{ margin: 0, fontSize: '11.5px', lineHeight: 1.5, color: '#64748b', fontStyle: 'italic' }}>
+                        Warranty excludes damage resulting from mishandling, improper storage, negligence, unauthorized modifications or repairs,
+                        misuse, abuse, accident, or operation not in accordance with our installation, operating, or maintenance instructions or by
+                        personnel not authorized by us; defects or deterioration caused by corrosion, erosion, scaling, chemical attack. Warranty
+                        extension and AMC options available on request.
+                      </p>
+                    </div>
+
+                    <hr style={{ border: 0, borderTop: '1px solid #f1f5f9', margin: 0 }} />
+
+                    {/* Recommended Spares Section */}
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                        <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>RECOMMENDED SPARES (2-YEAR OPERATION)</h4>
+                        <button
+                          onClick={() => setRecommendedSpares(prev => [...prev, { spare: '', type: 'Critical', recommended_qty: '', lead_time: '' }])}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 6,
+                            padding: '6px 14px',
+                            border: `1px solid ${PRIMARY}`,
+                            borderRadius: 6,
+                            background: '#fff',
+                            color: PRIMARY,
+                            fontSize: '12.5px',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                            fontFamily: FONT
+                          }}
+                        >
+                          <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path d="M12 5v14M5 12h14"/></svg>
+                          Add Spare Item
+                        </button>
+                      </div>
+
+                      {recommendedSpares.length === 0 ? (
+                        <div style={{ border: '1px dashed #e2e8f0', borderRadius: 8, padding: '20px', textAlign: 'center', color: '#64748b', fontSize: '13px', fontFamily: FONT }}>
+                          No recommended spares added. Click "Add Spare Item" to list operational/commissioning spares.
+                        </div>
+                      ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                          <div style={{ display: 'flex', gap: 12, padding: '0 4px', fontWeight: 600, fontSize: '12px', color: '#64748b', fontFamily: FONT }}>
+                            <span style={{ flex: 2 }}>SPARE</span>
+                            <span style={{ flex: 1 }}>TYPE</span>
+                            <span style={{ flex: 1.5 }}>RECOMMENDED QTY</span>
+                            <span style={{ flex: 1 }}>LEAD TIME</span>
+                            <span style={{ width: 24 }}></span>
+                          </div>
+                          {recommendedSpares.map((row, idx) => (
+                            <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                              <div style={{ flex: 2 }}>
+                                <input
+                                  type="text"
+                                  placeholder="Spare element name"
+                                  value={row.spare}
+                                  onChange={e => {
+                                    const val = e.target.value
+                                    setRecommendedSpares(prev => prev.map((r, i) => i === idx ? { ...r, spare: val } : r))
+                                  }}
+                                  style={{
+                                    width: '100%',
+                                    padding: '8px 12px',
+                                    border: '1px solid #cbd5e1',
+                                    borderRadius: 6,
+                                    fontSize: '13px',
+                                    fontFamily: FONT,
+                                    color: '#334155'
+                                  }}
+                                />
+                              </div>
+                              <div style={{ flex: 1 }}>
+                                <select
+                                  value={row.type}
+                                  onChange={e => {
+                                    const val = e.target.value
+                                    setRecommendedSpares(prev => prev.map((r, i) => i === idx ? { ...r, type: val } : r))
+                                  }}
+                                  style={{
+                                    width: '100%',
+                                    padding: '8px 12px',
+                                    border: '1px solid #cbd5e1',
+                                    borderRadius: 6,
+                                    fontSize: '13px',
+                                    fontFamily: FONT,
+                                    color: '#334155',
+                                    background: '#fff',
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  <option value="Critical">Critical</option>
+                                  <option value="Consumable">Consumable</option>
+                                </select>
+                              </div>
+                              <div style={{ flex: 1.5 }}>
+                                <input
+                                  type="text"
+                                  placeholder="e.g. 1 No. or 2 Sets"
+                                  value={row.recommended_qty}
+                                  onChange={e => {
+                                    const val = e.target.value
+                                    setRecommendedSpares(prev => prev.map((r, i) => i === idx ? { ...r, recommended_qty: val } : r))
+                                  }}
+                                  style={{
+                                    width: '100%',
+                                    padding: '8px 12px',
+                                    border: '1px solid #cbd5e1',
+                                    borderRadius: 6,
+                                    fontSize: '13px',
+                                    fontFamily: FONT,
+                                    color: '#334155'
+                                  }}
+                                />
+                              </div>
+                              <div style={{ flex: 1 }}>
+                                <input
+                                  type="text"
+                                  placeholder="e.g. 4 weeks"
+                                  value={row.lead_time}
+                                  onChange={e => {
+                                    const val = e.target.value
+                                    setRecommendedSpares(prev => prev.map((r, i) => i === idx ? { ...r, lead_time: val } : r))
+                                  }}
+                                  style={{
+                                    width: '100%',
+                                    padding: '8px 12px',
+                                    border: '1px solid #cbd5e1',
+                                    borderRadius: 6,
+                                    fontSize: '13px',
+                                    fontFamily: FONT,
+                                    color: '#334155'
+                                  }}
+                                />
+                              </div>
+                              <button
+                                onClick={() => setRecommendedSpares(prev => prev.filter((_, i) => i !== idx))}
+                                style={{
+                                  background: 'none',
+                                  border: 'none',
+                                  cursor: 'pointer',
+                                  color: '#ef4444',
+                                  padding: 4,
+                                  display: 'flex',
+                                  alignItems: 'center'
+                                }}
+                              >
+                                <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <hr style={{ border: 0, borderTop: '1px solid #f1f5f9', margin: 0 }} />
+
+                    {/* After-Sales Support Section */}
+                    <div>
+                      <h4 style={{ margin: '0 0 12px', fontSize: '15px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>AFTER-SALES SUPPORT</h4>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                        {Object.keys(afterSalesSupport).map(key => (
+                          <div
+                            key={key}
+                            onClick={() => setAfterSalesSupport(prev => ({ ...prev, [key]: !prev[key] }))}
+                            style={{
+                              padding: '8px 16px',
+                              background: afterSalesSupport[key] ? '#eff6ff' : '#f8fafc',
+                              border: `1px solid ${afterSalesSupport[key] ? '#3b82f6' : '#cbd5e1'}`,
+                              borderRadius: 20,
+                              fontSize: '12.5px',
+                              fontWeight: 600,
+                              color: afterSalesSupport[key] ? '#1d4ed8' : '#475569',
+                              cursor: 'pointer',
+                              fontFamily: FONT,
+                              userSelect: 'none',
+                              transition: 'all 0.15s ease'
+                            }}
+                          >
+                            {key}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+                {activeTab === 'proposal_index' && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+                      <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>PROPOSAL INDEX CONFIGURATION</h4>
+                      <span style={{ fontSize: '12px', color: '#64748b', fontFamily: FONT, fontStyle: 'italic' }}>
+                        Toggle sections to include/exclude them from the generated PDF report.
+                      </span>
+                    </div>
+
+                    <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, overflow: 'hidden', fontFamily: FONT }}>
+                      <table style={{ width: '100%', borderCollapse: 'collapse', background: '#fff', fontSize: '13px' }}>
+                        <thead>
+                          <tr style={{ background: '#f1f5f9', borderBottom: '1px solid #e2e8f0', color: '#475569', fontWeight: 700, textAlign: 'left' }}>
+                            <th style={{ padding: '10px 14px', width: '80px' }}>SR.</th>
+                            <th style={{ padding: '10px 14px' }}>SECTION NAME</th>
+                            <th style={{ padding: '10px 14px', width: '100px', textAlign: 'center' }}>INCLUDE</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {Object.keys(proposalIndex).map((key, index) => (
+                            <tr key={key} style={{ borderBottom: index < Object.keys(proposalIndex).length - 1 ? '1px solid #e2e8f0' : 'none', color: '#334155' }}>
+                              <td style={{ padding: '10px 14px', fontWeight: 600, color: '#64748b' }}>{index + 1}</td>
+                              <td style={{ padding: '10px 14px', fontWeight: 500 }}>{key}</td>
+                              <td style={{ padding: '10px 14px', textAlign: 'center' }}>
+                                <input
+                                  type="checkbox"
+                                  checked={proposalIndex[key]}
+                                  onChange={() => {
+                                    setProposalIndex(prev => {
+                                      const newVal = !prev[key]
+                                      if (key === 'Product Description' || key === 'Price Schedule') {
+                                        return {
+                                          ...prev,
+                                          'Product Description': newVal,
+                                          'Price Schedule': newVal
+                                        }
+                                      }
+                                      return {
+                                        ...prev,
+                                        [key]: newVal
+                                      }
+                                    })
+                                  }}
+                                  style={{
+                                    width: '18px',
+                                    height: '18px',
+                                    cursor: 'pointer',
+                                    accentColor: PRIMARY
+                                  }}
+                                />
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
 
                 {/* Product Details tab */}
                 {activeTab === 'products' && (
@@ -1506,40 +2868,45 @@ Actuals to the Customer.
                       </div>
                     </div>
 
-                    {/* 20: Late Delivery Charges */}
+                    {/* 20: Country of Origin / Material certificates */}
                     <div>
-                      <p style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>20) Late Delivery Charges</p>
-                      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: 14 }}>
-                        <FL label="Late Delivery Charges Clause">
-                          <textarea style={{ ...inputStyle, resize: 'vertical', minHeight: 40 }} value={terms.late_delivery_charges}
-                            onChange={e => setTerms(p => ({ ...p, late_delivery_charges: e.target.value }))} />
-                        </FL>
-                        <FL label="Penalty %">
-                          <input type="number" step="0.01" min="0" style={inputStyle}
-                            value={terms.late_delivery_penalty_percent || ''}
-                            onChange={e => {
-                              const pct = e.target.value;
-                              const text = `For delay in supply: ${pct || '____'}% of the Purchase Order value per week or part thereof, subject to a maximum of ${terms.late_delivery_max_percent || '___'}%`;
-                              setTerms(p => ({ ...p, late_delivery_penalty_percent: pct, late_delivery_charges: text }));
-                            }} />
-                        </FL>
-                        <FL label="Max %">
-                          <input type="number" step="0.01" min="0" style={inputStyle}
-                            value={terms.late_delivery_max_percent || ''}
-                            onChange={e => {
-                              const max = e.target.value;
-                              const text = `For delay in supply: ${terms.late_delivery_penalty_percent || '____'}% of the Purchase Order value per week or part thereof, subject to a maximum of ${max || '___'}%`;
-                              setTerms(p => ({ ...p, late_delivery_max_percent: max, late_delivery_charges: text }));
-                            }} />
-                        </FL>
-                      </div>
-                    </div>
-
-                    {/* 21: Country of Origin / Material certificates */}
-                    <div>
-                      <p style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>21) Country of Origin / Material certificates</p>
+                      <p style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>20) Country of Origin / Material certificates</p>
                       <ClauseDropdown options={['Shall be charges extra if required.']}
                         value={terms.country_origin_material_certs} onChange={v => setTerms(p => ({ ...p, country_origin_material_certs: v }))} />
+                    </div>
+
+                    {/* 21: Escalation Matrix */}
+                    <div>
+                      <p style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>21) Escalation Matrix</p>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                        {(terms.escalation_metrics || []).map((row, idx) => (
+                          <div key={idx} style={{ display: 'grid', gridTemplateColumns: '24px 1fr 1fr', gap: 10, alignItems: 'center' }}>
+                            <div style={{ fontSize: '13px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>{idx + 1}.</div>
+                            <FL label="Name">
+                              <input style={inputStyle} value={row.name || ''}
+                                onChange={e => {
+                                  const val = e.target.value;
+                                  setTerms(p => {
+                                    const next = [...(p.escalation_metrics || [])];
+                                    next[idx] = { ...next[idx], name: val };
+                                    return { ...p, escalation_metrics: next };
+                                  });
+                                }} />
+                            </FL>
+                            <FL label="Phone Number">
+                              <input style={inputStyle} value={row.phone || ''}
+                                onChange={e => {
+                                  const val = e.target.value;
+                                  setTerms(p => {
+                                    const next = [...(p.escalation_metrics || [])];
+                                    next[idx] = { ...next[idx], phone: val };
+                                    return { ...p, escalation_metrics: next };
+                                  });
+                                }} />
+                            </FL>
+                          </div>
+                        ))}
+                      </div>
                     </div>
 
                     {/* Quotation-stage-only fields */}
@@ -1668,9 +3035,37 @@ Actuals to the Customer.
             <button onClick={step===1?onClose:()=>setStep(1)} style={outlineBtn}>{step===1?'Cancel':'Back'}</button>
             {step === 1
               ? <button onClick={()=>setStep(2)} style={primaryBtn}>Next</button>
-              : <button onClick={handleSubmit} disabled={submitting} style={{ ...primaryBtn, background:submitting?'#94a3b8':'#122C41', cursor:submitting?'not-allowed':'pointer' }}>
-                  {submitting ? 'Saving...' : 'Save Changes'}
-                </button>
+              : (
+                <>
+                  <button
+                    onClick={async () => {
+                      const token = localStorage.getItem('token')
+                      const headers = token ? { 'Authorization': `Bearer ${token}` } : {}
+                      const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api'
+                      try {
+                        const res = await fetch(`${baseUrl}/documents/quotation/${quotation.id}/pdf/`, { headers })
+                        if (!res.ok) throw new Error('Failed to generate PDF')
+                        const blob = await res.blob()
+                        const blobUrl = URL.createObjectURL(blob)
+                        window.open(blobUrl, '_blank')
+                      } catch (err) {
+                        console.error('Failed to preview PDF:', err)
+                        alert('Failed to generate proposal PDF preview.')
+                      }
+                    }}
+                    style={{
+                      ...outlineBtn,
+                      borderColor: PRIMARY,
+                      color: PRIMARY,
+                    }}
+                  >
+                    Preview Proposal
+                  </button>
+                  <button onClick={handleSubmit} disabled={submitting} style={{ ...primaryBtn, background:submitting?'#94a3b8':'#122C41', cursor:submitting?'not-allowed':'pointer' }}>
+                    {submitting ? 'Saving...' : 'Save Changes'}
+                  </button>
+                </>
+              )
             }
           </div>
         </div>
