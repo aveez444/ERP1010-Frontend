@@ -524,10 +524,16 @@ export default function ManagerQuotationExternalDetail() {
       if (!poNumber.trim()) { alert('Please enter a PO number'); return }
       setSavingPO(true)
       try {
-          await api.patch(`/quotations/${id}/`, { 
+          const payload = { 
               po_number: poNumber,
-              po_date: poDate || null  // ← This should already be there, but ensure it's included
-          })
+          }
+          
+          // Only add po_date if it has a value
+          if (poDate && poDate.trim()) {
+              payload.po_date = poDate
+          }
+          
+          await api.patch(`/quotations/${id}/`, payload)
           await refresh()
           setShowPOModal(false)
           setToast('PO Number saved successfully!')
@@ -559,7 +565,16 @@ export default function ManagerQuotationExternalDetail() {
 
     setSavingPO(true)
     try {
-      await api.patch(`/quotations/${id}/`, { po_number: poNumber })
+      // 🔥 CRITICAL: Save both PO number and PO date before generating OA
+      const payload = { po_number: poNumber }
+      if (poDate && poDate.trim()) {
+        payload.po_date = poDate
+      }
+      
+      // First save the PO details
+      await api.patch(`/quotations/${id}/`, payload)
+      
+      // Then generate the OA
       const res = await api.post('/orders/oa/initialize/', { quotation: quotation.id })
       const oaId = res.data.id
       setShowPOModal(false)
