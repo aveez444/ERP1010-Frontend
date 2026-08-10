@@ -201,6 +201,7 @@ export default function QuotationExternalDetail() {
   const [toast, setToast]                       = useState(null)
   const [showPOModal, setShowPOModal]           = useState(false)
   const [poNumber, setPoNumber]                 = useState('')
+  const [poDate, setPoDate] = useState('')  // ← ADD THIS
   const [savingPO, setSavingPO]                 = useState(false)
   const [showEditModal, setShowEditModal]       = useState(false)
   const [clientActionLoading, setClientActionLoading] = useState(null)
@@ -209,6 +210,7 @@ export default function QuotationExternalDetail() {
   const [sendingQuotation, setSendingQuotation] = useState(false)
   const [oaBlockMsg, setOaBlockMsg]             = useState('')
   const [activeTab, setActiveTab]               = useState('details')
+  
   
   // Add these new states
   const [showAddFollowUpModal, setShowAddFollowUpModal] = useState(false)
@@ -225,6 +227,7 @@ export default function QuotationExternalDetail() {
     const r = await api.get(`/quotations/${id}/`)
     setQuotation(r.data)
     setPoNumber(r.data.po_number || '')
+    setPoDate(r.data.po_date || '')  // ← ADD THIS
   }
 
   useEffect(() => {
@@ -323,19 +326,23 @@ export default function QuotationExternalDetail() {
     }
   }
 
+  // In QuotationExternalDetail.jsx, the handleSavePO function:
   const handleSavePO = async () => {
-    if (!poNumber.trim()) { alert('Please enter a PO number'); return }
-    setSavingPO(true)
-    try {
-      await api.patch(`/quotations/${id}/`, { po_number: poNumber })
-      await refresh()
-      setShowPOModal(false)
-      setToast('PO Number saved successfully!')
-    } catch (err) {
-      alert(err?.response?.data ? JSON.stringify(err.response.data) : 'Failed to save PO number')
-    } finally {
-      setSavingPO(false)
-    }
+      if (!poNumber.trim()) { alert('Please enter a PO number'); return }
+      setSavingPO(true)
+      try {
+          await api.patch(`/quotations/${id}/`, { 
+              po_number: poNumber,
+              po_date: poDate || null  // ← This is correct, but ensure poDate state is set
+          })
+          await refresh()
+          setShowPOModal(false)
+          setToast('PO Number saved successfully!')
+      } catch (err) {
+          alert(err?.response?.data ? JSON.stringify(err.response.data) : 'Failed to save PO number')
+      } finally {
+          setSavingPO(false)
+      }
   }
 
   const handleGenerateOA = async () => {
@@ -451,8 +458,12 @@ export default function QuotationExternalDetail() {
             onQuotationSent={refresh}  // ← Add this line
           />
           
-
-          <button onClick={() => { setShowPOModal(true); setOaBlockMsg('') }} style={primaryBtn}>
+            <button onClick={() => { 
+                setShowPOModal(true); 
+                setOaBlockMsg(''); 
+                setPoNumber(quotation.po_number || '');  // ← Set existing PO number
+                setPoDate(quotation.po_date || '');      // ← Set existing PO date (ADD THIS)
+            }} style={primaryBtn}>
             <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
             {quotation.po_number ? 'Update PO Number' : 'Enter PO Number'}
           </button>
@@ -842,12 +853,13 @@ export default function QuotationExternalDetail() {
           <div onClick={() => setShowPOModal(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 1000 }} />
           <div style={{ position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%,-50%)', background: '#fff', borderRadius: 12, width: '90%', maxWidth: 560, zIndex: 1001, boxShadow: '0 24px 80px rgba(0,0,0,0.22)' }}>
             <div style={{ padding: '22px 28px 16px', borderBottom: '1px solid #f0f0f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={{ fontWeight: 700, fontSize: '18px', color: '#122C41', fontFamily: 'Lato, sans-serif' }}>Enter PO Number</span>
+              <span style={{ fontWeight: 700, fontSize: '18px', color: '#122C41', fontFamily: 'Lato, sans-serif' }}>Purchase Order Details</span>
               <button onClick={() => setShowPOModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9ca3af' }}>
                 <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path d="M18 6L6 18M6 6l12 12" strokeLinecap="round"/></svg>
               </button>
             </div>
             <div style={{ padding: '24px 28px', display: 'flex', flexDirection: 'column', gap: 22 }}>
+              {/* Quotation Number - Read Only */}
               <div>
                 <div style={{ fontSize: '13px', fontWeight: 600, color: '#374151', fontFamily: 'Lato, sans-serif', marginBottom: 8 }}>Quotation Number</div>
                 <div style={{ position: 'relative' }}>
@@ -856,16 +868,32 @@ export default function QuotationExternalDetail() {
                     style={{ width: '100%', padding: '11px 14px', border: '2px solid #122C41', borderRadius: 7, fontSize: '14px', fontWeight: 600, fontFamily: 'Lato, sans-serif', color: '#122C41', background: '#f9fafb', outline: 'none', boxSizing: 'border-box' }} />
                 </div>
               </div>
+              
+              {/* PO Number - Editable */}
               <div>
-                <div style={{ fontSize: '13px', fontWeight: 600, color: '#374151', fontFamily: 'Lato, sans-serif', marginBottom: 8 }}>PO Number</div>
+                <div style={{ fontSize: '13px', fontWeight: 600, color: '#374151', fontFamily: 'Lato, sans-serif', marginBottom: 8 }}>PO Number *</div>
                 <div style={{ position: 'relative' }}>
                   <span style={{ position: 'absolute', top: -9, left: 10, background: '#fff', padding: '0 4px', fontSize: '11px', color: '#6b7280', fontFamily: 'Lato, sans-serif', zIndex: 1 }}>Purchase Order Number</span>
-                  <textarea
+                  <input
+                    type="text"
                     value={poNumber}
                     onChange={e => setPoNumber(e.target.value)}
                     placeholder="Enter Purchase Order Number"
-                    rows={3}
-                    style={{ width: '100%', padding: '11px 14px', border: '1px solid #d1d5db', borderRadius: 7, fontSize: '13px', fontFamily: 'Lato, sans-serif', outline: 'none', resize: 'vertical', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '11px 14px', border: '1px solid #d1d5db', borderRadius: 7, fontSize: '13px', fontFamily: 'Lato, sans-serif', outline: 'none', boxSizing: 'border-box' }}
+                  />
+                </div>
+              </div>
+              
+              {/* PO Date - NEW */}
+              <div>
+                <div style={{ fontSize: '13px', fontWeight: 600, color: '#374151', fontFamily: 'Lato, sans-serif', marginBottom: 8 }}>PO Date</div>
+                <div style={{ position: 'relative' }}>
+                  <span style={{ position: 'absolute', top: -9, left: 10, background: '#fff', padding: '0 4px', fontSize: '11px', color: '#6b7280', fontFamily: 'Lato, sans-serif', zIndex: 1 }}>Purchase Order Date</span>
+                  <input
+                    type="date"
+                    value={poDate}
+                    onChange={e => setPoDate(e.target.value)}
+                    style={{ width: '100%', padding: '11px 14px', border: '1px solid #d1d5db', borderRadius: 7, fontSize: '13px', fontFamily: 'Lato, sans-serif', outline: 'none', boxSizing: 'border-box' }}
                   />
                 </div>
               </div>
@@ -878,7 +906,7 @@ export default function QuotationExternalDetail() {
                 </div>
               )}
               <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-                <button onClick={() => { setShowPOModal(false); setOaBlockMsg('') }} style={outlineBtn}>Back</button>
+                <button onClick={() => { setShowPOModal(false); setOaBlockMsg('') }} style={outlineBtn}>Cancel</button>
                 <button
                   onClick={handleSavePO}
                   disabled={savingPO || !poNumber.trim()}

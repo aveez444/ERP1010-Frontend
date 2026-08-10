@@ -1,325 +1,368 @@
-import { useEffect, useState } from "react";
+// pages/manager/ManagerDashboard.jsx
+
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import api from "../../api/axios";
-import ManagerDashboardCharts from "./ManagerDashboardCharts";
+import { SalesTrendChart, DomesticExportSplit } from "../employee/DashboardCharts";
+import DashboardFunnel from "../employee/DashboardFunnel";
+import { formatMoney, formatChange, formatShortDate } from "../employee/dashboardFormat";
+import {
+  EmployeePerformanceTable,
+  TopCustomersPanel,
+  BottlenecksPanel,
+  PipelineByStage,
+} from "./ManagerDashboardPanels";
+import ManagerDashboardProducts from "./ManagerDashboardProducts";
 import NewEnquiryModal from "../../components/modals/NewEnquiryModal";
 import Toast from "../../components/Toast";
 import dashboardBanner from "../../assets/dashboard-banner.png";
-import "../../styles/dashboard.css";
+import "../employee/employeeDashboard.css";
+import "./managerDashboard.css";
 
-function formatNum(n) {
-  if (!n || n === 0) return "₹0";
-  const absN = Math.abs(Number(n));
-  if (absN >= 10000000) return `₹${(absN / 10000000).toFixed(2)} Cr`;
-  if (absN >= 100000) return `₹${(absN / 100000).toFixed(2)} L`;
-  return `₹${Number(n).toLocaleString("en-IN")}`;
-}
-
-function formatPercent(pct) {
-  return `${Number(pct || 0).toFixed(1)}%`;
-}
-
-function getOrdinalDate() {
-  const today = new Date();
-  const d = String(today.getDate()).padStart(2, "0");
-  const m = String(today.getMonth() + 1).padStart(2, "0");
-  return `${d}/${m}/${today.getFullYear()}`;
-}
+const PERIOD_OPTIONS = [
+  { value: "today", label: "Today" },
+  { value: "this_week", label: "This Week" },
+  { value: "this_month", label: "This Month" },
+  { value: "this_quarter", label: "This Quarter" },
+  { value: "this_year", label: "This Year" },
+  { value: "custom", label: "Custom Range" },
+];
 
 export default function ManagerDashboard() {
-  const [data, setData]           = useState(null);
-  const [loading, setLoading]     = useState(true);
-  const [showModal, setShowModal] = useState(false);
-  const [toast, setToast]         = useState(null);
-  const [enquiries, setEnquiries] = useState([]);
+  const navigate = useNavigate();
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [toast, setToast] = useState(null);
 
-  const fetchData = async () => {
-    try {
-      setLoading(true);
-      const [dashRes, enqRes] = await Promise.all([
-        api.get("/dashboard/manager/"),
-        api.get("/enquiries/?page_size=10"),
-      ]);
-      setData(dashRes.data);
-      const enqList = Array.isArray(enqRes.data)
-        ? enqRes.data
-        : enqRes.data?.results || [];
-      setEnquiries(enqList);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
+  const [period, setPeriod] = useState("this_month");
+  const [customStart, setCustomStart] = useState("");
+  const [customEnd, setCustomEnd] = useState("");
+
+  const bottlenecksRef = useRef(null);
+
+  useEffect(() => {
+    if (period !== "custom" || (customStart && customEnd)) {
+      fetchDashboard();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [period, customStart, customEnd]);
+
+  const fetchDashboard = () => {
+    setLoading(true);
+    setError(null);
+
+    const params = { period };
+    if (period === "custom") {
+      params.start_date = customStart;
+      params.end_date = customEnd;
+    }
+
+    api
+      .get("/dashboard/manager/", { params })
+      .then((res) => setData(res.data?.data))
+      .catch((err) => {
+        console.error(err);
+        setError("Could not load dashboard data. Try again.");
+      })
+      .finally(() => setLoading(false));
   };
 
-  useEffect(() => { fetchData(); }, []);
-
-  const {
-    summary_cards,
-    sales_pipeline,
-    mom_sales_target,
-    leaderboard,
-    revenue_by_product_line,
-    sales_funnel,
-    sales_metrics,
-    date_range,
-  } = data || {};
-
-  // Logic to fix the "Empty Sales Reps" issue:
-  // We check sales_pipeline first, then fallback to leaderboard names, then fallback to MoM target keys
-  const repsList = sales_pipeline?.sales_reps || leaderboard || 
-    (mom_sales_target?.sales_reps ? Object.keys(mom_sales_target.sales_reps).map(name => ({ name })) : []);
-
-  const achievedTarget   = summary_cards?.achieved_target;
-  const atRisk           = summary_cards?.at_risk_enquiries;
-  const stalled          = summary_cards?.stalled_deals;
-  const pendingFollowups = summary_cards?.pending_followups;
-
-  const formatDateRange = () =>
-    date_range ? `${date_range.start} – ${date_range.end}` : "This month";
-
-  if (loading)
-    return (
-      <div className="dashboard-wrapper">
-        <div className="dashboard-banner" style={{ backgroundImage: `url(${dashboardBanner})` }}>
-          <div className="dashboard-title">Dashboard</div>
-        </div>
-        <div className="stats-row">
-          {[...Array(4)].map((_, i) => (
-            <div key={i} className="stat-card skeleton" style={{ height: 110 }} />
-          ))}
-        </div>
-      </div>
-    );
+  const kpis = data?.kpis;
+  const periodRange = data?.period?.current;
 
   return (
-    <div className="dashboard-wrapper" style={{ backgroundColor: "#F8FAFC", paddingBottom: "40px" }}>
-
-      {/* ─── BANNER ─── */}
-      <div
-        className="dashboard-banner"
-        style={{ 
-          backgroundImage: `linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.3)), url(${dashboardBanner})`,
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          padding: '0 40px',
-          height: '180px',
-          borderRadius: '16px'
-        }}
-      >
-        <div>
-          <div className="dashboard-title" style={{ fontSize: '32px', textShadow: '0 2px 4px rgba(0,0,0,0.2)' }}>Manager Overview</div>
-          <div style={{ color: 'white', opacity: 0.9, marginTop: 4 }}>{formatDateRange()}</div>
-        </div>
-        <button
-          onClick={() => setShowModal(true)}
-          style={{
-            background: "#19364A",
-            border: "2px solid rgba(255,255,255,0.8)",
-            color: "white",
-            padding: "12px 24px",
-            borderRadius: 10,
-            cursor: "pointer",
-            fontWeight: 700,
-            fontSize: 14,
-            boxShadow: '0 4px 12px rgba(0,0,0,0.2)'
-          }}
+    <div className="ed-wrapper md-wrapper">
+      {/* ─── HEADER / BANNER + OVERLAPPING KPI STRIP ─── */}
+      <div className="md-hero">
+        <div
+          className="ed-banner"
+          style={{ backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.88), rgba(11,30,45,0.55)), url(${dashboardBanner})` }}
         >
-          + Create New Enquiry
-        </button>
-      </div>
-
-      {/* ─── STAT CARDS ─── */}
-      <div className="stats-row" style={{ marginTop: '-40px', position: 'relative', zIndex: 5 }}>
-        {[
-          { label: "Team Performance (INR)", value: formatNum(achievedTarget?.achieved), sub: `Target: ${formatNum(achievedTarget?.target)}` },
-          { label: "At Risk Enquiries",              value: atRisk?.count ?? 0,                  sub: "Due within 7 days" },
-          { label: "Stalled Deals",                  value: stalled?.count ?? 0,                 sub: "No activity in 14+ days" },
-          { label: "Pending Follow-Ups",             value: pendingFollowups ?? 0,               sub: "Due today or overdue" },
-        ].map((c, i) => (
-          <div key={i} className="stat-card" style={{ border: '1px solid #E2E8F0', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}>
-            <div className="stat-title" style={{ fontWeight: 600, color: '#64748B' }}>{c.label}</div>
-            <div className="stat-value" style={{ color: '#0F172A', margin: '8px 0' }}>{c.value}</div>
-            <div className="stat-sub" style={{ color: '#94A3B8' }}>{c.sub}</div>
-          </div>
-        ))}
-      </div>
-
-      {/* ─── QUOTATIONS + SALES PIPELINE ─── */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 26, marginTop: 40 }}>
-
-        {/* Quotations Section */}
-        <div style={{ background: 'white', padding: 24, borderRadius: 16, border: '1px solid #E2E8F0' }}>
-          <div style={styles.sectionHeader}>
-            <span style={styles.sectionTitle}>Recent Quotations ↗</span>
-            <span style={styles.pill}>Today ({getOrdinalDate()}) ▾</span>
-          </div>
-
-          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            {enquiries.length > 0 ? enquiries.slice(0, 4).map((e, i) => (
-              <div key={i} style={styles.enquiryCard}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                  <span style={{ fontSize: 13, fontWeight: 800, color: "#2563EB", letterSpacing: '0.5px' }}>{e.enquiry_number || "NO-ID"}</span>
-                  <span style={{ fontSize: 11, background: '#EFF6FF', color: '#2563EB', padding: '2px 8px', borderRadius: 4, fontWeight: 600 }}>{e.status || 'NEW'}</span>
-                </div>
-
-                <div style={styles.enquiryInfoRow}>
-                  <span style={{ fontWeight: 700, color: "#1E293B" }}>{e.customer_detail?.company_name || "Unknown Client"}</span>
-                  <span style={{ color: "#94A3B8" }}>•</span>
-                  <span style={{ color: "#64748B", fontSize: 13 }}>{e.customer_detail?.city || "Unknown City"}</span>
-                </div>
-
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1.2fr", gap: 8, fontSize: 13, marginTop: 12 }}>
-                  <div style={{ color: "#64748B" }}>Rep: <span style={{ color: "#334155", fontWeight: 600 }}>{e.assigned_to_name || "Unassigned"}</span></div>
-                  <div style={{ color: "#64748B", textAlign: 'right' }}>Value: <span style={{ color: "#0F172A", fontWeight: 700 }}>INR {formatNum(e.prospective_value)}</span></div>
-                </div>
+          <div>
+            <div className="ed-banner-eyebrow">Manager Overview · Team-wide</div>
+            <div className="ed-banner-title">Sales &amp; Marketing Command Center</div>
+            {periodRange && (
+              <div className="ed-banner-range">
+                {formatShortDate(periodRange.start_date)} – {formatShortDate(periodRange.end_date)}
               </div>
-            )) : (
-              <div style={{ textAlign: 'center', padding: '40px 0', color: '#94A3B8' }}>No active enquiries.</div>
             )}
           </div>
+
+          <div className="ed-banner-actions">
+            <div className="ed-period-select">
+              <select value={period} onChange={(e) => setPeriod(e.target.value)}>
+                {PERIOD_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <button className="ed-primary-btn" onClick={() => setModalOpen(true)}>
+              + New Enquiry
+            </button>
+          </div>
         </div>
 
-        {/* Sales Pipeline Section */}
-        <div style={{ background: 'white', padding: 24, borderRadius: 16, border: '1px solid #E2E8F0' }}>
-          <div style={styles.sectionHeader}>
-            <span style={styles.sectionTitle}>Sales Pipeline ↗</span>
-            <span style={styles.pill}>{formatDateRange()} ▾</span>
-          </div>
+        {/* ─── KPI STRIP (overlaps banner bottom edge) ─── */}
+        <div className="md-kpi-grid md-kpi-overlap">
+          {loading || !kpis
+            ? [...Array(8)].map((_, i) => <div key={i} className="ed-kpi-card ed-skeleton" />)
+            : [
+                {
+                  label: "Confirmed Sales",
+                  value: formatMoney(kpis.confirmed_sales.value),
+                  change: formatChange(kpis.confirmed_sales.change_percentage),
+                  onClick: () => navigate("/manager/orders"),
+                  definition: data.definitions?.confirmed_sales,
+                },
+                {
+                  label: "Collected",
+                  value: formatMoney(kpis.collected.value),
+                  change: formatChange(kpis.collected.change_percentage),
+                  onClick: () => navigate("/manager/proforma-invoice"),
+                  definition: data.definitions?.collected,
+                },
+                {
+                  label: "Outstanding",
+                  value: formatMoney(kpis.outstanding.value),
+                  change: formatChange(kpis.outstanding.change_percentage),
+                  onClick: () => navigate("/manager/proforma-invoice"),
+                  definition: data.definitions?.outstanding,
+                },
+                {
+                  label: "Quoted Business",
+                  value: formatMoney(kpis.quoted_business.value),
+                  change: formatChange(kpis.quoted_business.change_percentage),
+                  onClick: () => navigate("/manager/quotations"),
+                  definition: data.definitions?.quoted_business,
+                },
+                {
+                  label: "Open Opportunities",
+                  value: kpis.open_opportunities.value,
+                  sub: formatMoney(kpis.open_opportunities.pipeline_value),
+                  onClick: () => navigate("/manager/enquiries"),
+                  definition: data.definitions?.open_opportunities,
+                },
+                {
+                  label: "New Enquiries",
+                  value: kpis.new_enquiries.value,
+                  change: formatChange(kpis.new_enquiries.change_percentage),
+                  onClick: () => navigate("/manager/enquiries"),
+                  definition: data.definitions?.new_enquiries,
+                },
+                {
+                  label: "Confirmed Orders",
+                  value: kpis.orders.value,
+                  change: formatChange(kpis.orders.change_percentage),
+                  onClick: () => navigate("/manager/orders"),
+                },
+                {
+                  label: "Needs Attention",
+                  value: kpis.attention.value,
+                  sub: "overdue + expiring soon",
+                  tone: kpis.attention.value > 0 ? "warning" : "neutral",
+                  onClick: () => bottlenecksRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }),
+                  definition: data.definitions?.bottlenecks,
+                },
+              ].map((card, i) => (
+                <button
+                  key={i}
+                  className={`ed-kpi-card${card.tone ? ` ed-kpi-${card.tone}` : ""}`}
+                  onClick={card.onClick}
+                  title={card.definition || undefined}
+                >
+                  <div className="ed-kpi-label">{card.label}</div>
+                  <div className="ed-kpi-value">{card.value}</div>
+                  {card.change && (
+                    <div className={`ed-kpi-change ed-change-${card.change.tone}`}>
+                      {card.change.label} <span className="ed-kpi-change-sub">vs last period</span>
+                    </div>
+                  )}
+                  {card.sub && !card.change && <div className="ed-kpi-sub">{card.sub}</div>}
+                </button>
+              ))}
+        </div>
+      </div>
 
-          <div style={{
-            background: "#0F172A",
-            borderRadius: 14,
-            display: "grid",
-            gridTemplateColumns: "1fr 1fr",
-            overflow: "hidden",
-            marginBottom: 24,
-            boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)'
-          }}>
-            <div style={{ padding: "24px" }}>
-              <div style={{ fontSize: 12, color: "#94A3B8", textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 8 }}>Total Pipeline</div>
-              <div style={{ fontSize: 26, fontWeight: 800, color: "#FFFFFF" }}>{formatNum(sales_pipeline?.total_pipeline_value)}</div>
-            </div>
-            <div style={{ padding: "24px", background: "rgba(255,255,255,0.05)", borderLeft: "1px solid rgba(255,255,255,0.1)" }}>
-              <div style={{ fontSize: 12, color: "#94A3B8", textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 8 }}>Coverage Ratio</div>
-              <div style={{ fontSize: 26, fontWeight: 800, color: "#10B981" }}>{sales_pipeline?.coverage_ratio || 0}x</div>
-            </div>
-          </div>
+      {period === "custom" && (
+        <div className="ed-custom-range">
+          <label>
+            From
+            <input type="date" value={customStart} onChange={(e) => setCustomStart(e.target.value)} />
+          </label>
+          <label>
+            To
+            <input type="date" value={customEnd} onChange={(e) => setCustomEnd(e.target.value)} />
+          </label>
+        </div>
+      )}
 
-          <div style={styles.sectionHeader}>
-            <span style={{ fontSize: 16, fontWeight: 700 }}>Team Breakdown</span>
-            <span style={{ color: "#64748B", fontSize: 12 }}>{repsList.length} Members</span>
-          </div>
+      {error && (
+        <div className="ed-error-banner">
+          {error} <button onClick={fetchDashboard}>Retry</button>
+        </div>
+      )}
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 12 }}>
-            {repsList.length > 0 ? repsList.map((rep, i) => (
-              <div key={i} style={{
-                background: "#F8FAFC",
-                border: "1px solid #E2E8F0",
-                borderRadius: 12,
-                padding: "16px",
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 4
-              }}>
-                <div style={{ fontSize: 14, fontWeight: 700, color: "#1E293B" }}>{rep.name || rep.username}</div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                   <span style={{ fontSize: 13, color: "#64748B" }}>{formatNum(rep.achieved || 0)}</span>
-                   <span style={{ fontSize: 12, fontWeight: 700, color: "#10B981" }}>{rep.coverage_ratio || 0}x</span>
-                </div>
-              </div>
-            )) : (
-              <div style={{ gridColumn: '1/-1', textAlign: 'center', padding: 20, color: '#94A3B8' }}>No Sales Representatives found.</div>
-            )}
+      {/* ─── SIGNATURE: PIPELINE FLOW ─── */}
+      <div className="ed-panel ed-panel-dark">
+        <div className="ed-panel-header">
+          <span className="ed-panel-title">Team Pipeline Flow</span>
+          <span className="ed-panel-sub">Tenant-wide conversion, this period</span>
+        </div>
+        {loading ? (
+          <div className="ed-chart-skeleton" style={{ height: 140, background: "rgba(255,255,255,0.06)" }} />
+        ) : (
+          <DashboardFunnel funnel={data?.funnel} />
+        )}
+      </div>
+
+      {/* ─── EMPLOYEE PERFORMANCE ─── */}
+      <div className="ed-panel">
+        <div className="ed-panel-header">
+          <span className="ed-panel-title">Team Performance</span>
+          <span className="ed-panel-sub">Ranked by confirmed sales this period</span>
+        </div>
+        {loading ? (
+          <div className="ed-skeleton" style={{ height: 220 }} />
+        ) : (
+          <EmployeePerformanceTable data={data?.employee_performance} />
+        )}
+      </div>
+
+      {/* ─── TREND + DOMESTIC/EXPORT ─── */}
+      <div className="ed-mid-grid">
+        <div className="ed-panel">
+          <div className="ed-panel-header">
+            <span className="ed-panel-title">Confirmed Sales Trend</span>
+            <button className="ed-view-all" onClick={() => navigate("/manager/orders")}>
+              View Orders ↗
+            </button>
+          </div>
+          <SalesTrendChart data={data?.sales_trend} loading={loading} />
+        </div>
+
+        <div className="ed-panel">
+          <div className="ed-panel-header">
+            <span className="ed-panel-title">Domestic vs Export</span>
+          </div>
+          <DomesticExportSplit data={data?.domestic_export} loading={loading} />
+          <div className="ed-mini-stat">
+            <span className="ed-mini-stat-label">Avg. Order Value</span>
+            <span className="ed-mini-stat-value">
+              {loading ? "—" : formatMoney(data?.sales_metrics?.average_order_value)}
+            </span>
           </div>
         </div>
       </div>
 
-      {/* ─── CHARTS ─── */}
-      <div style={{ marginTop: 32 }}>
-        <ManagerDashboardCharts
-          momSalesTarget={mom_sales_target}
-          revenueByProduct={revenue_by_product_line}
-          leaderboard={leaderboard}
-          salesFunnel={sales_funnel}
-          loading={loading}
-          dateRange={formatDateRange()}
-        />
-      </div>
-
-      {/* ─── SALES METRICS ─── */}
-      <div style={{ marginTop: 32, background: 'white', padding: 30, borderRadius: 16, border: '1px solid #E2E8F0' }}>
-        <div style={styles.sectionHeader}>
-          <span style={styles.sectionTitle}>Key Sales Metrics</span>
-          <span style={styles.pill}>{formatDateRange()} ▾</span>
+      {/* ─── PIPELINE BY STAGE + TOP CUSTOMERS ─── */}
+      <div className="ed-mid-grid">
+        <div className="ed-panel">
+          <div className="ed-panel-header">
+            <span className="ed-panel-title">Pipeline by Stage</span>
+            <button className="ed-view-all" onClick={() => navigate("/manager/enquiries")}>
+              View All ↗
+            </button>
+          </div>
+          {loading ? (
+            <div className="ed-skeleton" style={{ height: 140 }} />
+          ) : (
+            <PipelineByStage
+              byStage={data?.pipeline?.by_stage}
+              totalCount={data?.pipeline?.total_count}
+              totalValue={data?.pipeline?.total_value}
+            />
+          )}
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 24 }}>
-          {[
-            { label: "Avg Sales Cycle",            value: `${sales_metrics?.sales_cycle_days || 0} Days`, color: '#3B82F6' },
-            { label: "Average Win Rate",          value: formatPercent(sales_metrics?.win_rate), color: '#10B981' },
-            { label: "Repeat Business",   value: formatPercent(sales_metrics?.repeat_customer_ratio), color: '#8B5CF6' },
-          ].map((m, i) => (
-            <div key={i} style={{
-              background: "#F8FAFC", borderRadius: 14,
-              border: "1px solid #e5e7eb", padding: "28px",
-              textAlign: "center", position: 'relative'
-            }}>
-              <div style={{ fontSize: 13, color: "#64748B", marginBottom: 12, fontWeight: 600, textTransform: 'uppercase' }}>{m.label}</div>
-              <div style={{ fontSize: 36, fontWeight: 800, color: m.color }}>{m.value}</div>
-              <div style={{ fontSize: 12, color: "#64748B", marginTop: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
-                <span style={{ color: '#10B981' }}>▲ 12%</span> vs last month
-              </div>
-            </div>
-          ))}
+
+        <div className="ed-panel">
+          <div className="ed-panel-header">
+            <span className="ed-panel-title">Top Customers</span>
+            <button className="ed-view-all" onClick={() => navigate("/manager/customers")}>
+              View All ↗
+            </button>
+          </div>
+          {loading ? (
+            <div className="ed-skeleton" style={{ height: 200 }} />
+          ) : (
+            <TopCustomersPanel data={data?.top_customers} />
+          )}
         </div>
       </div>
 
-      <NewEnquiryModal
-        open={showModal}
-        onClose={() => setShowModal(false)}
-        onSuccess={(msg) => { setToast(msg); fetchData(); }}
+      {/* ─── PRODUCT ANALYTICS ─── */}
+      <ManagerDashboardProducts
+        period={period}
+        customStart={customStart}
+        customEnd={customEnd}
       />
+
+      {/* ─── RECENT CONFIRMED BUSINESS ─── */}
+      <div className="ed-panel">
+        <div className="ed-panel-header">
+          <span className="ed-panel-title">Recent Confirmed Business</span>
+          <button className="ed-view-all" onClick={() => navigate("/manager/orders")}>
+            View All ↗
+          </button>
+        </div>
+        {loading ? (
+          <div className="ed-skeleton" style={{ height: 180 }} />
+        ) : data?.recent_business?.length > 0 ? (
+          <div className="ed-recent-list">
+            {data.recent_business.map((order) => (
+              <button
+                key={order.id}
+                className="ed-recent-row"
+                onClick={() => navigate(`/manager/orders/${order.id}`)}
+              >
+                <div className="ed-recent-main">
+                  <span className="ed-recent-number">{order.order_number || "—"}</span>
+                  <span className="ed-recent-customer">{order.customer || "Unknown customer"}</span>
+                </div>
+                <div className="ed-recent-side">
+                  <span className="ed-recent-value">{formatMoney(order.value)}</span>
+                  <span className="ed-recent-date">{formatShortDate(order.date)}</span>
+                </div>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="ed-empty-state">
+            <div className="ed-empty-icon">📦</div>
+            <div className="ed-empty-title">No confirmed orders yet this period</div>
+            <div className="ed-empty-sub">Team orders will show here once quotations convert.</div>
+          </div>
+        )}
+      </div>
+
+      {/* ─── BOTTLENECKS ─── */}
+      <div className="ed-panel" ref={bottlenecksRef}>
+        <div className="ed-panel-header">
+          <span className="ed-panel-title">Needs Attention</span>
+          <span className="ed-panel-sub">Actionable, not vanity metrics</span>
+        </div>
+        {loading ? (
+          <div className="ed-skeleton" style={{ height: 100 }} />
+        ) : (
+          <BottlenecksPanel data={data?.bottlenecks} />
+        )}
+      </div>
+
+      {modalOpen && (
+        <NewEnquiryModal
+          open={modalOpen}
+          onClose={() => setModalOpen(false)}
+          onSuccess={(msg) => {
+            setModalOpen(false);
+            setToast(msg || "Enquiry created");
+            fetchDashboard();
+          }}
+        />
+      )}
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
     </div>
   );
 }
-
-const styles = {
-  sectionHeader: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 20,
-  },
-  sectionTitle: {
-    fontSize: 20,
-    fontWeight: 800,
-    color: "#0F172A",
-  },
-  pill: {
-    fontSize: 12,
-    fontWeight: 600,
-    color: "#475569",
-    background: "#FFFFFF",
-    border: "1px solid #CBD5E1",
-    borderRadius: 6,
-    padding: "6px 12px",
-    cursor: "pointer",
-  },
-  enquiryCard: {
-    background: "#FDFDFD",
-    borderRadius: 12,
-    border: "1px solid #E2E8F0",
-    padding: "16px",
-    transition: 'transform 0.2s ease',
-    cursor: 'pointer'
-  },
-  enquiryInfoRow: {
-    display: "flex", 
-    alignItems: "center", 
-    gap: 8,
-    fontSize: 15, 
-    color: "#334155",
-    marginBottom: 4
-  }
-};

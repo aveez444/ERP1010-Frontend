@@ -594,6 +594,47 @@ function StepIndicator({ step, onStepChange }) {
   )
 }
 
+const defaultCoveringLetterBody = (preparedByName) => `Dear Sir/Madam,
+
+Greetings from Steam Equipments Limited.
+
+We are pleased to introduce Steam Equipments Limited as a leading engineering company specializing in steam systems, process engineering solutions, water and steam analysis systems, process instrumentation, heat transfer equipment, pressure reducing stations, condensate recovery systems, and customized engineered packages for power, process, oil & gas, steel, pharmaceutical, food, chemical, paper, sugar, textile, infrastructure, and other industrial sectors.
+
+With over two decades of engineering excellence, we have established ourselves as a trusted partner by delivering reliable, energy-efficient, and innovative solutions that enhance plant performance, improve process reliability, and reduce operating costs.
+
+Our capabilities include:
+• Engineering, design, manufacturing, supply, installation, commissioning, and after-sales support.
+• Steam and condensate system solutions.
+• Water & steam quality monitoring systems (SWAS).
+• Process instrumentation and analyzers.
+• Pressure reducing and desuperheating stations.
+• Heat exchangers, pressure vessels, and fabricated process equipment.
+• Chemical dosing and injection systems.
+• Customized skid-mounted process packages.
+• Energy audits and steam system optimization.
+• Comprehensive AMC, maintenance, and field service support.
+
+Our manufacturing facility, experienced engineering team, and stringent quality systems enable us to execute projects from concept to commissioning while meeting international quality and safety standards.
+
+Enclosed for your kind reference are our company profile, product portfolio, technical credentials, and relevant documents. We would be honored to be considered for your current and future projects and look forward to the opportunity of becoming an approved supplier and long-term engineering partner.
+
+We assure you of our commitment to delivering quality products, competitive pricing, timely deliveries, and responsive customer support.
+
+Should you require any additional information or wish to discuss your project requirements, our team will be pleased to assist you.
+
+Thank you for your valuable time and consideration. We look forward to establishing a mutually beneficial business relationship.
+
+Yours faithfully,
+For Steam Equipments Limited
+
+Authorized Signatory
+
+Name: ${preparedByName || 'Moiz'}
+Designation: Sales Representative
+Mobile: _________
+Email: _________
+Website: www.steamequipments.com`;
+
 // ── MAIN MODAL ────────────────────────────────────────────────────────────────
 export default function CreateQuoteModal({ open, onClose, enquiry, onSuccess }) {
   const fileRef = useRef()
@@ -601,6 +642,9 @@ export default function CreateQuoteModal({ open, onClose, enquiry, onSuccess }) 
   const [activeTab, setActiveTab] = useState('documents')
   const [showProductModal, setShowProductModal] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [coveringLetterTo, setCoveringLetterTo] = useState('')
+  const [coveringLetterSubject, setCoveringLetterSubject] = useState('Introduction of Steam Equipments Limited and Submission of Company Credentials')
+  const [coveringLetterBody, setCoveringLetterBody] = useState('')
   
 
   // Customer snapshot — read from enquiry.customer_snapshot JSON field
@@ -703,6 +747,12 @@ export default function CreateQuoteModal({ open, onClose, enquiry, onSuccess }) 
           state: billingAddress.state || shippingAddress.state || customerData.state || '',
           address: billingAddress.address_line || shippingAddress.address_line || '',
         })
+        const toText = `To,
+${customerData.pocs?.find(poc => poc.is_primary)?.name || customerData.pocs?.[0]?.name || ''}
+${customerData.company_name || ''}
+${billingAddress.address_line || shippingAddress.address_line || ''}
+${billingAddress.city || shippingAddress.city || customerData.city || ''}${billingAddress.state || shippingAddress.state || customerData.state ? ', ' + (billingAddress.state || shippingAddress.state || customerData.state) : ''}${billingAddress.country || shippingAddress.country || customerData.country ? ' — ' + (billingAddress.country || shippingAddress.country || customerData.country) : ''}`
+        setCoveringLetterTo(toText)
       } catch (error) {
         console.error('Failed to fetch customer details:', error)
         // Fallback to empty customer data
@@ -724,6 +774,9 @@ export default function CreateQuoteModal({ open, onClose, enquiry, onSuccess }) 
     setFiles([])
     setCurrency(enquiry.currency || 'INR')
     setTerms(defaultTerms())
+    setCoveringLetterTo('')
+    setCoveringLetterSubject('Introduction of Steam Equipments Limited and Submission of Company Credentials')
+    setCoveringLetterBody(defaultCoveringLetterBody(enquiry?.assigned_to_name))
     setQuotationType('Projects')
     setScopeOfSupply([])
     setScopeBoundary({
@@ -948,6 +1001,9 @@ export default function CreateQuoteModal({ open, onClose, enquiry, onSuccess }) 
       recommended_spares: recommendedSpares.filter(x => x.spare && x.spare.trim()),
       after_sales_support: afterSalesSupport,
       proposal_index: proposalIndex,
+      covering_letter_to: coveringLetterTo,
+      covering_letter_subject: coveringLetterSubject,
+      covering_letter_body: coveringLetterBody,
     }
 
     // Create quotation first
@@ -1169,6 +1225,7 @@ export default function CreateQuoteModal({ open, onClose, enquiry, onSuccess }) 
                 <div style={{ display: 'flex', gap: 0, borderBottom: '1px solid #e5e7eb', marginBottom: 20, overflowX: 'auto', paddingBottom: '4px' }}>
                   {[
                     ['documents', 'Quotation Documents'],
+                    ['covering_letter', 'Covering Letter'],
                     ['scope_matrix', 'Scope of Supply and Scope Matrix'],
                     ['technical_compliance', 'Technical Compliance Matrix'],
                     ['products', 'Product Details'],
@@ -1426,6 +1483,82 @@ export default function CreateQuoteModal({ open, onClose, enquiry, onSuccess }) 
                           )}
                         </div>
                       ))}
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'covering_letter' && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+                    <div>
+                      <h4 style={{ margin: '0 0 12px', fontSize: '15px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>Covering Letter Fields</h4>
+                      <p style={{ margin: '0 0 16px', fontSize: '13px', color: '#6b7280', fontFamily: FONT }}>
+                        Fill in or customize the covering letter fields below. If left blank, they will automatically fall back to the default company credentials.
+                      </p>
+                    </div>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 15 }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        <label style={{ fontSize: '12px', fontWeight: 600, color: '#374151', fontFamily: FONT }}>To / Recipient Field</label>
+                        <textarea
+                          rows={4}
+                          value={coveringLetterTo}
+                          onChange={(e) => setCoveringLetterTo(e.target.value)}
+                          style={{
+                            width: '100%',
+                            padding: '10px 14px',
+                            border: '1px solid #d1d5db',
+                            borderRadius: '6px',
+                            fontFamily: FONT,
+                            fontSize: '13px',
+                            color: '#232323',
+                            outline: 'none',
+                            resize: 'vertical',
+                          }}
+                          placeholder="e.g. To,\nName\nCompany Name\nAddress..."
+                        />
+                      </div>
+
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        <label style={{ fontSize: '12px', fontWeight: 600, color: '#374151', fontFamily: FONT }}>Subject Field</label>
+                        <input
+                          type="text"
+                          value={coveringLetterSubject}
+                          onChange={(e) => setCoveringLetterSubject(e.target.value)}
+                          style={{
+                            width: '100%',
+                            padding: '10px 14px',
+                            border: '1px solid #d1d5db',
+                            borderRadius: '6px',
+                            fontFamily: FONT,
+                            fontSize: '13px',
+                            color: '#232323',
+                            outline: 'none',
+                          }}
+                          placeholder="Subject line..."
+                        />
+                      </div>
+
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        <label style={{ fontSize: '12px', fontWeight: 600, color: '#374151', fontFamily: FONT }}>Letter Body Field</label>
+                        <textarea
+                          rows={12}
+                          value={coveringLetterBody}
+                          onChange={(e) => setCoveringLetterBody(e.target.value)}
+                          style={{
+                            width: '100%',
+                            padding: '10px 14px',
+                            border: '1px solid #d1d5db',
+                            borderRadius: '6px',
+                            fontFamily: FONT,
+                            fontSize: '13px',
+                            color: '#232323',
+                            outline: 'none',
+                            resize: 'vertical',
+                            lineHeight: '1.5',
+                          }}
+                          placeholder="Dear Sir/Madam, ..."
+                        />
+                      </div>
                     </div>
                   </div>
                 )}
@@ -2506,9 +2639,9 @@ Actuals to the Customer.
                         value={terms.country_origin_material_certs} onChange={v => setTerms(p => ({ ...p, country_origin_material_certs: v }))} />
                     </div>
 
-                    {/* 21: Escalation Metrics */}
+                    {/* 21: Escalation Matrix */}
                     <div>
-                      <p style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>21) Escalation Metrics</p>
+                      <p style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: 600, color: PRIMARY, fontFamily: FONT }}>21) Escalation Matrix</p>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                         {(terms.escalation_metrics || []).map((row, idx) => (
                           <div key={idx} style={{ display: 'grid', gridTemplateColumns: '24px 1fr 1fr', gap: 10, alignItems: 'center' }}>
