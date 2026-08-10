@@ -228,6 +228,7 @@ export default function QuotationExternalDetail() {
     setQuotation(r.data)
     setPoNumber(r.data.po_number || '')
     setPoDate(r.data.po_date || '')  // ← ADD THIS
+    setPoDate(r.data.po_date || '')  // ← ADD THIS
   }
 
   useEffect(() => {
@@ -326,15 +327,24 @@ export default function QuotationExternalDetail() {
     }
   }
 
+// In QuotationExternalDetail.jsx, update the handleSavePO function:
+
   // In QuotationExternalDetail.jsx, the handleSavePO function:
   const handleSavePO = async () => {
       if (!poNumber.trim()) { alert('Please enter a PO number'); return }
       setSavingPO(true)
       try {
-          await api.patch(`/quotations/${id}/`, { 
+          // Ensure poDate is properly formatted or null
+          const payload = { 
               po_number: poNumber,
-              po_date: poDate || null  // ← This is correct, but ensure poDate state is set
-          })
+          }
+          
+          // Only add po_date if it has a value
+          if (poDate && poDate.trim()) {
+              payload.po_date = poDate
+          }
+          
+          await api.patch(`/quotations/${id}/`, payload)
           await refresh()
           setShowPOModal(false)
           setToast('PO Number saved successfully!')
@@ -366,7 +376,16 @@ export default function QuotationExternalDetail() {
 
     setSavingPO(true)
     try {
-      await api.patch(`/quotations/${id}/`, { po_number: poNumber })
+      // 🔥 CRITICAL: Make sure PO date is saved before generating OA
+      const payload = { po_number: poNumber }
+      if (poDate && poDate.trim()) {
+        payload.po_date = poDate
+      }
+      
+      // First save the PO details
+      await api.patch(`/quotations/${id}/`, payload)
+      
+      // Then generate the OA
       const res = await api.post('/orders/oa/initialize/', { quotation: quotation.id })
       const oaId = res.data.id
       setShowPOModal(false)
@@ -458,6 +477,12 @@ export default function QuotationExternalDetail() {
             onQuotationSent={refresh}  // ← Add this line
           />
           
+            <button onClick={() => { 
+                setShowPOModal(true); 
+                setOaBlockMsg(''); 
+                setPoNumber(quotation.po_number || '');  // ← Set existing PO number
+                setPoDate(quotation.po_date || '');      // ← Set existing PO date (ADD THIS)
+            }} style={primaryBtn}>
             <button onClick={() => { 
                 setShowPOModal(true); 
                 setOaBlockMsg(''); 
@@ -872,13 +897,31 @@ export default function QuotationExternalDetail() {
               {/* PO Number - Editable */}
               <div>
                 <div style={{ fontSize: '13px', fontWeight: 600, color: '#374151', fontFamily: 'Lato, sans-serif', marginBottom: 8 }}>PO Number *</div>
+                <div style={{ fontSize: '13px', fontWeight: 600, color: '#374151', fontFamily: 'Lato, sans-serif', marginBottom: 8 }}>PO Number *</div>
                 <div style={{ position: 'relative' }}>
                   <span style={{ position: 'absolute', top: -9, left: 10, background: '#fff', padding: '0 4px', fontSize: '11px', color: '#6b7280', fontFamily: 'Lato, sans-serif', zIndex: 1 }}>Purchase Order Number</span>
+                  <input
+                    type="text"
                   <input
                     type="text"
                     value={poNumber}
                     onChange={e => setPoNumber(e.target.value)}
                     placeholder="Enter Purchase Order Number"
+                    style={{ width: '100%', padding: '11px 14px', border: '1px solid #d1d5db', borderRadius: 7, fontSize: '13px', fontFamily: 'Lato, sans-serif', outline: 'none', boxSizing: 'border-box' }}
+                  />
+                </div>
+              </div>
+              
+              {/* PO Date - NEW */}
+              <div>
+                <div style={{ fontSize: '13px', fontWeight: 600, color: '#374151', fontFamily: 'Lato, sans-serif', marginBottom: 8 }}>PO Date</div>
+                <div style={{ position: 'relative' }}>
+                  <span style={{ position: 'absolute', top: -9, left: 10, background: '#fff', padding: '0 4px', fontSize: '11px', color: '#6b7280', fontFamily: 'Lato, sans-serif', zIndex: 1 }}>Purchase Order Date</span>
+                  <input
+                    type="date"
+                    value={poDate}
+                    onChange={e => setPoDate(e.target.value)}
+                    style={{ width: '100%', padding: '11px 14px', border: '1px solid #d1d5db', borderRadius: 7, fontSize: '13px', fontFamily: 'Lato, sans-serif', outline: 'none', boxSizing: 'border-box' }}
                     style={{ width: '100%', padding: '11px 14px', border: '1px solid #d1d5db', borderRadius: 7, fontSize: '13px', fontFamily: 'Lato, sans-serif', outline: 'none', boxSizing: 'border-box' }}
                   />
                 </div>
@@ -906,6 +949,7 @@ export default function QuotationExternalDetail() {
                 </div>
               )}
               <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+                <button onClick={() => { setShowPOModal(false); setOaBlockMsg('') }} style={outlineBtn}>Cancel</button>
                 <button onClick={() => { setShowPOModal(false); setOaBlockMsg('') }} style={outlineBtn}>Cancel</button>
                 <button
                   onClick={handleSavePO}

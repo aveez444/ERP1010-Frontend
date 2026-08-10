@@ -1058,6 +1058,7 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
     order_number:'', order_type:'std.mfg.comp', order_date:'', quote_date:'',
     order_book_number:'', customer_po_number:'NA', po_date:'', delivery_date:'',
     division:'LQP', project_type:'', expected_delivery_date:'',  // ← ADD THIS
+    division:'LQP', project_type:'', expected_delivery_date:'',  // ← ADD THIS
   })
   const [transport, setTransport] = useState({
     mode_of_transport:'By Road', preferred_transporter:'Will be intimated later',
@@ -1181,21 +1182,21 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
 
           setTransport(p => ({ ...p, ...tr }))
 
-        setOrderDetails({
-          order_number: data.oa_number || tr.order_number || '',
-          order_type: tr.order_type || 'std.mfg.comp',
-          order_date: tr.order_date || '',
-          quote_date: tr.quote_date || '',
-          order_book_number: data.oa_number || tr.order_book_number || '',
-          customer_po_number: tr.customer_po_number || 'NA',
-          po_date: tr.po_date || '',
-          delivery_date: tr.delivery_date || '',
-          division: tr.division || 'LQP',
-          project_type: tr.project_type || '',
-        })
-
-        setBilling(data.billing_snapshot || {})
-        setShipping(data.shipping_snapshot || {})
+          setOrderDetails({
+            order_number: data.oa_number || tr.order_number || '',
+            order_type: tr.order_type || 'std.mfg.comp',
+            order_date: tr.order_date || '',
+            quote_date: tr.quote_date || '',
+            order_book_number: data.oa_number || tr.order_book_number || '',
+            customer_po_number: tr.customer_po_number || 'NA',
+            po_date: poDateValue,
+            delivery_date: tr.delivery_date || '',
+            expected_delivery_date: tr.expected_delivery_date || '',  // ← ADD THIS
+            division: tr.division || 'LQP',
+            project_type: tr.project_type || '',
+          })
+          setBilling(data.billing_snapshot || {})
+          setShipping(data.shipping_snapshot || {})
 
         const items = (data.line_items || []).map(li => ({
           id: li.id,
