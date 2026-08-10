@@ -1058,7 +1058,6 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
     order_number:'', order_type:'std.mfg.comp', order_date:'', quote_date:'',
     order_book_number:'', customer_po_number:'NA', po_date:'', delivery_date:'',
     division:'LQP', project_type:'', expected_delivery_date:'',  // ← ADD THIS
-    division:'LQP', project_type:'', expected_delivery_date:'',  // ← ADD THIS
   })
   const [transport, setTransport] = useState({
     mode_of_transport:'By Road', preferred_transporter:'Will be intimated later',

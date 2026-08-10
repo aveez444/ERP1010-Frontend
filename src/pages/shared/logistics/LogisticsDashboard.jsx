@@ -199,7 +199,7 @@ function CategoryBarChart({ data }) {
         <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" horizontal={true} vertical={false} />
         <XAxis type="number" tick={{ fontSize: 11, fill: "#64748B" }} tickFormatter={(v) => formatQuantity(v)} />
         <YAxis type="category" dataKey="name" tick={{ fontSize: 13, fontWeight: 600, fill: "#334155" }} width={100} />
-        <Tooltip formatter={(value) => formatQuantity(value)} contentStyle={{ borderRadius: 12, border: "none", borderRadius: 8 }} />
+        <Tooltip formatter={(value) => formatQuantity(value)} contentStyle={{ border: "none", borderRadius: 8 }} />
         <Legend iconType="circle" />
         <Bar dataKey="quantity" name="Quantity (units)" fill="#3B82F6" radius={[0, 8, 8, 0]} />
         <Bar dataKey="count" name="Number of Shipments" fill="#10B981" radius={[0, 8, 8, 0]} />
