@@ -1607,6 +1607,40 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
             <option value="Service Contract">Service Contract</option>
           </FSelect>
         </div>
+
+        {/* PO Attachment Display */}
+        {(oa?.po_attachment_url || oa?.po_attachment || oa?.quotation?.po_attachment_url) && (
+          <div style={{ gridColumn: 'span 4', marginTop: 12, padding: '12px 16px', background: '#f0fdf4', borderRadius: 7, border: '1px solid #86efac' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#16a34a" strokeWidth={2}>
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                </svg>
+                <span style={{ fontSize: '13px', fontWeight: 500, color: '#14532d' }}>
+                  PO Attachment: {(oa.po_attachment_url || oa.po_attachment || oa.quotation?.po_attachment_url)?.split('/').pop() || 'PO File'}
+                </span>
+              </div>
+              <div style={{ display: 'flex', gap: 12 }}>
+                <a 
+                  href={oa.po_attachment_url || oa.po_attachment || oa.quotation?.po_attachment_url} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  style={{ fontSize: '13px', color: '#16a34a', textDecoration: 'none', fontWeight: 600 }}
+                >
+                  View
+                </a>
+                <a 
+                  href={oa.po_attachment_url || oa.po_attachment || oa.quotation?.po_attachment_url} 
+                  download
+                  style={{ fontSize: '13px', color: '#16a34a', textDecoration: 'none', fontWeight: 600 }}
+                >
+                  Download
+                </a>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
 

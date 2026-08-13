@@ -1,6 +1,6 @@
 // apps/frontend/src/pages/manager/quotations/ManagerQuotationExternalDetail.jsx
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import api from '../../api/axios'
 import Toast from '../../components/Toast'
@@ -328,7 +328,14 @@ export default function ManagerQuotationExternalDetail() {
   const [showRejectModal, setShowRejectModal] = useState(false)
   const [rejectReason, setRejectReason] = useState('')
   const [activeTab, setActiveTab] = useState('details')
-  const [poDate, setPoDate] = useState('') // ← SINGLE DECLARATION
+  const [poDate, setPoDate] = useState('')
+
+  // Add new states for PO file attachment
+  const [poFile, setPoFile]                     = useState(null)
+  const [poFilePreview, setPoFilePreview]       = useState(null)
+  const [poFileUploading, setPoFileUploading]   = useState(false)
+  const [existingPoFile, setExistingPoFile]     = useState(null)
+  const fileInputRef                            = useRef(null)
 
   // Follow-up states
   const [showAddFollowUpModal, setShowAddFollowUpModal] = useState(false)
@@ -347,6 +354,14 @@ export default function ManagerQuotationExternalDetail() {
     setPoNumber(r.data.po_number || '')
     setPoDate(r.data.po_date || '')
     setAssignTo(String(r.data.enquiry?.assigned_to?.id || r.data.assigned_to_id || ''))
+    if (r.data.po_attachment_url) {
+      setExistingPoFile({
+        url: r.data.po_attachment_url,
+        name: r.data.po_attachment?.split('/').pop() || 'PO File'
+      })
+    } else {
+      setExistingPoFile(null)
+    }
   }
 
   // Fetch employees for assignment dropdown
@@ -360,6 +375,14 @@ export default function ManagerQuotationExternalDetail() {
         setPoNumber(quotationRes.data.po_number || '')
         setPoDate(quotationRes.data.po_date || '')
         setAssignTo(String(quotationRes.data.enquiry?.assigned_to?.id || quotationRes.data.assigned_to_id || ''))
+        if (quotationRes.data.po_attachment_url) {
+          setExistingPoFile({
+            url: quotationRes.data.po_attachment_url,
+            name: quotationRes.data.po_attachment?.split('/').pop() || 'PO File'
+          })
+        } else {
+          setExistingPoFile(null)
+        }
         
         const empList = empRes.data?.results || empRes.data || []
         setEmployees(empList)
@@ -521,6 +544,85 @@ export default function ManagerQuotationExternalDetail() {
     }
   }
 
+  // Handle PO file selection
+  const handlePoFileChange = (e) => {
+    const file = e.target.files[0]
+    if (!file) return
+    
+    // Validate file type
+    const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png', 
+                         'application/msword', 
+                         'application/vnd.openxmlformats-officedocument.wordprocessingml.document']
+    if (!allowedTypes.includes(file.type)) {
+      alert('Invalid file type. Allowed: PDF, JPEG, PNG, DOC, DOCX')
+      e.target.value = ''
+      return
+    }
+    
+    // Validate file size (10MB max)
+    if (file.size > 10 * 1024 * 1024) {
+      alert('File size exceeds 10MB limit')
+      e.target.value = ''
+      return
+    }
+    
+    setPoFile(file)
+    setPoFilePreview(URL.createObjectURL(file))
+  }
+
+  // Upload PO file
+  const handleUploadPoFile = async () => {
+    if (!poFile) return
+    
+    setPoFileUploading(true)
+    try {
+      const formData = new FormData()
+      formData.append('po_file', poFile)
+      
+      await api.post(`/quotations/${id}/upload_po/`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      })
+      
+      await refresh()
+      setPoFile(null)
+      setPoFilePreview(null)
+      if (fileInputRef.current) {
+        fileInputRef.current.value = ''
+      }
+      setToast('PO file uploaded successfully!')
+    } catch (err) {
+      alert(err?.response?.data?.error || 'Failed to upload PO file')
+    } finally {
+      setPoFileUploading(false)
+    }
+  }
+
+  // Delete PO file
+  const handleDeletePoFile = async () => {
+    if (!existingPoFile) return
+    
+    if (!window.confirm('Are you sure you want to delete the PO attachment?')) return
+    
+    try {
+      await api.delete(`/quotations/${id}/po-attachment/`)
+      await refresh()
+      setToast('PO attachment deleted successfully!')
+    } catch (err) {
+      alert('Failed to delete PO attachment')
+    }
+  }
+
+  // Clear selected file without uploading
+  const handleClearPoFile = () => {
+    setPoFile(null)
+    setPoFilePreview(null)
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
+  }
+
   const handleSavePO = async () => {
     if (!poNumber.trim()) { alert('Please enter a PO number'); return }
     setSavingPO(true)
@@ -529,17 +631,27 @@ export default function ManagerQuotationExternalDetail() {
         po_number: poNumber,
       }
       
-      // Only add po_date if it has a value
       if (poDate && poDate.trim()) {
         payload.po_date = poDate
       }
       
       await api.patch(`/quotations/${id}/`, payload)
+
+      if (poFile) {
+        const formData = new FormData()
+        formData.append('po_file', poFile)
+        await api.post(`/quotations/${id}/upload_po/`, formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
+        })
+      }
+
       await refresh()
       setShowPOModal(false)
-      setToast('PO Number saved successfully!')
+      setToast('PO details saved successfully!')
     } catch (err) {
-      alert(err?.response?.data ? JSON.stringify(err.response.data) : 'Failed to save PO number')
+      alert(err?.response?.data ? JSON.stringify(err.response.data) : 'Failed to save PO details')
     } finally {
       setSavingPO(false)
     }
@@ -566,16 +678,23 @@ export default function ManagerQuotationExternalDetail() {
 
     setSavingPO(true)
     try {
-      // 🔥 CRITICAL: Save both PO number and PO date before generating OA
       const payload = { po_number: poNumber }
       if (poDate && poDate.trim()) {
         payload.po_date = poDate
       }
       
-      // First save the PO details
       await api.patch(`/quotations/${id}/`, payload)
+
+      if (poFile) {
+        const formData = new FormData()
+        formData.append('po_file', poFile)
+        await api.post(`/quotations/${id}/upload_po/`, formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
+        })
+      }
       
-      // Then generate the OA
       const res = await api.post('/orders/oa/initialize/', { quotation: quotation.id })
       const oaId = res.data.id
       setShowPOModal(false)
@@ -708,9 +827,14 @@ export default function ManagerQuotationExternalDetail() {
               setOaBlockMsg(''); 
               setPoNumber(quotation.po_number || '');
               setPoDate(quotation.po_date || '');
+              setPoFile(null);
+              setPoFilePreview(null);
+              if (fileInputRef.current) {
+                fileInputRef.current.value = '';
+              }
             }} style={primaryBtn}>
               <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-              {quotation.po_number ? 'Update PO' : 'Add PO'}
+              {quotation.po_number ? 'Update PO Details' : 'Add PO Details'}
             </button>
           </div>
         </div>
@@ -827,6 +951,40 @@ export default function ManagerQuotationExternalDetail() {
                   <InfoRow label="Quotation Date" value={quotation.created_at?.slice(0, 10)} />
                   <InfoRow label="Valid Till" value={quotation.valid_till_date || quotation.expires_at || '—'} />
                 </TwoColumnGrid>
+
+                {/* PO Attachment Display */}
+                {quotation.po_attachment_url && (
+                  <div style={{ marginTop: 12, padding: '12px 16px', background: '#f0fdf4', borderRadius: 7, border: '1px solid #86efac' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#16a34a" strokeWidth={2}>
+                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                          <polyline points="14 2 14 8 20 8"/>
+                        </svg>
+                        <span style={{ fontSize: '13px', fontWeight: 500, color: '#14532d' }}>
+                          PO Attachment: {quotation.po_attachment?.split('/').pop() || 'PO File'}
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', gap: 12 }}>
+                        <a 
+                          href={quotation.po_attachment_url} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          style={{ fontSize: '13px', color: '#16a34a', textDecoration: 'none' }}
+                        >
+                          View
+                        </a>
+                        <a 
+                          href={quotation.po_attachment_url} 
+                          download
+                          style={{ fontSize: '13px', color: '#16a34a', textDecoration: 'none' }}
+                        >
+                          Download
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </Card>
 
               {/* Products Table - Separate section with more spacing */}
@@ -1116,66 +1274,256 @@ export default function ManagerQuotationExternalDetail() {
       {showPOModal && (
         <>
           <div onClick={() => setShowPOModal(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 1000 }} />
-          <div style={{ position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%,-50%)', background: '#fff', borderRadius: 12, width: '90%', maxWidth: 560, zIndex: 1001, boxShadow: '0 24px 80px rgba(0,0,0,0.22)' }}>
-            <div style={{ padding: '20px 28px 16px', borderBottom: '1px solid #f0f0f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={{ fontWeight: 700, fontSize: '18px', color: '#122C41' }}>PO Number</span>
+          <div style={{ 
+            position: 'fixed', 
+            top: '50%', 
+            left: '50%', 
+            transform: 'translate(-50%,-50%)', 
+            background: '#fff', 
+            borderRadius: 12, 
+            width: '90%', 
+            maxWidth: 560, 
+            zIndex: 1001, 
+            boxShadow: '0 24px 80px rgba(0,0,0,0.22)',
+            maxHeight: '90vh',
+            overflowY: 'auto'
+          }}>
+            <div style={{ padding: '22px 28px 16px', borderBottom: '1px solid #f0f0f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <span style={{ fontWeight: 700, fontSize: '18px', color: '#122C41', fontFamily: 'Lato, sans-serif' }}>Purchase Order Details</span>
               <button onClick={() => setShowPOModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9ca3af' }}>
                 <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path d="M18 6L6 18M6 6l12 12" strokeLinecap="round"/></svg>
               </button>
             </div>
-            <div style={{ padding: '24px 28px', display: 'flex', flexDirection: 'column', gap: 20 }}>
+            <div style={{ padding: '24px 28px', display: 'flex', flexDirection: 'column', gap: 22 }}>
+              {/* Quotation Number - Read Only */}
               <div>
-                <div style={{ fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: 8 }}>Quotation Number</div>
-                <input readOnly value={quotation.quotation_number}
-                  style={{ width: '100%', padding: '11px 14px', border: '2px solid #122C41', borderRadius: 7, fontSize: '14px', fontWeight: 600, color: '#122C41', background: '#f9fafb' }} />
+                <div style={{ fontSize: '13px', fontWeight: 600, color: '#374151', fontFamily: 'Lato, sans-serif', marginBottom: 8 }}>Quotation Number</div>
+                <div style={{ position: 'relative' }}>
+                  <span style={{ position: 'absolute', top: -9, left: 10, background: '#f9fafb', padding: '0 4px', fontSize: '11px', color: '#6b7280', fontFamily: 'Lato, sans-serif', zIndex: 1 }}>Quotation Number</span>
+                  <input readOnly value={quotation.quotation_number}
+                    style={{ width: '100%', padding: '11px 14px', border: '2px solid #122C41', borderRadius: 7, fontSize: '14px', fontWeight: 600, fontFamily: 'Lato, sans-serif', color: '#122C41', background: '#f9fafb', outline: 'none', boxSizing: 'border-box' }} />
+                </div>
               </div>
               
+              {/* PO Number - Editable */}
               <div>
-                <div style={{ fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: 8 }}>PO Number *</div>
-                <textarea
-                  value={poNumber}
-                  onChange={e => setPoNumber(e.target.value)}
-                  placeholder="Enter Purchase Order Number"
-                  rows={3}
-                  style={{ width: '100%', padding: '11px 14px', border: '1px solid #d1d5db', borderRadius: 7, fontSize: '13px', resize: 'vertical' }}
-                />
+                <div style={{ fontSize: '13px', fontWeight: 600, color: '#374151', fontFamily: 'Lato, sans-serif', marginBottom: 8 }}>PO Number *</div>
+                <div style={{ position: 'relative' }}>
+                  <span style={{ position: 'absolute', top: -9, left: 10, background: '#fff', padding: '0 4px', fontSize: '11px', color: '#6b7280', fontFamily: 'Lato, sans-serif', zIndex: 1 }}>Purchase Order Number</span>
+                  <input
+                    type="text"
+                    value={poNumber}
+                    onChange={e => setPoNumber(e.target.value)}
+                    placeholder="Enter Purchase Order Number"
+                    style={{ width: '100%', padding: '11px 14px', border: '1px solid #d1d5db', borderRadius: 7, fontSize: '13px', fontFamily: 'Lato, sans-serif', outline: 'none', boxSizing: 'border-box' }}
+                  />
+                </div>
+              </div>
+              
+              {/* PO Date */}
+              <div>
+                <div style={{ fontSize: '13px', fontWeight: 600, color: '#374151', fontFamily: 'Lato, sans-serif', marginBottom: 8 }}>PO Date</div>
+                <div style={{ position: 'relative' }}>
+                  <span style={{ position: 'absolute', top: -9, left: 10, background: '#fff', padding: '0 4px', fontSize: '11px', color: '#6b7280', fontFamily: 'Lato, sans-serif', zIndex: 1 }}>Purchase Order Date</span>
+                  <input
+                    type="date"
+                    value={poDate}
+                    onChange={e => setPoDate(e.target.value)}
+                    style={{ width: '100%', padding: '11px 14px', border: '1px solid #d1d5db', borderRadius: 7, fontSize: '13px', fontFamily: 'Lato, sans-serif', outline: 'none', boxSizing: 'border-box' }}
+                  />
+                </div>
               </div>
 
-              {/* PO Date Field */}
+              {/* ── PO File Attachment ── */}
               <div>
-                <div style={{ fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: 8 }}>PO Date</div>
-                <input
-                  type="date"
-                  value={poDate}
-                  onChange={e => setPoDate(e.target.value)}
-                  style={{ 
-                    width: '100%', 
-                    padding: '11px 14px', 
-                    border: '1px solid #d1d5db', 
-                    borderRadius: 7, 
-                    fontSize: '13px',
-                    fontFamily: 'Lato, sans-serif',
-                    outline: 'none',
-                    boxSizing: 'border-box'
-                  }}
-                />
+                <div style={{ fontSize: '13px', fontWeight: 600, color: '#374151', fontFamily: 'Lato, sans-serif', marginBottom: 8 }}>
+                  PO File Attachment
+                </div>
+                
+                {/* Show existing PO file */}
+                {existingPoFile && (
+                  <div style={{ 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    justifyContent: 'space-between',
+                    padding: '12px 16px',
+                    background: '#f0fdf4',
+                    border: '1px solid #86efac',
+                    borderRadius: 7,
+                    marginBottom: 12
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#16a34a" strokeWidth={2}>
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                      </svg>
+                      <div>
+                        <div style={{ fontSize: '13px', fontWeight: 500, color: '#14532d' }}>
+                          {existingPoFile.name}
+                        </div>
+                        <div style={{ display: 'flex', gap: 12, marginTop: 4 }}>
+                          <a 
+                            href={existingPoFile.url} 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                            style={{ fontSize: '12px', color: '#16a34a', textDecoration: 'none' }}
+                          >
+                            View File
+                          </a>
+                          <a 
+                            href={existingPoFile.url} 
+                            download
+                            style={{ fontSize: '12px', color: '#16a34a', textDecoration: 'none' }}
+                          >
+                            Download
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      onClick={handleDeletePoFile}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        cursor: 'pointer',
+                        color: '#dc2626',
+                        padding: 4
+                      }}
+                    >
+                      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/>
+                      </svg>
+                    </button>
+                  </div>
+                )}
+
+                {/* File upload area */}
+                <div style={{ 
+                  border: '2px dashed #d1d5db', 
+                  borderRadius: 7, 
+                  padding: '20px',
+                  textAlign: 'center',
+                  background: '#fafafa'
+                }}>
+                  {poFilePreview ? (
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 8 }}>
+                        <svg width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="#122C41" strokeWidth={2}>
+                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                          <polyline points="14 2 14 8 20 8"/>
+                          <path d="M12 18v-6M9 15l3 3 3-3"/>
+                        </svg>
+                        <span style={{ fontSize: '13px', fontWeight: 500, color: '#122C41' }}>{poFile.name}</span>
+                        <span style={{ fontSize: '12px', color: '#6b7280' }}>({(poFile.size / 1024).toFixed(1)} KB)</span>
+                      </div>
+                      <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
+                        <button
+                          onClick={handleUploadPoFile}
+                          disabled={poFileUploading}
+                          style={{
+                            padding: '6px 18px',
+                            background: poFileUploading ? '#94a3b8' : '#122C41',
+                            border: 'none',
+                            borderRadius: 5,
+                            color: '#fff',
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            cursor: poFileUploading ? 'not-allowed' : 'pointer',
+                            fontFamily: 'Lato, sans-serif'
+                          }}
+                        >
+                          {poFileUploading ? 'Uploading...' : 'Upload'}
+                        </button>
+                        <button
+                          onClick={handleClearPoFile}
+                          style={{
+                            padding: '6px 18px',
+                            border: '1px solid #d1d5db',
+                            borderRadius: 5,
+                            background: '#fff',
+                            color: '#6b7280',
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                            fontFamily: 'Lato, sans-serif'
+                          }}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                        onChange={handlePoFileChange}
+                        style={{ display: 'none' }}
+                        id="po-file-upload-mgr"
+                      />
+                      <label 
+                        htmlFor="po-file-upload-mgr"
+                        style={{ 
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          gap: 4,
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="#9ca3af" strokeWidth={1.5}>
+                          <path d="M12 4v16M4 12h16"/>
+                        </svg>
+                        <div style={{ fontSize: '13px', color: '#6b7280' }}>
+                          Click to upload PO file
+                        </div>
+                        <div style={{ fontSize: '11px', color: '#9ca3af' }}>
+                          PDF, JPEG, PNG, DOC, DOCX (max 10MB)
+                        </div>
+                        {poFile && (
+                          <div style={{ fontSize: '12px', color: '#122C41', marginTop: 8 }}>
+                            Selected: {poFile.name}
+                          </div>
+                        )}
+                      </label>
+                    </>
+                  )}
+                </div>
+                {!existingPoFile && !poFile && (
+                  <div style={{ fontSize: '11px', color: '#9ca3af', marginTop: 6 }}>
+                    Upload a copy of the Purchase Order file (optional)
+                  </div>
+                )}
               </div>
             </div>
-            
+
             <div style={{ padding: '16px 28px', borderTop: '1px solid #f0f0f0' }}>
               {oaBlockMsg && (
-                <div style={{ marginBottom: 12, padding: '10px 14px', background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: 7, fontSize: '13px', color: '#b91c1c' }}>
+                <div style={{ marginBottom: 12, padding: '10px 14px', background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: 7, fontSize: '13px', color: '#b91c1c', fontFamily: 'Lato, sans-serif', display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
                   {oaBlockMsg}
                 </div>
               )}
-              <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-                <button onClick={() => { setShowPOModal(false); setOaBlockMsg('') }} style={outlineBtn}>Back</button>
-                <button onClick={handleSavePO} disabled={savingPO || !poNumber.trim()} style={{ ...outlineBtn, borderColor: '#1E88E5', color: '#1E88E5', background: '#EEF5FF' }}>
+              <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+                <button onClick={() => { setShowPOModal(false); setOaBlockMsg('') }} style={outlineBtn}>Cancel</button>
+                <button
+                  onClick={handleSavePO}
+                  disabled={savingPO || !poNumber.trim()}
+                  style={{ ...outlineBtn, borderColor: '#1E88E5', color: '#1E88E5', background: '#EEF5FF', cursor: (savingPO || !poNumber.trim()) ? 'not-allowed' : 'pointer', opacity: !poNumber.trim() ? .5 : 1 }}
+                >
                   {savingPO ? 'Saving...' : 'Save PO'}
                 </button>
-                <button onClick={handleGenerateOA} disabled={savingPO || !poNumber.trim()} style={{ ...primaryBtn, background: (savingPO || !poNumber.trim()) ? '#94a3b8' : '#122C41' }}>
-                  Generate OA
-                </button>
+                {quotation.client_status === 'ACCEPTED' && (
+                  <button
+                    onClick={handleGenerateOA}
+                    disabled={savingPO || !poNumber.trim()}
+                    style={{ ...primaryBtn, background: (savingPO || !poNumber.trim()) ? '#94a3b8' : '#122C41', cursor: (savingPO || !poNumber.trim()) ? 'not-allowed' : 'pointer' }}
+                  >
+                    <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                    Generate OA
+                  </button>
+                )}
               </div>
             </div>
           </div>
