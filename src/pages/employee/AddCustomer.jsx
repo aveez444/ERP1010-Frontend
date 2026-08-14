@@ -504,6 +504,10 @@ export default function AddCustomer({ basePath = '/employee/customers' }) {
     if (checked) {
       setShipping({ ...billing })
       setShippingStates(billingStates)
+    } else {
+       // Clear shipping data when unchecking
+    setShipping({ ...emptyAddr })
+    setShippingStates([])
     }
   }
 
