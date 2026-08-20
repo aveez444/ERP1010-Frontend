@@ -723,7 +723,13 @@ export default function ManagerQuotationExternalDetail() {
   if (!quotation) return null
 
   const customer = quotation.customer_detail || {}
-  const poc = customer.pocs?.find(p => p.is_primary) || customer.pocs?.[0] || {}
+  const primaryPoc = customer.pocs?.find(p => p.is_primary) || customer.pocs?.[0] || {}
+  const poc = {
+    name: quotation.enquiry_poc_name || quotation.enquiry?.poc_name || primaryPoc.name,
+    designation: quotation.enquiry_poc_designation || quotation.enquiry?.poc_designation || primaryPoc.designation,
+    phone: quotation.enquiry_poc_phone || quotation.enquiry?.poc_phone || primaryPoc.phone,
+    email: quotation.enquiry_poc_email || quotation.enquiry?.poc_email || primaryPoc.email,
+  }
   const billing = customer.addresses?.find(a => a.address_type === 'BILLING') || {}
   const loc = [customer.city, customer.country].filter(Boolean).join(', ')
   const enqNum = quotation.enquiry_number
@@ -912,12 +918,12 @@ export default function ManagerQuotationExternalDetail() {
               {/* Enquiry Details - Single column for better readability */}
               <Card title="Enquiry Details">
                 <TwoColumnGrid>
-                  <InfoRow label="Customer Name" value={poc.name || customer.company_name} />
-                  <InfoRow label="Entity Name" value={customer.company_name} />
-                  <InfoRow label="Designation" value={poc.designation} />
-                  <InfoRow label="Phone (Landline)" value={customer.telephone_primary} />
-                  <InfoRow label="Phone (Mobile)" value={poc.phone || customer.telephone_primary} />
-                  <InfoRow label="Email ID" value={poc.email || customer.email} />
+                  <InfoRow label="Entity Name" value={customer.company_name || '—'} />
+                  <InfoRow label="Contact Person (POC)" value={poc.name || '—'} />
+                  <InfoRow label="Designation" value={poc.designation || '—'} />
+                  <InfoRow label="Company Phone (Landline)" value={customer.telephone_primary || '—'} />
+                  <InfoRow label="Contact Phone (Mobile)" value={poc.phone || customer.telephone_primary || '—'} />
+                  <InfoRow label="Contact Email ID" value={poc.email || customer.email || '—'} />
                   <InfoRow label="Region" value={customer.region} />
                   <InfoRow label="City" value={billing.city || customer.city} />
                   <InfoRow label="State" value={billing.state || customer.state} />

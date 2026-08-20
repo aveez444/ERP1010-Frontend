@@ -893,12 +893,18 @@ export default function EditQuoteModal({ open, onClose, quotation, onSuccess }) 
         const billingAddress = customerData.addresses?.find(addr => addr.address_type === 'BILLING') || {}
         const shippingAddress = customerData.addresses?.find(addr => addr.address_type === 'SHIPPING') || {}
         
+        const pocName = quotation.enquiry_poc_name || quotation.enquiry?.poc_name || customerData.pocs?.find(poc => poc.is_primary)?.name || customerData.pocs?.[0]?.name || ''
+        const pocEmail = quotation.enquiry_poc_email || quotation.enquiry?.poc_email || customerData.email || ''
+        const pocPhone = quotation.enquiry_poc_phone || quotation.enquiry?.poc_phone || customerData.telephone_primary || ''
+        const pocDesignation = quotation.enquiry_poc_designation || quotation.enquiry?.poc_designation || ''
+
         setCust({
           entity_name: customerData.company_name || '',
-          contact_person: customerData.pocs?.find(poc => poc.is_primary)?.name || customerData.pocs?.[0]?.name || '',
-          email: customerData.email || '',
+          contact_person: pocName,
+          poc_designation: pocDesignation,
+          email: pocEmail,
           phone_landline: customerData.telephone_secondary || '',
-          phone_mobile: customerData.telephone_primary || '',
+          phone_mobile: pocPhone,
           country: billingAddress.country || shippingAddress.country || customerData.country || '',
           city: billingAddress.city || shippingAddress.city || customerData.city || '',
           state: billingAddress.state || shippingAddress.state || customerData.state || '',
@@ -906,7 +912,7 @@ export default function EditQuoteModal({ open, onClose, quotation, onSuccess }) 
         })
         if (!quotation.covering_letter_to) {
           const toText = `To,
-${customerData.pocs?.find(poc => poc.is_primary)?.name || customerData.pocs?.[0]?.name || ''}
+${pocName}
 ${customerData.company_name || ''}
 ${billingAddress.address_line || shippingAddress.address_line || ''}
 ${billingAddress.city || shippingAddress.city || customerData.city || ''}${billingAddress.state || shippingAddress.state || customerData.state ? ', ' + (billingAddress.state || shippingAddress.state || customerData.state) : ''}${billingAddress.country || shippingAddress.country || customerData.country ? ' — ' + (billingAddress.country || shippingAddress.country || customerData.country) : ''}`

@@ -1403,7 +1403,13 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
 
   // Derived values
   const customerData = oa?.customer_detail || null
-  const primaryPOC = customerData?.pocs?.find(p => p.is_primary) || customerData?.pocs?.[0] || null
+  const defaultPOC = customerData?.pocs?.find(p => p.is_primary) || customerData?.pocs?.[0] || null
+  const primaryPOC = {
+    name: oa?.poc_name || oa?.quotation?.enquiry_poc_name || oa?.quotation?.enquiry?.poc_name || defaultPOC?.name,
+    email: oa?.poc_email || oa?.quotation?.enquiry_poc_email || oa?.quotation?.enquiry?.poc_email || defaultPOC?.email,
+    phone: oa?.poc_phone || oa?.quotation?.enquiry_poc_phone || oa?.quotation?.enquiry?.poc_phone || defaultPOC?.phone,
+    designation: oa?.poc_designation || oa?.quotation?.enquiry_poc_designation || oa?.quotation?.enquiry?.poc_designation || defaultPOC?.designation,
+  }
   const quotNum = oa?.quotation_number || ''
   const oaNum = oa?.oa_number || ''
   const oaStatus = oa?.status || ''
@@ -1529,14 +1535,14 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
                       <Icon d={ic.user} size={13} color="#6b7280" />
                       <span style={{ fontSize:12.5, fontWeight:700, color:PRIMARY, textTransform:'uppercase', letterSpacing:'0.04em' }}>Contact Detail (POC)</span>
                     </div>
-                    {primaryPOC
-                      ? [['Name', primaryPOC.name], ['Email', primaryPOC.email], ['Phone', primaryPOC.phone]].map(([l,v]) => (
-                          <div key={l} style={{ padding:'6px 0', borderBottom:'1px solid #f4f6f9', display:'flex' }}>
-                            <span style={{ minWidth:60, color:'#7a8899', fontSize:12, fontWeight:500 }}>{l} :</span>
-                            <span style={{ fontSize:12, color:'#1a2332', fontWeight:500 }}>{v || '—'}</span>
+                    {primaryPOC.name || primaryPOC.email || primaryPOC.phone || primaryPOC.designation
+                      ? [['Name', primaryPOC.name], ['Designation', primaryPOC.designation], ['Email', primaryPOC.email], ['Phone', primaryPOC.phone]].filter(([_, v]) => Boolean(v)).map(([l, v]) => (
+                          <div key={l} style={{ padding: '6px 0', borderBottom: '1px solid #f4f6f9', display: 'flex' }}>
+                            <span style={{ minWidth: 70, color: '#7a8899', fontSize: 12, fontWeight: 500 }}>{l} :</span>
+                            <span style={{ fontSize: 12, color: '#1a2332', fontWeight: 500 }}>{v || '—'}</span>
                           </div>
                         ))
-                      : <span style={{ color:'#9ca3af', fontSize:12 }}>No POC on record</span>}
+                      : <span style={{ color: '#9ca3af', fontSize: 12 }}>No POC on record</span>}
                   </div>
                   {/* OA Value */}
                   <div style={{ border:'1px solid #e8edf2', borderRadius:8, padding:16, background:'#fff', borderTop:`2px solid ${PRIMARY}22` }}>

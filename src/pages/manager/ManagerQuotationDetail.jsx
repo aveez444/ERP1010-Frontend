@@ -274,10 +274,10 @@ export default function ManagerQuotationDetail() {
   }
   
   // Extract POC details with fallbacks
-  const pocName = primaryPoc?.name || customer.contact_person || customer.company_name || '—'
-  const pocDesignation = primaryPoc?.designation || customer.designation || '—'
-  const pocPhone = primaryPoc?.phone || customer.phone_mobile || customer.telephone_primary
-  const pocEmail = primaryPoc?.email || customer.email
+  const pocName = quotation.enquiry_poc_name || quotation.enquiry?.poc_name || primaryPoc?.name || customer.contact_person || customer.company_name || '—'
+  const pocDesignation = quotation.enquiry_poc_designation || quotation.enquiry?.poc_designation || primaryPoc?.designation || customer.designation || '—'
+  const pocPhone = quotation.enquiry_poc_phone || quotation.enquiry?.poc_phone || primaryPoc?.phone || customer.phone_mobile || customer.telephone_primary
+  const pocEmail = quotation.enquiry_poc_email || quotation.enquiry?.poc_email || primaryPoc?.email || customer.email
   
   // Extract address details
   const addressLine = billingAddress?.address_line || billingAddress?.street || ''
@@ -354,14 +354,14 @@ export default function ManagerQuotationDetail() {
         {/* Enquiry Details */}
         <Card title="Enquiry Details">
           <InfoGrid items={[
-            { label: 'Customer Name', value: pocName },
-            { label: 'Entity Name', value: customer.company_name || quotation.customer_name || '—' },
-            { label: 'Designation', value: pocDesignation },
+            { label: 'Entity Name',          value: customer.company_name || quotation.customer_name || '—' },
+            { label: 'Contact Person (POC)', value: pocName || '—' },
+            { label: 'Designation',          value: pocDesignation || '—' },
           ]} />
           <InfoGrid items={[
-            { label: 'Phone (Landline)', value: customer.telephone_primary || quotation.phone_landline || '—' },
-            { label: 'Phone (Mobile)', value: pocPhone || quotation.phone_mobile || '—' },
-            { label: 'Email ID', value: pocEmail || quotation.email || '—' },
+            { label: 'Company Landline',     value: customer.telephone_primary || quotation.phone_landline || '—' },
+            { label: 'Contact Mobile',       value: pocPhone || quotation.phone_mobile || '—' },
+            { label: 'Contact Email ID',     value: pocEmail || quotation.email || '—' },
           ]} />
           <InfoGrid items={[
             { label: 'Region', value: customer.region || quotation.region || '—' },

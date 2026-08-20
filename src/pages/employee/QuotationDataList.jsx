@@ -300,7 +300,13 @@ export default function QuotationDetail() {
 
   // ── Data extraction ──
   const customer    = quotation.customer_detail || {}
-  const poc         = customer.pocs?.find(p => p.is_primary) || customer.pocs?.[0] || {}
+  const primaryPoc  = customer.pocs?.find(p => p.is_primary) || customer.pocs?.[0] || {}
+  const poc         = {
+    name: quotation.enquiry_poc_name || quotation.enquiry?.poc_name || primaryPoc.name,
+    designation: quotation.enquiry_poc_designation || quotation.enquiry?.poc_designation || primaryPoc.designation,
+    phone: quotation.enquiry_poc_phone || quotation.enquiry?.poc_phone || primaryPoc.phone,
+    email: quotation.enquiry_poc_email || quotation.enquiry?.poc_email || primaryPoc.email,
+  }
   const billing     = customer.addresses?.find(a => a.address_type === 'BILLING') || {}
   const loc         = [customer.city, customer.country].filter(Boolean).join(', ')
   const canSend     = quotation.review_status === 'APPROVED'
@@ -421,14 +427,14 @@ export default function QuotationDetail() {
           {/* Enquiry Details */}
           <Card title="Enquiry Details">
             <InfoGrid items={[
-              { label: 'Customer Name', value: poc.name || customer.company_name },
-              { label: 'Entity Name',   value: customer.company_name },
-              { label: 'Designation',   value: poc.designation },
+              { label: 'Entity Name',          value: customer.company_name || '—' },
+              { label: 'Contact Person (POC)', value: poc.name || '—' },
+              { label: 'Designation',          value: poc.designation || '—' },
             ]} />
             <InfoGrid items={[
-              { label: 'Phone (Landline)', value: customer.telephone_primary },
-              { label: 'Phone (Mobile)',   value: poc.phone || customer.telephone_primary },
-              { label: 'Email ID',         value: poc.email || customer.email },
+              { label: 'Company Landline',     value: customer.telephone_primary || '—' },
+              { label: 'Contact Mobile',       value: poc.phone || customer.telephone_primary || '—' },
+              { label: 'Contact Email',        value: poc.email || customer.email || '—' },
             ]} />
             <InfoGrid items={[
               { label: 'Region', value: customer.region },
