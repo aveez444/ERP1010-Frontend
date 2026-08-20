@@ -574,6 +574,7 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
   const [files, setFiles] = useState([])
   const [submitting, setSubmitting] = useState(false)
   const [activeFileIdx, setActiveFileIdx] = useState(null)
+  const [customerPocs, setCustomerPocs] = useState([])
   const fileRef = useRef()
   const today = new Date().toISOString().slice(0, 10)
 
@@ -581,6 +582,11 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
   const [s1, setS1] = useState({
     customer: '',
     enquiry_date: today,
+    poc: '',
+    poc_name: '',
+    poc_email: '',
+    poc_phone: '',
+    poc_designation: '',
     // display-only snapshot (auto-filled from customer selection)
     _poc: '',
     _email: '',
@@ -621,7 +627,6 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
     
     const fetchData = async () => {
       try {
-        // Remove the customers fetch - we don't need it since SearchableCustomerSelect handles it
         const usersRes = await api.get('/accounts/users/?role=all')
         setUsers(usersRes.data || [])
       } catch (error) {
@@ -635,9 +640,15 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
     setStep(1)
     setFiles([])
     setActiveFileIdx(null)
+    setCustomerPocs([])
     setS1({ 
       customer: '', 
       enquiry_date: today, 
+      poc: '',
+      poc_name: '',
+      poc_email: '',
+      poc_phone: '',
+      poc_designation: '',
       _poc: '', 
       _email: '', 
       _phone_mobile: '', 
@@ -668,22 +679,27 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
       emd_return_date: '',
     })
   }, [open, today])
-// In NewEnquiryModal.jsx - Update the handleCustomerSelect function
 
   const handleCustomerSelect = async (customerId, customerData) => {
     if (customerData && customerData.company_name) {
-      // If we have partial data (from dropdown), fetch full details
       try {
         const fullCustomerRes = await api.get(`/customers/${customerId}/`)
         const fullCustomerData = fullCustomerRes.data
         
-        const primaryPoc = fullCustomerData.pocs?.find(p => p.is_primary) || fullCustomerData.pocs?.[0]
-        // Get default billing address if exists
+        const pocs = fullCustomerData.pocs || []
+        setCustomerPocs(pocs)
+
+        const primaryPoc = pocs.find(p => p.is_primary) || pocs[0]
         const defaultAddress = fullCustomerData.addresses?.find(a => a.is_default) || fullCustomerData.addresses?.[0]
         
         setS1(prev => ({
           ...prev,
           customer: customerId,
+          poc: primaryPoc?.id || '',
+          poc_name: primaryPoc?.name || '',
+          poc_email: primaryPoc?.email || '',
+          poc_phone: primaryPoc?.phone || '',
+          poc_designation: primaryPoc?.designation || '',
           _poc: primaryPoc?.name || '',
           _email: fullCustomerData.email || '',
           _phone_mobile: fullCustomerData.telephone_primary || '',
@@ -695,11 +711,17 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
         }))
       } catch (error) {
         console.error('Failed to fetch customer details:', error)
-        // Fallback to the data we have
-        const primaryPoc = customerData.pocs?.find(p => p.is_primary) || customerData.pocs?.[0]
+        const pocs = customerData.pocs || []
+        setCustomerPocs(pocs)
+        const primaryPoc = pocs.find(p => p.is_primary) || pocs[0]
         setS1(prev => ({
           ...prev,
           customer: customerId,
+          poc: primaryPoc?.id || '',
+          poc_name: primaryPoc?.name || '',
+          poc_email: primaryPoc?.email || '',
+          poc_phone: primaryPoc?.phone || '',
+          poc_designation: primaryPoc?.designation || '',
           _poc: primaryPoc?.name || '',
           _email: customerData.email || '',
           _phone_mobile: customerData.telephone_primary || '',
@@ -711,8 +733,29 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
         }))
       }
     } else {
-      setS1(prev => ({ ...prev, customer: customerId }))
+      setCustomerPocs([])
+      setS1(prev => ({
+        ...prev,
+        customer: customerId,
+        poc: '',
+        poc_name: '',
+        poc_email: '',
+        poc_phone: '',
+        poc_designation: '',
+      }))
     }
+  }
+
+  const handlePocChange = (pocId) => {
+    const selectedPoc = customerPocs.find(p => String(p.id) === String(pocId))
+    setS1(prev => ({
+      ...prev,
+      poc: pocId || '',
+      poc_name: selectedPoc?.name || '',
+      poc_email: selectedPoc?.email || '',
+      poc_phone: selectedPoc?.phone || '',
+      poc_designation: selectedPoc?.designation || '',
+    }))
   }
 
   const handleFileAdd = (e) => {
@@ -801,6 +844,11 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
       // Create enquiry payload
       const payload = {
         customer: s1.customer,
+        poc: s1.poc || null,
+        poc_name: s1.poc_name || '',
+        poc_email: s1.poc_email || '',
+        poc_phone: s1.poc_phone || '',
+        poc_designation: s1.poc_designation || '',
         enquiry_date: s1.enquiry_date || today,
         subject: s2.subject,
         product_name: s2.product_name,
@@ -959,25 +1007,75 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
                           placeholder="Type to search or select customer..."
                         />
                       </Field>
-                    <Field label="POC (Primary Contact)">
-                      <input
-                        style={readonlyInput}
-                        placeholder="Auto-filled"
-                        value={s1._poc}
-                        readOnly
-                      />
+                    <Field label="Point of Contact (POC)">
+                      <select
+                        style={baseInput}
+                        value={s1.poc || ''}
+                        onChange={e => handlePocChange(e.target.value)}
+                        disabled={!s1.customer}
+                      >
+                        <option value="">-- Select Contact Person --</option>
+                        {customerPocs.map(p => (
+                          <option key={p.id} value={p.id}>
+                            {p.name} {p.designation ? `(${p.designation})` : ''} {p.is_primary ? '★ Primary' : ''}
+                          </option>
+                        ))}
+                      </select>
                     </Field>
                   </div>
 
+                  {/* Selected POC Details Block */}
+                  {(s1.customer || s1.poc_name) && (
+                    <div style={{ background: '#f8fafc', borderRadius: 8, padding: '16px 18px', border: '1px solid #e2e8f0' }}>
+                      <div style={{ fontSize: '11.5px', fontWeight: 700, color: PRIMARY, textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 12 }}>
+                        Selected Contact Person Details
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 16 }}>
+                        <Field label="POC Name">
+                          <input
+                            style={baseInput}
+                            value={s1.poc_name}
+                            onChange={e => setS1(p => ({ ...p, poc_name: e.target.value }))}
+                            placeholder="Contact Name"
+                          />
+                        </Field>
+                        <Field label="Designation">
+                          <input
+                            style={baseInput}
+                            value={s1.poc_designation}
+                            onChange={e => setS1(p => ({ ...p, poc_designation: e.target.value }))}
+                            placeholder="Designation"
+                          />
+                        </Field>
+                        <Field label="Email ID">
+                          <input
+                            style={baseInput}
+                            value={s1.poc_email}
+                            onChange={e => setS1(p => ({ ...p, poc_email: e.target.value }))}
+                            placeholder="Email Address"
+                          />
+                        </Field>
+                        <Field label="Mobile Phone">
+                          <input
+                            style={baseInput}
+                            value={s1.poc_phone}
+                            onChange={e => setS1(p => ({ ...p, poc_phone: e.target.value }))}
+                            placeholder="Mobile Number"
+                          />
+                        </Field>
+                      </div>
+                    </div>
+                  )}
+
                   {/* Email + Landline + Mobile */}
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 18 }}>
-                    <Field label="Email ID">
+                    <Field label="Company Email ID">
                       <input style={readonlyInput} value={s1._email} readOnly placeholder="—" />
                     </Field>
-                    <Field label="Phone (Landline)">
+                    <Field label="Company Phone (Landline)">
                       <input style={readonlyInput} value={s1._phone_landline} readOnly placeholder="—" />
                     </Field>
-                    <Field label="Phone (Mobile)">
+                    <Field label="Company Phone (Mobile)">
                       <input style={readonlyInput} value={s1._phone_mobile} readOnly placeholder="—" />
                     </Field>
                   </div>
