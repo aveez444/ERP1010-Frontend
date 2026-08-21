@@ -358,7 +358,7 @@ export default function Customers({ basePath = '/employee/customers' }) {
 
       {/* ── BANNER ── */}
       <div style={{
-        backgroundImage: `linear-gradient(125deg, rgba(13,31,48,0.7) 0%, rgba(18,44,65,0.6) 40%, rgba(26,74,110,0.4) 100%), url(${banner})`,
+        backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
         backgroundSize: "cover",
         backgroundPosition: "center",
         borderRadius: 16,
@@ -366,11 +366,6 @@ export default function Customers({ basePath = '/employee/customers' }) {
         position: 'relative',
         marginBottom: 72,
       }}>
-        <div style={{
-          position: "absolute", inset: 0,
-          background: "linear-gradient(120deg,rgba(18,44,65,.72),rgba(18,44,65,.4))",
-          borderRadius: 16
-        }} />
 
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', position:'relative', zIndex:1 }}>
           <div>

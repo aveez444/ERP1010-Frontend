@@ -265,8 +265,7 @@ export default function ProformaList({ basePath = '/employee/proforma-invoices' 
       `}</style>
 
       {/* BANNER */}
-      <div style={{ backgroundImage: `url(${banner})`, backgroundSize: 'cover', backgroundPosition: 'center', borderRadius: 16, padding: '28px 32px', marginBottom: 16, position: 'relative', overflow: 'hidden' }}>
-        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(120deg, rgba(18,44,65,0.85) 0%, rgba(18,44,65,0.7) 60%, rgba(26,74,110,0.65) 100%)', borderRadius: 16 }} />
+      <div style={{ backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`, backgroundSize: 'cover', backgroundPosition: 'center', borderRadius: 16, padding: '28px 32px', marginBottom: 16, position: 'relative', overflow: 'hidden' }}>
         <div style={{ position: 'absolute', right: -60, top: -60, width: 260, height: 260, borderRadius: '50%', background: 'rgba(255,255,255,.03)', zIndex: 1 }} />
         <div style={{ position: 'relative', zIndex: 2 }}>
           <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700, color: '#fff', letterSpacing: '-0.02em' }}>

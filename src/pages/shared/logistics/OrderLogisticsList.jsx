@@ -209,7 +209,7 @@ export default function OrderLogisticsList({ role = 'employee' }) {
       
       {/* Banner */}
       <div style={{
-        backgroundImage: `url(${banner})`,
+        backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
         backgroundSize: "cover",
         backgroundPosition: "center",
         borderRadius: 16,
@@ -217,11 +217,6 @@ export default function OrderLogisticsList({ role = 'employee' }) {
         marginBottom: 32,
         position: "relative",
       }}>
-        <div style={{
-          position: "absolute", inset: 0,
-          background: "linear-gradient(135deg, rgba(18,44,65,0.85), rgba(18,44,65,0.65))",
-          borderRadius: 16,
-        }} />
         <div style={{ position: "relative", zIndex: 2 }}>
           <p style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1, color: "rgba(255,255,255,0.6)", marginBottom: 8 }}>
             COMPREHENSIVE LOGISTICS VIEW

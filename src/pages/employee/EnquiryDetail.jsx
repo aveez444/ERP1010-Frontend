@@ -445,6 +445,22 @@ export default function EnquiryDetail({ basePath = '/employee/enquiries' }) {
           )}
         </div>
 
+        {/* Tender Details */}
+        {enquiry.enquiry_type === 'TENDER' && (
+          <div style={card}>
+            <SectionTitle>Tender Details</SectionTitle>
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:0 }}>
+              <InfoRow label="EMD Amount" value={enquiry.emd_amount ? `${enquiry.currency || 'INR'} ${new Intl.NumberFormat('en-IN').format(enquiry.emd_amount)}` : '—'} />
+              <InfoRow label="DD/PBG" value={enquiry.dd_pbg || '—'} />
+              <InfoRow label="EMD Due Date" value={enquiry.emd_due_date || '—'} />
+              <InfoRow label="Tender Number" value={enquiry.tender_number || '—'} />
+              <InfoRow label="Transaction ID" value={enquiry.transaction_id || '—'} />
+              <InfoRow label="EMD Return Amount" value={enquiry.emd_return_amount ? `${enquiry.currency || 'INR'} ${new Intl.NumberFormat('en-IN').format(enquiry.emd_return_amount)}` : '—'} />
+              <InfoRow label="EMD Return Date" value={enquiry.emd_return_date || '—'} />
+            </div>
+          </div>
+        )}
+
         {enquiry.attachments?.length > 0 && (
           <div style={card}>
             <SectionTitle>Attached Files</SectionTitle>

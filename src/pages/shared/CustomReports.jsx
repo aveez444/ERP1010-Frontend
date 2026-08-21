@@ -336,11 +336,10 @@ export default function CustomReports({ role = 'employee' }) {
 
       {/* Modern Banner */}
       <div style={{
-        backgroundImage: `url(${banner})`, backgroundSize: 'cover', backgroundPosition: 'center',
+        backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`, backgroundSize: 'cover', backgroundPosition: 'center',
         borderRadius: 20, padding: '32px 40px', position: 'relative', marginBottom: 28,
         boxShadow: '0 10px 30px -10px rgba(18,44,65,0.3)'
       }}>
-        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(105deg, rgba(18,44,65,0.85), rgba(18,44,65,0.65))', borderRadius: 20 }} />
         <div style={{ position: 'relative', zIndex: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <h1 style={{ 

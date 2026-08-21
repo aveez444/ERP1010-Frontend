@@ -333,7 +333,7 @@ export default function BackOrders({ role = 'manager' }) {
 
       {/* BANNER SECTION */}
       <div style={{
-        backgroundImage: `url(${banner})`,
+        backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
         backgroundSize: "cover",
         backgroundPosition: "center",
         borderRadius: 16,
@@ -341,11 +341,6 @@ export default function BackOrders({ role = 'manager' }) {
         position: "relative",
         margin: "24px 32px 0",
       }}>
-        <div style={{
-          position: "absolute", inset: 0,
-          background: "linear-gradient(120deg,rgba(18,44,65,.72),rgba(18,44,65,.4))",
-          borderRadius: 16
-        }} />
 
         <div style={{
           display: "flex", justifyContent: "space-between", alignItems: "center",

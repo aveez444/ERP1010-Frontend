@@ -156,7 +156,7 @@ export default function Orders({ basePath = '/employee/orders' }) {
 
       {/* ── BANNER ── */}
       <div style={{
-        backgroundImage:`linear-gradient(125deg,rgba(13,31,48,0.75) 0%,rgba(18,44,65,0.65) 40%,rgba(26,74,110,0.45) 100%),url(${banner})`,
+        backgroundImage:`linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
         backgroundSize:'cover', backgroundPosition:'center',
         borderRadius:16, padding:'28px 32px 80px',
         position:'relative', overflow:'visible', marginBottom:64,

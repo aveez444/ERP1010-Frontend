@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../api/axios'
+import banner from '../../assets/dashboard-banner.png'
 import NewVisitReportModal from '../../components/modals/NewVisitReportModal'
 import Toast from '../../components/Toast'
 
@@ -110,7 +111,9 @@ export default function VisitReportLanding({ basePath = '/employee/reports/visit
       {/* Hero Banner */}
       <div style={{
         borderRadius: 16,
-        background: `linear-gradient(135deg, ${PRIMARY} 0%, #1a3d5c 60%, #1e5080 100%)`,
+        backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
         padding: '28px 36px',
         marginBottom: 24,
         display: 'flex',

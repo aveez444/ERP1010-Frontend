@@ -218,12 +218,16 @@ export default function ManagerEnquiryDetail() {
   }
 
   const handleSave = async () => {
+    if (editData.enquiry_type === 'TENDER') {
+      if (!editData.emd_amount) { alert('EMD Amount is required for Tender enquiries'); return }
+      if (!editData.emd_due_date) { alert('EMD Due Date is required for Tender enquiries'); return }
+    }
     setSaving(true)
     try {
       const payload = {
         subject: editData.subject,
         product_name: editData.product_name,
-        prospective_value: editData.prospective_value,
+        prospective_value: editData.prospective_value ? parseFloat(editData.prospective_value) : null,
         currency: editData.currency,
         enquiry_type: editData.enquiry_type,
         source_of_enquiry: editData.source_of_enquiry,
@@ -233,6 +237,13 @@ export default function ManagerEnquiryDetail() {
         assigned_to: editData.assigned_to || null,
         region: editData.region || null,
         regional_manager: editData.regional_manager || null,
+        emd_amount: editData.enquiry_type === 'TENDER' && editData.emd_amount ? parseFloat(editData.emd_amount) : null,
+        dd_pbg: editData.enquiry_type === 'TENDER' ? editData.dd_pbg : '',
+        emd_due_date: editData.enquiry_type === 'TENDER' ? editData.emd_due_date || null : null,
+        tender_number: editData.enquiry_type === 'TENDER' ? editData.tender_number : '',
+        transaction_id: editData.enquiry_type === 'TENDER' ? editData.transaction_id : '',
+        emd_return_amount: editData.enquiry_type === 'TENDER' && editData.emd_return_amount ? parseFloat(editData.emd_return_amount) : null,
+        emd_return_date: editData.enquiry_type === 'TENDER' ? editData.emd_return_date || null : null,
       }
       const res = await api.patch(`/enquiries/${id}/`, payload)
       setEnquiry(res.data); setEditData(res.data)
@@ -465,7 +476,16 @@ export default function ManagerEnquiryDetail() {
                     options={[['INR', 'INR (₹)'], ['USD', 'USD ($)'], ['EUR', 'EUR (€)'], ['GBP', 'GBP (£)']]} />
                   <EditField label="Prospective Value" value={editData.prospective_value} onChange={setField('prospective_value')} type="number" />
                   <EditField label="Enquiry Type" value={editData.enquiry_type} onChange={setField('enquiry_type')}
-                    options={[['', '—'], ['Budgetary', 'Budgetary'], ['Firm', 'Firm'], ['Repeat Order', 'Repeat Order']]} />
+                    options={[
+                      ['', '— Select Type —'],
+                      ['BUDGETARY', 'Budgetary'],
+                      ['FIRM', 'Firm'],
+                      ['REPEAT ORDER', 'Repeat Order'],
+                      ['BID', 'Bid'],
+                      ['PURCHASE', 'Purchase'],
+                      ['NEGOTIATION', 'Negotiation'],
+                      ['TENDER', 'Tender']
+                    ]} />
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 13 }}>
                   <EditField label="Source of Enquiry" value={editData.source_of_enquiry} onChange={setField('source_of_enquiry')} />
@@ -504,6 +524,45 @@ export default function ManagerEnquiryDetail() {
                     })]}
                   />
                 </div>
+
+                {/* Tender Section in Edit Mode */}
+                {editData.enquiry_type === 'TENDER' && (
+                  <div style={{ 
+                    marginTop: 20, 
+                    padding: '20px', 
+                    border: '1px solid #D1D5DB', 
+                    borderRadius: 10,
+                    background: '#fef9e3',
+                    borderColor: '#fbbf24',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 16,
+                  }}>
+                    <div style={{ fontSize: '14px', fontWeight: 700, color: '#b45309', fontFamily: FONT }}>
+                      Tender Details
+                    </div>
+                    
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 13 }}>
+                      <EditField label="EMD Amount *" value={editData.emd_amount} onChange={setField('emd_amount')} type="number" />
+                      <EditField label="DD/PBG *" value={editData.dd_pbg} onChange={setField('dd_pbg')}
+                        options={[['', '— Select —'], ['DD', 'Demand Draft (DD)'], ['PBG', 'Performance Bank Guarantee (PBG)']]} />
+                    </div>
+                    
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 13 }}>
+                      <EditField label="EMD Due Date *" value={editData.emd_due_date} onChange={setField('emd_due_date')} type="date" />
+                      <EditField label="Tender Number *" value={editData.tender_number} onChange={setField('tender_number')} />
+                    </div>
+                    
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 13 }}>
+                      <EditField label="Transaction ID" value={editData.transaction_id} onChange={setField('transaction_id')} />
+                      <EditField label="EMD Return Amount" value={editData.emd_return_amount} onChange={setField('emd_return_amount')} type="number" />
+                    </div>
+                    
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 13 }}>
+                      <EditField label="EMD Return Date" value={editData.emd_return_date} onChange={setField('emd_return_date')} type="date" />
+                    </div>
+                  </div>
+                )}
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -532,6 +591,21 @@ export default function ManagerEnquiryDetail() {
               </div>
             )}
           </SectionCard>
+
+          {/* Tender Details */}
+          {!isEditing && enquiry.enquiry_type === 'TENDER' && (
+            <SectionCard title="Tender Details">
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', rowGap: 16, columnGap: 24 }}>
+                <InfoRow label="EMD Amount" value={enquiry.emd_amount ? `${enquiry.currency || 'INR'} ${Number(enquiry.emd_amount).toLocaleString('en-IN')}` : '—'} />
+                <InfoRow label="DD/PBG" value={enquiry.dd_pbg || '—'} />
+                <InfoRow label="EMD Due Date" value={enquiry.emd_due_date ? fmtDate(enquiry.emd_due_date) : '—'} />
+                <InfoRow label="Tender Number" value={enquiry.tender_number || '—'} />
+                <InfoRow label="Transaction ID" value={enquiry.transaction_id || '—'} />
+                <InfoRow label="EMD Return Amount" value={enquiry.emd_return_amount ? `${enquiry.currency || 'INR'} ${Number(enquiry.emd_return_amount).toLocaleString('en-IN')}` : '—'} />
+                <InfoRow label="EMD Return Date" value={enquiry.emd_return_date ? fmtDate(enquiry.emd_return_date) : '—'} />
+              </div>
+            </SectionCard>
+          )}
 
           {/* Attached Files */}
           {enquiry.attachments?.length > 0 && (

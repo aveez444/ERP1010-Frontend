@@ -71,6 +71,13 @@ export default function EditEnquiryModal({ enquiry, onClose, onSaved }) {
     status: enquiry.status || 'NEW',
     region: enquiry.region || '',
     regional_manager: enquiry.regional_manager || '',
+    emd_amount: enquiry.emd_amount || '',
+    dd_pbg: enquiry.dd_pbg || '',
+    emd_due_date: enquiry.emd_due_date || '',
+    tender_number: enquiry.tender_number || '',
+    transaction_id: enquiry.transaction_id || '',
+    emd_return_amount: enquiry.emd_return_amount || '',
+    emd_return_date: enquiry.emd_return_date || '',
   })
   const [files, setFiles] = useState([])
   const [uploading, setUploading] = useState(false)
@@ -91,6 +98,10 @@ export default function EditEnquiryModal({ enquiry, onClose, onSaved }) {
   const sf = (k, v) => setForm(p => ({ ...p, [k]: v }))
 
   const handleSave = async () => {
+    if (form.enquiry_type === 'TENDER') {
+      if (!form.emd_amount) { alert('EMD Amount is required for Tender enquiries'); return }
+      if (!form.emd_due_date) { alert('EMD Due Date is required for Tender enquiries'); return }
+    }
     setSaving(true)
     try {
       await api.patch(`/enquiries/${enquiry.id}/`, {
@@ -99,6 +110,13 @@ export default function EditEnquiryModal({ enquiry, onClose, onSaved }) {
           ? parseFloat(form.prospective_value)
           : null,
         regional_manager: form.regional_manager || null,
+        emd_amount: form.enquiry_type === 'TENDER' && form.emd_amount ? parseFloat(form.emd_amount) : null,
+        dd_pbg: form.enquiry_type === 'TENDER' ? form.dd_pbg : '',
+        emd_due_date: form.enquiry_type === 'TENDER' ? form.emd_due_date || null : null,
+        tender_number: form.enquiry_type === 'TENDER' ? form.tender_number : '',
+        transaction_id: form.enquiry_type === 'TENDER' ? form.transaction_id : '',
+        emd_return_amount: form.enquiry_type === 'TENDER' && form.emd_return_amount ? parseFloat(form.emd_return_amount) : null,
+        emd_return_date: form.enquiry_type === 'TENDER' ? form.emd_return_date || null : null,
       })
 
       if (files.length > 0) {
@@ -366,6 +384,105 @@ export default function EditEnquiryModal({ enquiry, onClose, onSaved }) {
                 </select>
               </Field>
             </div>
+
+            {/* Tender Section - Only show when enquiry_type is TENDER */}
+            {form.enquiry_type === 'TENDER' && (
+              <div style={{ 
+                marginTop: 20, 
+                padding: '20px', 
+                border: `1px solid ${BORDER}`, 
+                borderRadius: 10,
+                background: '#fef9e3',
+                borderColor: '#fbbf24',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 16,
+              }}>
+                <div style={{ 
+                  fontSize: '14px', 
+                  fontWeight: 700, 
+                  color: '#b45309', 
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8
+                }}>
+                  Tender Details
+                </div>
+                
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
+                  <Field label="EMD Amount *">
+                    <input
+                      type="number"
+                      style={baseInput}
+                      placeholder="Enter EMD amount"
+                      value={form.emd_amount}
+                      onChange={e => sf('emd_amount', e.target.value)}
+                    />
+                  </Field>
+                  <Field label="DD/PBG *">
+                    <select 
+                      style={selectBase} 
+                      value={form.dd_pbg} 
+                      onChange={e => sf('dd_pbg', e.target.value)}
+                    >
+                      <option value="">— Select —</option>
+                      <option value="DD">Demand Draft (DD)</option>
+                      <option value="PBG">Performance Bank Guarantee (PBG)</option>
+                    </select>
+                  </Field>
+                </div>
+                
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
+                  <Field label="EMD Due Date *">
+                    <input
+                      type="date"
+                      style={baseInput}
+                      value={form.emd_due_date}
+                      onChange={e => sf('emd_due_date', e.target.value)}
+                    />
+                  </Field>
+                  <Field label="Tender Number *">
+                    <input
+                      style={baseInput}
+                      placeholder="Enter tender number"
+                      value={form.tender_number}
+                      onChange={e => sf('tender_number', e.target.value)}
+                    />
+                  </Field>
+                </div>
+                
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
+                  <Field label="Transaction ID">
+                    <input
+                      style={baseInput}
+                      placeholder="Enter transaction ID"
+                      value={form.transaction_id}
+                      onChange={e => sf('transaction_id', e.target.value)}
+                    />
+                  </Field>
+                  <Field label="EMD Return Amount">
+                    <input
+                      type="number"
+                      style={baseInput}
+                      placeholder="Enter EMD return amount"
+                      value={form.emd_return_amount}
+                      onChange={e => sf('emd_return_amount', e.target.value)}
+                    />
+                  </Field>
+                </div>
+                
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 18 }}>
+                  <Field label="EMD Return Date">
+                    <input
+                      type="date"
+                      style={baseInput}
+                      value={form.emd_return_date}
+                      onChange={e => sf('emd_return_date', e.target.value)}
+                    />
+                  </Field>
+                </div>
+              </div>
+            )}
 
             <div>
               <div

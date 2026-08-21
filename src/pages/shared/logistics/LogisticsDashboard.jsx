@@ -415,7 +415,7 @@ export default function LogisticsDashboard({ role: propRole }) {
   if (loading) {
     return (
       <div className="dashboard-wrapper">
-        <div className="dashboard-banner" style={{ backgroundImage: `url(${dashboardBanner})` }}>
+        <div className="dashboard-banner" style={{ backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${dashboardBanner})` }}>
           <div className="dashboard-title">Logistics Dashboard</div>
         </div>
         <div className="stats-row">
@@ -433,7 +433,7 @@ export default function LogisticsDashboard({ role: propRole }) {
       <div
         className="dashboard-banner"
         style={{
-          backgroundImage: `linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.3)), url(${dashboardBanner})`,
+          backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${dashboardBanner})`,
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",

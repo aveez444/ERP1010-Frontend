@@ -477,15 +477,17 @@ export default function QuotationExternalDetail() {
             onQuotationSent={refresh}  // ← Add this line
           />
           
+          {quotation.client_status === 'ACCEPTED' && (
             <button onClick={() => { 
                 setShowPOModal(true); 
                 setOaBlockMsg(''); 
                 setPoNumber(quotation.po_number || '');  // ← Set existing PO number
                 setPoDate(quotation.po_date || '');      // ← Set existing PO date (ADD THIS)
             }} style={primaryBtn}>
-            <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-            {quotation.po_number ? 'Update PO Number' : 'Enter PO Number'}
-          </button>
+              <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              {quotation.po_number ? 'Update PO Number' : 'Enter PO Number'}
+            </button>
+          )}
         </div>
       </div>
 
