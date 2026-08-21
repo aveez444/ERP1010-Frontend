@@ -404,12 +404,12 @@ export default function EnquiryDetail({ basePath = '/employee/enquiries' }) {
         <div style={card}>
           <SectionTitle>Enquiry Details</SectionTitle>
           <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:0 }}>
-            <InfoRow label="POC" value={primaryPoc.name} />
+            <InfoRow label="POC" value={enquiry.poc_name || enquiry.poc_detail?.name || primaryPoc.name} />
             <InfoRow label="Entity Name" value={customer.company_name} />
-            <InfoRow label="Designation" value={primaryPoc.designation} />
+            <InfoRow label="Designation" value={enquiry.poc_designation || enquiry.poc_detail?.designation || primaryPoc.designation} />
             <InfoRow label="Phone (Landline)" value={customer.telephone_primary} />
-            <InfoRow label="Phone (Mobile)" value={primaryPoc.phone || customer.telephone_primary} />
-            <InfoRow label="Email ID" value={primaryPoc.email || customer.email} />
+            <InfoRow label="Phone (Mobile)" value={enquiry.poc_phone || enquiry.poc_detail?.phone || primaryPoc.phone || customer.telephone_primary} />
+            <InfoRow label="Email ID" value={enquiry.poc_email || enquiry.poc_detail?.email || primaryPoc.email || customer.email} />
             <InfoRow label="City" value={billingAddr.city || customer.city} />
             <InfoRow label="State" value={billingAddr.state || customer.state} />
           </div>

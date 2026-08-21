@@ -425,12 +425,12 @@ export default function ManagerEnquiryDetail() {
                 </div>
                 {/* Show read-only customer block even in edit mode */}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', rowGap: 16, columnGap: 24 }}>
-                  <InfoRow label="POC" value={[poc.first_name, poc.last_name].filter(Boolean).join(' ') || poc.name || '—'} />
+                  <InfoRow label="POC" value={enquiry.poc_name || enquiry.poc_detail?.name || [poc.first_name, poc.last_name].filter(Boolean).join(' ') || poc.name || '—'} />
                   <InfoRow label="Entity Name" value={cd.company_name} />
-                  <InfoRow label="Designation" value={poc.designation} />
+                  <InfoRow label="Designation" value={enquiry.poc_designation || enquiry.poc_detail?.designation || poc.designation} />
                   <InfoRow label="Phone (Landline)" value={cd.telephone_primary} />
-                  <InfoRow label="Phone (Mobile)" value={poc.mobile} />
-                  <InfoRow label="Email ID" value={poc.email || cd.email} />
+                  <InfoRow label="Phone (Mobile)" value={enquiry.poc_phone || enquiry.poc_detail?.phone || poc.mobile} />
+                  <InfoRow label="Email ID" value={enquiry.poc_email || enquiry.poc_detail?.email || poc.email || cd.email} />
                   {/* Region REMOVED from here */}
                   <InfoRow label="City" value={addr.city || cd.city} />
                   <InfoRow label="State" value={addr.state || cd.state} />
@@ -442,12 +442,12 @@ export default function ManagerEnquiryDetail() {
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', rowGap: 16, columnGap: 24 }}>
-                  <InfoRow label="POC" value={[poc.first_name, poc.last_name].filter(Boolean).join(' ') || poc.name || '—'} />
+                  <InfoRow label="POC" value={enquiry.poc_name || enquiry.poc_detail?.name || [poc.first_name, poc.last_name].filter(Boolean).join(' ') || poc.name || '—'} />
                   <InfoRow label="Entity Name" value={cd.company_name} />
-                  <InfoRow label="Designation" value={poc.designation} />
+                  <InfoRow label="Designation" value={enquiry.poc_designation || enquiry.poc_detail?.designation || poc.designation} />
                   <InfoRow label="Phone (Landline)" value={cd.telephone_primary} />
-                  <InfoRow label="Phone (Mobile)" value={poc.mobile} />
-                  <InfoRow label="Email ID" value={poc.email || cd.email} />
+                  <InfoRow label="Phone (Mobile)" value={enquiry.poc_phone || enquiry.poc_detail?.phone || poc.mobile} />
+                  <InfoRow label="Email ID" value={enquiry.poc_email || enquiry.poc_detail?.email || poc.email || cd.email} />
                   {/* Region REMOVED from here */}
                   <InfoRow label="City" value={addr.city || cd.city} />
                   <InfoRow label="State" value={[addr.state || cd.state, cd.country].filter(Boolean).join(', ')} />

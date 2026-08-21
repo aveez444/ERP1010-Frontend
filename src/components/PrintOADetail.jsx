@@ -23,7 +23,13 @@ export const printOADetail = (oa) => {
   const timeStr = now.toLocaleTimeString('en-IN')
 
   const customer = oa.customer_detail || {}
-  const primaryPOC = customer.pocs?.find(p => p.is_primary) || customer.pocs?.[0] || {}
+  const defaultPOC = customer.pocs?.find(p => p.is_primary) || customer.pocs?.[0] || {}
+  const primaryPOC = {
+    name: oa.poc_name || oa.quotation?.enquiry_poc_name || defaultPOC.name,
+    designation: oa.poc_designation || oa.quotation?.enquiry_poc_designation || defaultPOC.designation,
+    phone: oa.poc_phone || oa.quotation?.enquiry_poc_phone || defaultPOC.phone,
+    email: oa.poc_email || oa.quotation?.enquiry_poc_email || defaultPOC.email,
+  }
   const billing = oa.billing_snapshot || {}
   const shipping = oa.shipping_snapshot || {}
   const transport = oa.transport_details || {}

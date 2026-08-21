@@ -58,6 +58,7 @@ function Field({ label, children, style }) {
 export default function EditEnquiryModal({ enquiry, onClose, onSaved }) {
   const [saving, setSaving] = useState(false)
   const [users, setUsers] = useState([])
+  const [customerPocs, setCustomerPocs] = useState([])
   const [form, setForm] = useState({
     subject: enquiry.subject || '',
     product_name: enquiry.product_name || '',
@@ -71,6 +72,7 @@ export default function EditEnquiryModal({ enquiry, onClose, onSaved }) {
     status: enquiry.status || 'NEW',
     region: enquiry.region || '',
     regional_manager: enquiry.regional_manager || '',
+<<<<<<< HEAD
     emd_amount: enquiry.emd_amount || '',
     dd_pbg: enquiry.dd_pbg || '',
     emd_due_date: enquiry.emd_due_date || '',
@@ -78,10 +80,19 @@ export default function EditEnquiryModal({ enquiry, onClose, onSaved }) {
     transaction_id: enquiry.transaction_id || '',
     emd_return_amount: enquiry.emd_return_amount || '',
     emd_return_date: enquiry.emd_return_date || '',
+=======
+    poc: enquiry.poc?.id || enquiry.poc || '',
+    poc_name: enquiry.poc_name || enquiry.poc_detail?.name || '',
+    poc_email: enquiry.poc_email || enquiry.poc_detail?.email || '',
+    poc_phone: enquiry.poc_phone || enquiry.poc_detail?.phone || '',
+    poc_designation: enquiry.poc_designation || enquiry.poc_detail?.designation || '',
+>>>>>>> origin/main
   })
   const [files, setFiles] = useState([])
   const [uploading, setUploading] = useState(false)
   const fileRef = useRef()
+
+  const customerId = enquiry.customer?.id || enquiry.customer || enquiry.customer_detail?.id
 
   useEffect(() => {
     const fetchUsers = async () => {
@@ -93,9 +104,27 @@ export default function EditEnquiryModal({ enquiry, onClose, onSaved }) {
       }
     }
     fetchUsers()
-  }, [])
+
+    if (customerId) {
+      api.get(`/customers/${customerId}/`).then(res => {
+        setCustomerPocs(res.data?.pocs || [])
+      }).catch(() => {})
+    }
+  }, [customerId])
 
   const sf = (k, v) => setForm(p => ({ ...p, [k]: v }))
+
+  const handlePocChange = (pocId) => {
+    const selectedPoc = customerPocs.find(p => String(p.id) === String(pocId))
+    setForm(prev => ({
+      ...prev,
+      poc: pocId || null,
+      poc_name: selectedPoc?.name || prev.poc_name,
+      poc_email: selectedPoc?.email || prev.poc_email,
+      poc_phone: selectedPoc?.phone || prev.poc_phone,
+      poc_designation: selectedPoc?.designation || prev.poc_designation,
+    }))
+  }
 
   const handleSave = async () => {
     if (form.enquiry_type === 'TENDER') {
@@ -231,6 +260,64 @@ export default function EditEnquiryModal({ enquiry, onClose, onSaved }) {
 
         <div style={{ flex: 1, overflowY: 'auto', padding: '24px 28px' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+            
+            {/* Contact Person (POC) Section */}
+            <div style={{ background: '#f8fafc', borderRadius: 8, padding: '16px 18px', border: '1px solid #e2e8f0' }}>
+              <div style={{ fontSize: '11.5px', fontWeight: 700, color: PRIMARY, textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 12 }}>
+                Point of Contact (POC) Details
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
+                <Field label="Select POC">
+                  <select
+                    style={selectBase}
+                    value={form.poc || ''}
+                    onChange={e => handlePocChange(e.target.value)}
+                  >
+                    <option value="">-- Custom / Select POC --</option>
+                    {customerPocs.map(p => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} {p.designation ? `(${p.designation})` : ''} {p.is_primary ? '★ Primary' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="POC Name">
+                  <input
+                    style={baseInput}
+                    value={form.poc_name}
+                    onChange={e => sf('poc_name', e.target.value)}
+                    placeholder="Contact Name"
+                  />
+                </Field>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 14 }}>
+                <Field label="Designation">
+                  <input
+                    style={baseInput}
+                    value={form.poc_designation}
+                    onChange={e => sf('poc_designation', e.target.value)}
+                    placeholder="Designation"
+                  />
+                </Field>
+                <Field label="Email ID">
+                  <input
+                    style={baseInput}
+                    value={form.poc_email}
+                    onChange={e => sf('poc_email', e.target.value)}
+                    placeholder="Email Address"
+                  />
+                </Field>
+                <Field label="Mobile Phone">
+                  <input
+                    style={baseInput}
+                    value={form.poc_phone}
+                    onChange={e => sf('poc_phone', e.target.value)}
+                    placeholder="Mobile Number"
+                  />
+                </Field>
+              </div>
+            </div>
+
             <Field label="Email Subject">
               <input
                 style={baseInput}

@@ -23,6 +23,7 @@ const ic = {
   doc:    'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6',
   clock:  'M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10zM12 6v6l4 2',
   send:   'M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z',
+  close: 'M18 6L6 18M6 6l12 12',
 }
 
 const fmt = n => new Intl.NumberFormat('en-IN').format(n ?? 0)
@@ -169,6 +170,14 @@ export default function OAList({ basePath = '/employee/order-acknowledgements' }
     a.click()
   }
 
+  // Clear all filters
+  const clearFilters = () => {
+    setSearch("")
+    setLocation("")
+    setDate("")
+    setStatus("")
+  }
+
   const statusBadge = status => {
     const cfg = {
       PENDING:   { color: '#16a34a', bg: '#f0fdf4', label: 'Ready for OA' },
@@ -256,7 +265,7 @@ export default function OAList({ basePath = '/employee/order-acknowledgements' }
           <FloatingInput label="Contact"  value={contact}  onChange={v => { setContact(v);  setPage(1) }} placeholder="Phone / Email" />
           <FloatingInput label="Date"     value={date}     onChange={v => { setDate(v);     setPage(1) }} placeholder="Created Date" type="date" />
           <button style={searchBtn}><Icon d={ic.search} size={14} color="#fff" /> Search</button>
-          <button style={outlineBtn}><Icon d={ic.filter} size={14} color="#6b7280" /> Filters</button>
+          <button onClick={clearFilters} style={outlineBtn}><Icon d={ic.close} size={14} color="#6b7280" /> Clear Filters</button>
         </div>
       </div>
 
@@ -312,6 +321,6 @@ export default function OAList({ basePath = '/employee/order-acknowledgements' }
 
 const thStyle  = { padding: '12px 16px', color: '#fff', fontWeight: 600, textAlign: 'left', whiteSpace: 'nowrap', fontSize: 13, fontFamily: FONT, borderRight: '1px solid rgba(255,255,255,.08)' }
 const tdStyle  = { padding: '12px 16px', color: '#374151', borderRight: '1px solid #f3f4f6', whiteSpace: 'nowrap', verticalAlign: 'middle' }
-const outlineBtn = { display: 'flex', alignItems: 'center', gap: 6, padding: '9px 16px', border: '1.5px solid #e5e7eb', borderRadius: 8, background: '#fff', color: '#4b5563', fontSize: 13, fontWeight: 500, cursor: 'pointer', fontFamily: FONT, whiteSpace: 'nowrap' }
+const outlineBtn = { display: 'flex', alignItems: 'center', gap: 6, padding: '9px 16px', border: '1.5px solid #e5e7eb', borderRadius: 8, background: '#e2e8f0', color: '#4b5563', fontSize: 13, fontWeight: 500, cursor: 'pointer', fontFamily: FONT, whiteSpace: 'nowrap' }
 const searchBtn  = { display: 'flex', alignItems: 'center', gap: 6, padding: '10px 22px', borderRadius: 8, border: 'none', background: PRIMARY, color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT, whiteSpace: 'nowrap' }
 const pgBtn = (disabled, active = false) => ({ minWidth: 34, height: 34, borderRadius: 7, border: '1.5px solid', borderColor: active ? PRIMARY : '#e5e7eb', background: active ? PRIMARY : '#fff', color: active ? '#fff' : disabled ? '#d1d5db' : '#4b5563', fontSize: 13, fontWeight: 600, cursor: disabled ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT, opacity: disabled ? .5 : 1, padding: '0 8px' })

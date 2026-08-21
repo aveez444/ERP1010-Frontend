@@ -1254,9 +1254,14 @@ useEffect(() => {
     }
   }
 
-  // ── Derived values ────────────────────────────────────────────────────────
   const customerData = oa?.customer_detail || null
-  const primaryPOC   = customerData?.pocs?.find(p => p.is_primary) || customerData?.pocs?.[0] || null
+  const defaultPOC   = customerData?.pocs?.find(p => p.is_primary) || customerData?.pocs?.[0] || {}
+  const primaryPOC   = {
+    name: oa?.poc_name || oa?.quotation?.enquiry_poc_name || oa?.quotation?.enquiry?.poc_name || defaultPOC?.name || '',
+    email: oa?.poc_email || oa?.quotation?.enquiry_poc_email || oa?.quotation?.enquiry?.poc_email || defaultPOC?.email || '',
+    phone: oa?.poc_phone || oa?.quotation?.enquiry_poc_phone || oa?.quotation?.enquiry?.poc_phone || defaultPOC?.phone || '',
+    designation: oa?.poc_designation || oa?.quotation?.enquiry_poc_designation || oa?.quotation?.enquiry?.poc_designation || defaultPOC?.designation || '',
+  }
   const quotNum      = oa?.quotation_number || ''
   const oaNum        = oa?.oa_number        || ''
   const oaStatus     = oa?.status           || ''
@@ -1377,10 +1382,10 @@ useEffect(() => {
                   <Icon d={ic.user} size={13} color="#6b7280" />
                   <span style={{ fontSize:12.5, fontWeight:700, color:PRIMARY, textTransform:'uppercase', letterSpacing:'0.04em' }}>Contact Detail (POC)</span>
                 </div>
-                {primaryPOC
-                  ? [['Name', primaryPOC.name],['Email', primaryPOC.email],['Phone', primaryPOC.phone]].map(([l,v]) => (
+                {primaryPOC.name || primaryPOC.email || primaryPOC.phone || primaryPOC.designation
+                  ? [['Name', primaryPOC.name],['Designation', primaryPOC.designation],['Email', primaryPOC.email],['Phone', primaryPOC.phone]].filter(([_,v])=>v).map(([l,v]) => (
                       <div key={l} style={{ padding:'6px 0', borderBottom:'1px solid #f4f6f9', display:'flex' }}>
-                        <span style={{ minWidth:60, color:'#7a8899', fontSize:12, fontWeight:500 }}>{l} :</span>
+                        <span style={{ minWidth:70, color:'#7a8899', fontSize:12, fontWeight:500 }}>{l} :</span>
                         <span style={{ fontSize:12, color:'#1a2332', fontWeight:500 }}>{v || '—'}</span>
                       </div>
                     ))
@@ -1456,6 +1461,40 @@ useEffect(() => {
               </FSelect>
             </div>
           </div>
+
+          {/* PO Attachment Display */}
+          {(oa?.po_attachment_url || oa?.po_attachment || oa?.quotation?.po_attachment_url) && (
+            <div style={{ gridColumn: 'span 4', marginTop: 12, padding: '12px 16px', background: '#f0fdf4', borderRadius: 7, border: '1px solid #86efac' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#16a34a" strokeWidth={2}>
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                  </svg>
+                  <span style={{ fontSize: '13px', fontWeight: 500, color: '#14532d' }}>
+                    PO Attachment: {(oa.po_attachment_url || oa.po_attachment || oa.quotation?.po_attachment_url)?.split('/').pop() || 'PO File'}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', gap: 12 }}>
+                  <a 
+                    href={oa.po_attachment_url || oa.po_attachment || oa.quotation?.po_attachment_url} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    style={{ fontSize: '13px', color: '#16a34a', textDecoration: 'none', fontWeight: 600 }}
+                  >
+                    View
+                  </a>
+                  <a 
+                    href={oa.po_attachment_url || oa.po_attachment || oa.quotation?.po_attachment_url} 
+                    download
+                    style={{ fontSize: '13px', color: '#16a34a', textDecoration: 'none', fontWeight: 600 }}
+                  >
+                    Download
+                  </a>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* ── SECTION 6: LINE ITEMS ── */}
@@ -1855,29 +1894,32 @@ Actuals to the Customer.
               <div>
                 <p style={{ margin:'0 0 8px', fontSize:13, fontWeight:600, color:PRIMARY }}>21) Escalation Matrix</p>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  {(commTerms.escalation_metrics || []).map((row, idx) => (
-                    <div key={idx} style={{ display: 'grid', gridTemplateColumns: '24px 1fr 1fr', gap: 12, alignItems: 'center' }}>
-                      <div style={{ fontSize: 13, fontWeight: 600, color: PRIMARY }}>{idx + 1}.</div>
-                      <FInput label="Name" value={row.name || ''}
-                        onChange={e => {
-                          const val = e.target.value;
-                          setCommTerms(p => {
-                            const next = [...(p.escalation_metrics || [])];
-                            next[idx] = { ...next[idx], name: val };
-                            return { ...p, escalation_metrics: next };
-                          });
-                        }} />
-                      <FInput label="Phone Number" value={row.phone || ''}
-                        onChange={e => {
-                          const val = e.target.value;
-                          setCommTerms(p => {
-                            const next = [...(p.escalation_metrics || [])];
-                            next[idx] = { ...next[idx], phone: val };
-                            return { ...p, escalation_metrics: next };
-                          });
-                        }} />
-                    </div>
-                  ))}
+                  {(commTerms.escalation_metrics || []).map((row, idx) => {
+                    const item = row || {}
+                    return (
+                      <div key={idx} style={{ display: 'grid', gridTemplateColumns: '24px 1fr 1fr', gap: 12, alignItems: 'center' }}>
+                        <div style={{ fontSize: 13, fontWeight: 600, color: PRIMARY }}>{idx + 1}.</div>
+                        <FInput label="Name" value={item.name || ''}
+                          onChange={e => {
+                            const val = e.target.value;
+                            setCommTerms(p => {
+                              const next = [...(p.escalation_metrics || [])];
+                              next[idx] = { ...(next[idx] || {}), name: val };
+                              return { ...p, escalation_metrics: next };
+                            });
+                          }} />
+                        <FInput label="Phone Number" value={item.phone || ''}
+                          onChange={e => {
+                            const val = e.target.value;
+                            setCommTerms(p => {
+                              const next = [...(p.escalation_metrics || [])];
+                              next[idx] = { ...(next[idx] || {}), phone: val };
+                              return { ...p, escalation_metrics: next };
+                            });
+                          }} />
+                      </div>
+                    )
+                  })}
                 </div>
               </div>
 

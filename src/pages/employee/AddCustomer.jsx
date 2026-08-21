@@ -372,7 +372,7 @@ export default function AddCustomer({ basePath = '/employee/customers' }) {
         setLoadingCountries(true)
         setCountryError(null)
         
-        const response = await fetch('https://restcountries.com/v3.1/all?fields=name,cca2')
+        const response = await fetch('https://countriesnow.space/api/v0.1/countries/positions')
         
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`)
@@ -380,14 +380,18 @@ export default function AddCustomer({ basePath = '/employee/customers' }) {
         
         const data = await response.json()
         
-        const formattedCountries = data
-          .map(country => ({
-            code: country.cca2,
-            name: country.name.common
-          }))
-          .sort((a, b) => a.name.localeCompare(b.name))
-        
-        setCountries(formattedCountries)
+        if (data.data && data.data.length > 0) {
+      const formattedCountries = data.data
+        .map(country => ({
+          code: country.iso2 || country.name.substring(0, 2).toUpperCase(),
+          name: country.name
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name))
+      
+      setCountries(formattedCountries)
+    } else {
+      throw new Error('No countries data received')
+    }
         
       } catch (err) {
         console.error('Error fetching countries:', err)
@@ -500,6 +504,10 @@ export default function AddCustomer({ basePath = '/employee/customers' }) {
     if (checked) {
       setShipping({ ...billing })
       setShippingStates(billingStates)
+    } else {
+       // Clear shipping data when unchecking
+    setShipping({ ...emptyAddr })
+    setShippingStates([])
     }
   }
 
