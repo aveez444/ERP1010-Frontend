@@ -624,14 +624,10 @@ export default function QuotationExternalDetail() {
                 }
             }} style={primaryBtn}>
               <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-<<<<<<< HEAD
               {quotation.po_number ? 'Update PO Number' : 'Enter PO Number'}
             </button>
           )}
-=======
-              {quotation.po_number ? 'Update PO Details' : 'Enter PO Details'}
-            </button>
->>>>>>> origin/main
+
         </div>
       </div>
 
@@ -1107,8 +1103,6 @@ export default function QuotationExternalDetail() {
                     onChange={e => setPoDate(e.target.value)}
                     style={{ width: '100%', padding: '11px 14px', border: '1px solid #d1d5db', borderRadius: 7, fontSize: '13px', fontFamily: 'Lato, sans-serif', outline: 'none', boxSizing: 'border-box' }}
                   />
-<<<<<<< HEAD
-=======
                 </div>
               </div>
 
@@ -1116,7 +1110,6 @@ export default function QuotationExternalDetail() {
               <div>
                 <div style={{ fontSize: '13px', fontWeight: 600, color: '#374151', fontFamily: 'Lato, sans-serif', marginBottom: 8 }}>
                   PO File Attachment
->>>>>>> origin/main
                 </div>
                 
                 {/* Show existing PO file */}
@@ -1284,11 +1277,7 @@ export default function QuotationExternalDetail() {
                   {oaBlockMsg}
                 </div>
               )}
-<<<<<<< HEAD
-              <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-=======
               <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
->>>>>>> origin/main
                 <button onClick={() => { setShowPOModal(false); setOaBlockMsg('') }} style={outlineBtn}>Cancel</button>
                 <button
                   onClick={handleSavePO}

@@ -72,7 +72,6 @@ export default function EditEnquiryModal({ enquiry, onClose, onSaved }) {
     status: enquiry.status || 'NEW',
     region: enquiry.region || '',
     regional_manager: enquiry.regional_manager || '',
-<<<<<<< HEAD
     emd_amount: enquiry.emd_amount || '',
     dd_pbg: enquiry.dd_pbg || '',
     emd_due_date: enquiry.emd_due_date || '',
@@ -80,13 +79,11 @@ export default function EditEnquiryModal({ enquiry, onClose, onSaved }) {
     transaction_id: enquiry.transaction_id || '',
     emd_return_amount: enquiry.emd_return_amount || '',
     emd_return_date: enquiry.emd_return_date || '',
-=======
     poc: enquiry.poc?.id || enquiry.poc || '',
     poc_name: enquiry.poc_name || enquiry.poc_detail?.name || '',
     poc_email: enquiry.poc_email || enquiry.poc_detail?.email || '',
     poc_phone: enquiry.poc_phone || enquiry.poc_detail?.phone || '',
     poc_designation: enquiry.poc_designation || enquiry.poc_detail?.designation || '',
->>>>>>> origin/main
   })
   const [files, setFiles] = useState([])
   const [uploading, setUploading] = useState(false)
