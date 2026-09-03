@@ -159,6 +159,12 @@ const Icons = {
       <circle cx="12" cy="12" r="2" strokeLinecap="round" strokeLinejoin="round"/>
     </svg>
   ),
+  // Production Icon
+  production: (
+    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+      <path d="M19.43 12.98A7.97 7.97 0 0 0 19.5 12c0-.34-.02-.67-.07-1l2.11-1.65a.5.5 0 0 0 .12-.64l-2-3.46a.5.5 0 0 0-.61-.22l-2.49 1a7.98 7.98 0 0 0-1.73-1l-1-2.65A.5.5 0 0 0 13.35 2h-4a.5.5 0 0 0-.48.38l-1 2.65c-.63.26-1.22.6-1.74 1l-2.48-1a.5.5 0 0 0-.62.22l-2 3.46a.5.5 0 0 0 .12.64L3.27 11c-.05.33-.07.66-.07 1 0 .34.02.67.07 1l-2.11 1.65a.5.5 0 0 0-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1c.52.4 1.11.74 1.74 1l1 2.65c.08.22.29.38.52.38h4c.23 0 .44-.16.52-.38l1-2.65c.62-.26 1.21-.6 1.73-1l2.49 1c.22.08.49 0 .61-.22l2-3.46a.5.5 0 0 0-.12-.64l-2.11-1.65zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  ),
 }
 
 /* ─────────────────────────────────────────────
@@ -372,6 +378,23 @@ const buildNavModules = (role) => {
     ],
   }
 
+  // ── PRODUCTION MODULE ──
+  const production = {
+    moduleLabel: 'Production',
+    modulePath: `/${r}/production`,
+    items: role === 'manager' ? [
+      { label: 'Control Center', path: `/${r}/production/dashboard`, icon: Icons.dashboard },
+      { label: 'Production Orders', path: `/${r}/production/orders`, icon: Icons.orders },
+      { label: 'Routing Templates', path: `/${r}/production/routings`, icon: Icons.engineering },
+      { label: 'Shop Floor Board', path: `/${r}/production/shop-floor`, icon: Icons.bom },
+      { label: 'My Tasks', path: `/${r}/production/my-tasks`, icon: Icons.dashboard },
+    ] : [
+      { label: 'My Tasks', path: `/${r}/production/my-tasks`, icon: Icons.dashboard },
+      { label: 'Shop Floor Board', path: `/${r}/production/shop-floor`, icon: Icons.bom },
+      { label: 'Production Orders', path: `/${r}/production/orders`, icon: Icons.orders },
+    ],
+  }
+
   // Build the modules array based on role
   const modules = [
     salesAndMarketing, 
@@ -380,6 +403,7 @@ const buildNavModules = (role) => {
     engineering,
     purchase,
     inventory,
+    production,
     quality
   ]
   

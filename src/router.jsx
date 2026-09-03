@@ -146,6 +146,16 @@ import ItemMasterList from './pages/shared/inventory/ItemMasterList'
 import ItemMasterDetail from './pages/shared/inventory/ItemMasterDetail'
 
 // ============================================================
+// NEW: PRODUCTION MODULE IMPORTS (Shared)
+// ============================================================
+import ProductionDashboard from './pages/shared/production/ProductionDashboard'
+import ProductionOrders from './pages/shared/production/ProductionOrders'
+import ProductionOrderDetail from './pages/shared/production/ProductionOrderDetail'
+import RoutingTemplates from './pages/shared/production/RoutingTemplates'
+import ShopFloorBoard from './pages/shared/production/ShopFloorBoard'
+import MyTasks from './pages/shared/production/MyTasks'
+
+// ============================================================
 // NEW: QC MODULE IMPORTS (Shared)
 // ============================================================
 // import Inspections from './pages/shared/qc/Inspections'
@@ -276,6 +286,12 @@ const router = createBrowserRouter([
       { path: 'inventory/items', element: <ItemMasterList role="employee" /> },
       { path: 'inventory/items/:id', element: <ItemMasterDetail role="employee" /> },
 
+      // ── Production ────────────────────────────────────────────────────
+      { path: 'production/my-tasks', element: <MyTasks role="employee" /> },
+      { path: 'production/shop-floor', element: <ShopFloorBoard role="employee" /> },
+      { path: 'production/orders', element: <ProductionOrders role="employee" /> },
+      { path: 'production/orders/:id', element: <ProductionOrderDetail role="employee" /> },
+
       // ── QC (Coming Soon) ──────────────────────────────────────────────
       // { path: 'qc/inspections', element: <Inspections role="employee" /> },
       // { path: 'qc/inspections/:id', element: <InspectionDetail role="employee" /> },
@@ -403,7 +419,15 @@ const router = createBrowserRouter([
       { path: 'inventory/warehouses/:id', element: <WarehouseDetail role="manager" /> },
       { path: 'inventory/items', element: <ItemMasterList role="manager" /> },
       { path: 'inventory/items/:id', element: <ItemMasterDetail role="manager" /> },
-      
+
+      // ── Production (Full Access) ──────────────────────────────────────
+      { path: 'production/dashboard', element: <ProductionDashboard role="manager" /> },
+      { path: 'production/orders', element: <ProductionOrders role="manager" /> },
+      { path: 'production/orders/:id', element: <ProductionOrderDetail role="manager" /> },
+      { path: 'production/routings', element: <RoutingTemplates role="manager" /> },
+      { path: 'production/shop-floor', element: <ShopFloorBoard role="manager" /> },
+      { path: 'production/my-tasks', element: <MyTasks role="manager" /> },
+
       // ── QC (Coming Soon) ──────────────────────────────────────────────
       // { path: 'qc/inspections', element: <Inspections role="manager" /> },
       // { path: 'qc/inspections/:id', element: <InspectionDetail role="manager" /> },
