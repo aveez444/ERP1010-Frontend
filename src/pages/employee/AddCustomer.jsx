@@ -531,25 +531,42 @@ export default function AddCustomer({ basePath = '/employee/customers' }) {
     if (!validate()) return
     setSaving(true)
     try {
+      const cleanStr = (v) => {
+        if (!v) return '';
+        return String(v).trim().replace(/^\-+/, '');
+      };
+
+      const cleanAddr = (addr) => ({
+        ...addr,
+        contact_number: cleanStr(addr.contact_number),
+      });
+
       const payload = {
         ...form,
-        credit_period_days: form.credit_period_days ? parseInt(form.credit_period_days) : null,
-        tds_percentage: form.tds_percentage ? parseFloat(form.tds_percentage) : null,
+        pan_number: cleanStr(form.pan_number),
+        gst_number: cleanStr(form.gst_number),
+        telephone_primary: cleanStr(form.telephone_primary),
+        telephone_secondary: cleanStr(form.telephone_secondary),
+        credit_period_days: form.credit_period_days ? Math.abs(parseInt(form.credit_period_days)) : null,
+        tds_percentage: form.tds_percentage ? Math.abs(parseFloat(form.tds_percentage)) : null,
         billing_address: {
-          ...billing,
+          ...cleanAddr(billing),
           state: billing.state,
           city: billing.city,
         },
         shipping_address: sameAsBilling ? {
-          ...billing,
+          ...cleanAddr(billing),
           state: billing.state,
           city: billing.city,
         } : {
-          ...shipping,
+          ...cleanAddr(shipping),
           state: shipping.state,
           city: shipping.city,
         },
-        pocs: pocs.filter(p => p.name.trim()),
+        pocs: pocs.filter(p => p.name.trim()).map(p => ({
+          ...p,
+          phone: cleanStr(p.phone),
+        })),
       }
       await api.post('/customers/', payload)
       navigate(`${basePath}/list`)

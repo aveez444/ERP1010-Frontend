@@ -514,10 +514,25 @@ export default function NewVendorModal({ open, onClose, onSuccess }) {
     setSubmitting(true)
     try {
       // Create payload
+      const cleanStr = (v) => {
+        if (!v) return '';
+        return String(v).trim().replace(/^\-+/, '');
+      };
+
       const payload = {
         ...basicDetails,
-        contacts: contacts.filter(c => c.name.trim()),
-        addresses: addresses.filter(a => a.line1.trim() && a.city.trim()),
+        pan: cleanStr(basicDetails.pan),
+        gstin: cleanStr(basicDetails.gstin),
+        credit_days: basicDetails.credit_days ? Math.abs(parseInt(basicDetails.credit_days)) : 0,
+        lead_time_days: basicDetails.lead_time_days ? Math.abs(parseInt(basicDetails.lead_time_days)) : 0,
+        contacts: contacts.filter(c => c.name.trim()).map(c => ({
+          ...c,
+          phone: cleanStr(c.phone),
+        })),
+        addresses: addresses.filter(a => a.line1.trim() && a.city.trim()).map(a => ({
+          ...a,
+          gstin_for_address: cleanStr(a.gstin_for_address),
+        })),
         bank_details: bankDetails.filter(b => b.bank_name.trim() && b.account_number.trim()),
       }
 

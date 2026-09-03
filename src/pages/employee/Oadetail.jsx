@@ -1172,7 +1172,84 @@ useEffect(() => {
       commercial_terms: buildCommercialTermsPayload(commTerms, { totalOrderValue, totalTax, grandTotal, taxSummary }),
   })
 
+  const validateTerms = () => {
+    if (billing.contact_number && String(billing.contact_number).trim().startsWith('-')) {
+      alert("Billing Contact Number can't be negative");
+      return false;
+    }
+    if (!sameAsBilling && shipping.contact_number && String(shipping.contact_number).trim().startsWith('-')) {
+      alert("Shipping Contact Number can't be negative");
+      return false;
+    }
+    if (transport.loi_number && String(transport.loi_number).trim().startsWith('-')) {
+      alert("LOI Number can't be negative");
+      return false;
+    }
+
+    if (commTerms.delivery_period_weeks && Number(commTerms.delivery_period_weeks) < 0) {
+      alert("Delivery Weeks can't be negative");
+      return false;
+    }
+    if (commTerms.payment_milestones && commTerms.payment_milestones.some(m => Number(m.percentage) < 0)) {
+      alert("Payment Milestone percentage can't be negative");
+      return false;
+    }
+    if (commTerms.special_notes && commTerms.special_notes.some(n => Number(n.percentage) < 0)) {
+      alert("Special Note percentage can't be negative");
+      return false;
+    }
+    if (commTerms.commissioning_support && commTerms.commissioning_support !== 'Not Applicable') {
+      if (commTerms.commissioning_visits && Number(commTerms.commissioning_visits) < 0) {
+        alert("Commissioning visits can't be negative");
+        return false;
+      }
+      if (commTerms.commissioning_days && Number(commTerms.commissioning_days) < 0) {
+        alert("Commissioning total days can't be negative");
+        return false;
+      }
+    }
+    if (commTerms.po_cancellation_days && Number(commTerms.po_cancellation_days) < 0) {
+      alert("PO Cancellation days can't be negative");
+      return false;
+    }
+    if (commTerms.cost_over_run_days && Number(commTerms.cost_over_run_days) < 0) {
+      alert("Cost Over Run days can't be negative");
+      return false;
+    }
+
+    if (commTerms.commission && Number(commTerms.commission) < 0) {
+      alert("Channel Partner Commission (%) can't be negative");
+      return false;
+    }
+    if (commTerms.commission_amount && Number(commTerms.commission_amount) < 0) {
+      alert("Channel Partner Commission Amount can't be negative");
+      return false;
+    }
+    if (commTerms.consultant_charges && Number(commTerms.consultant_charges) < 0) {
+      alert("Channel Partner Consultant Charges can't be negative");
+      return false;
+    }
+
+    const factoryPhones = [
+      ['order_processing_phone', 'Order Processing Phone'],
+      ['regional_manager_phone', 'Regional Manager Phone'],
+      ['project_exec_phone', 'Project Exec/Dist Phone'],
+      ['customer_support_1_phone', 'Customer Support (1) Phone'],
+      ['customer_support_2_phone', 'Customer Support (2) Phone'],
+    ];
+
+    for (const [key, label] of factoryPhones) {
+      if (commTerms[key] && String(commTerms[key]).trim().startsWith('-')) {
+        alert(`${label} can't be negative`);
+        return false;
+      }
+    }
+
+    return true;
+  }
+
   const handleSaveDraft = async () => {
+    if (!validateTerms()) return
     setSaving(true)
     try {
       await api.patch(`/orders/oa/${id}/`, buildPayload('DRAFT'))
@@ -1184,6 +1261,7 @@ useEffect(() => {
   }
 
   const handleShareOA = async () => {
+    if (!validateTerms()) return
     setSaving(true)
     try {
       // Save latest data first, then share

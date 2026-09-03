@@ -438,6 +438,10 @@ export default function QuotationExternalDetail() {
       alert('Please enter a PO number'); 
       return 
     }
+    if (poNumber.trim().startsWith('-')) {
+      alert("PO Number can't be negative");
+      return;
+    }
     setSavingPO(true)
     try {
       const payload = { 
@@ -480,6 +484,10 @@ export default function QuotationExternalDetail() {
     if (!poNumber.trim()) {
       alert('Please enter a PO number')
       return
+    }
+    if (poNumber.trim().startsWith('-')) {
+      alert("PO Number can't be negative");
+      return;
     }
 
     if (quotation.client_status === 'REJECTED_BY_CLIENT') {
@@ -552,9 +560,68 @@ export default function QuotationExternalDetail() {
   const canAccept            = ['SENT', 'UNDER_NEGOTIATION'].includes(clientStatus)
   const canRejectByClient    = ['SENT', 'UNDER_NEGOTIATION'].includes(clientStatus)
   const isFinalized          = ['ACCEPTED', 'REJECTED_BY_CLIENT'].includes(clientStatus)
-  const canSendQuotation     = ['DRAFT', 'SENT'].includes(clientStatus)
-  const showEnterPO          = clientStatus === 'ACCEPTED' || !isFinalized
-  
+  const attachments = quotation.attachments || []
+  const defaultNames = [
+    'Company Profile',
+    'Manufacturing Capability and Quality Assurance',
+    'Customer & Project References'
+  ]
+  const isQuoteDoc = (fileUrl) => {
+    const decoded = decodeURIComponent(fileUrl.split('/').pop() || '')
+    const dashIdx = decoded.indexOf(' - ')
+    if (dashIdx > 0) {
+      const catName = decoded.substring(0, dashIdx)
+      return defaultNames.includes(catName) || catName.length > 0
+    }
+    return false
+  }
+
+  const quoteDocs = attachments.filter(att => isQuoteDoc(att.file))
+  const otherFiles = attachments.filter(att => !isQuoteDoc(att.file))
+
+  const tabs = [
+    ['details', 'Quotation Details'],
+  ]
+
+  if (quoteDocs.length > 0) {
+    tabs.push(['docs', 'Quotation Documents'])
+  }
+
+  const hasProposal = quotation.proposal_index && Object.keys(quotation.proposal_index).length > 0
+  if (hasProposal) {
+    tabs.push(['proposal', 'Proposal Index'])
+  }
+
+  const hasCovering = quotation.covering_letter_to || quotation.covering_letter_subject || quotation.covering_letter_body
+  if (hasCovering) {
+    tabs.push(['covering', 'Covering Letter'])
+  }
+
+  const hasScope = (quotation.scope_of_supply?.length > 0) || Object.values(quotation.scope_boundary_matrix || {}).some(Boolean)
+  if (hasScope) {
+    tabs.push(['scope', 'Scope of Supply & Matrix'])
+  }
+
+  const hasTech = quotation.technical_compliance?.length > 0
+  if (hasTech) {
+    tabs.push(['tech', 'Technical Compliance Matrix'])
+  }
+
+  const hasExclusions = Object.values(quotation.exclusions_deliverables || {}).some(Boolean)
+  if (hasExclusions) {
+    tabs.push(['exclusions', 'Exclusions & Deliverables'])
+  }
+
+  const hasWarranty = Object.values(quotation.warranty_matrix || {}).some(val => val && val !== 'Excluded') || 
+                      (quotation.recommended_spares?.length > 0) || 
+                      Object.values(quotation.after_sales_support || {}).some(Boolean)
+  if (hasWarranty) {
+    tabs.push(['warranty', 'Warranty & Support'])
+  }
+
+  tabs.push(['terms', 'Commercial Terms'])
+  tabs.push(['followups', 'Follow Ups'])
+
   const prospectiveValue = quotation.enquiry_prospective_value
     ? `${quotation.enquiry_currency || 'INR'} ${Number(quotation.enquiry_prospective_value).toLocaleString('en-IN')}`
     : null
@@ -676,12 +743,8 @@ export default function QuotationExternalDetail() {
       )}
 
       {/* ========== TAB NAVIGATION - PLACE THIS HERE ========== */}
-      <div style={{ display: 'flex', gap: 0, borderBottom: '1px solid #e5e7eb', marginBottom: 20, marginTop: 10 }}>
-        {[
-          ['details', 'Quotation Details'],
-          ['terms', 'Commercial Terms'],
-          ['followups', 'Follow Ups'],
-        ].map(([key, label]) => (
+      <div style={{ display: 'flex', gap: 0, borderBottom: '1px solid #e5e7eb', marginBottom: 20, marginTop: 10, overflowX: 'auto', whiteSpace: 'nowrap' }}>
+        {tabs.map(([key, label]) => (
           <button 
             key={key} 
             onClick={() => setActiveTab(key)} 
@@ -963,12 +1026,40 @@ export default function QuotationExternalDetail() {
         </Card>
 
       {/* Attached Files */}
-      {quotation.attachments?.length > 0 && (
-        <Card title={`Attached Files (${quotation.attachments.length})`}>
-          <FilesGrid attachments={quotation.attachments} />
+      {otherFiles.length > 0 && (
+        <Card title={`Attached Files (${otherFiles.length})`}>
+          <FilesGrid attachments={otherFiles} />
         </Card>
       )}
         </>
+      )}
+
+      {activeTab === 'docs' && (
+        <QuotationDocumentsCard docs={quoteDocs} />
+      )}
+
+      {activeTab === 'proposal' && (
+        <ProposalIndexCard index={quotation.proposal_index} />
+      )}
+
+      {activeTab === 'covering' && (
+        <CoveringLetterCard quotation={quotation} />
+      )}
+
+      {activeTab === 'scope' && (
+        <ScopeOfSupplyCard quotation={quotation} />
+      )}
+
+      {activeTab === 'tech' && (
+        <TechnicalComplianceCard quotation={quotation} />
+      )}
+
+      {activeTab === 'exclusions' && (
+        <ExclusionsDeliverablesCard quotation={quotation} />
+      )}
+
+      {activeTab === 'warranty' && (
+        <WarrantySupportCard quotation={quotation} />
       )}
 
       {/* Commercial Terms Tab */}

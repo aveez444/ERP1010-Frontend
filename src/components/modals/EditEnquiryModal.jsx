@@ -124,9 +124,17 @@ export default function EditEnquiryModal({ enquiry, onClose, onSaved }) {
   }
 
   const handleSave = async () => {
+    if (form.prospective_value && parseFloat(form.prospective_value) < 0) {
+      alert("Quotation Amount can't be negative")
+      return
+    }
     if (form.enquiry_type === 'TENDER') {
       if (!form.emd_amount) { alert('EMD Amount is required for Tender enquiries'); return }
+      if (parseFloat(form.emd_amount) < 0) { alert("EMD Amount can't be negative"); return }
       if (!form.emd_due_date) { alert('EMD Due Date is required for Tender enquiries'); return }
+      if (form.tender_number && String(form.tender_number).trim().startsWith('-')) { alert("Tender Number can't be negative"); return }
+      if (form.transaction_id && String(form.transaction_id).trim().startsWith('-')) { alert("Transaction ID can't be negative"); return }
+      if (form.emd_return_amount && parseFloat(form.emd_return_amount) < 0) { alert("EMD Return Amount can't be negative"); return }
     }
     setSaving(true)
     try {
@@ -373,6 +381,7 @@ export default function EditEnquiryModal({ enquiry, onClose, onSaved }) {
                   <option value="PURCHASE">Purchase</option>
                   <option value="NEGOTIATION">Negotiation</option>
                   <option value="TENDER">Tender</option>
+                  <option value="DIRECT">Direct</option>
                 </select>
               </Field>
 

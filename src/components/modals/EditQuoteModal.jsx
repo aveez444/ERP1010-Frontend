@@ -1241,6 +1241,48 @@ ${billingAddress.city || shippingAddress.city || customerData.city || ''}${billi
 
   const handleSubmit = async () => {
     if (lineItems.length === 0) { alert('Add at least one product'); return }
+
+    // Validate commercial terms
+    if (terms.delivery_period_weeks && Number(terms.delivery_period_weeks) < 0) {
+      alert("Delivery Weeks can't be negative");
+      return;
+    }
+    if (terms.payment_milestones && terms.payment_milestones.some(m => Number(m.percentage) < 0)) {
+      alert("Payment Milestone percentage can't be negative");
+      return;
+    }
+    if (terms.special_notes && terms.special_notes.some(n => Number(n.percentage) < 0)) {
+      alert("Special Note percentage can't be negative");
+      return;
+    }
+    if (terms.commissioning_support && terms.commissioning_support !== 'Not Applicable') {
+      if (terms.commissioning_visits && Number(terms.commissioning_visits) < 0) {
+        alert("Commissioning visits can't be negative");
+        return;
+      }
+      if (terms.commissioning_days && Number(terms.commissioning_days) < 0) {
+        alert("Commissioning total days can't be negative");
+        return;
+      }
+    }
+    if (terms.po_cancellation_days && Number(terms.po_cancellation_days) < 0) {
+      alert("PO Cancellation days can't be negative");
+      return;
+    }
+    if (terms.cost_over_run_days && Number(terms.cost_over_run_days) < 0) {
+      alert("Cost Over Run days can't be negative");
+      return;
+    }
+
+    if (recommendedSpares && recommendedSpares.some(s => s.recommended_qty && String(s.recommended_qty).trim().startsWith('-'))) {
+      alert("Recommended Qty can't be negative");
+      return;
+    }
+    if (recommendedSpares && recommendedSpares.some(s => s.lead_time && String(s.lead_time).trim().startsWith('-'))) {
+      alert("Lead Time can't be negative");
+      return;
+    }
+
     setSubmitting(true)
     try {
       const wasApproved = quotation.review_status === 'APPROVED'

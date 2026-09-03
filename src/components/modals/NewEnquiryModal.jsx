@@ -801,6 +801,11 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
     return
   }
 
+  if (parseFloat(s2.prospective_value) < 0) {
+    alert("Quotation Amount can't be negative")
+    return
+  }
+
   if (!s2.enquiry_type) {
     alert('Enquiry Type is required.')
     return
@@ -834,9 +839,13 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
     // Validate tender fields if required
     if (s2.enquiry_type === 'TENDER') {
       if (!s2.emd_amount) { alert('EMD Amount is required for Tender enquiries'); return }
+      if (parseFloat(s2.emd_amount) < 0) { alert("EMD Amount can't be negative"); return }
       if (!s2.dd_pbg) { alert('DD/PBG is required for Tender enquiries'); return }
       if (!s2.emd_due_date) { alert('EMD Due Date is required for Tender enquiries'); return }
       if (!s2.tender_number) { alert('Tender Number is required for Tender enquiries'); return }
+      if (String(s2.tender_number).trim().startsWith('-')) { alert("Tender Number can't be negative"); return }
+      if (s2.transaction_id && String(s2.transaction_id).trim().startsWith('-')) { alert("Transaction ID can't be negative"); return }
+      if (s2.emd_return_amount && parseFloat(s2.emd_return_amount) < 0) { alert("EMD Return Amount can't be negative"); return }
     }
     
     setSubmitting(true)
@@ -1184,6 +1193,7 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
                         <option value="PURCHASE">Purchase</option>
                         <option value="NEGOTIATION">Negotiation</option>
                         <option value="TENDER">Tender</option>
+                        <option value="DIRECT">Direct</option>
                       </select>
                     </Field>
                     <Field label="Source of Enquiry *">

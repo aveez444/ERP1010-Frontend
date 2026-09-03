@@ -218,9 +218,17 @@ export default function ManagerEnquiryDetail() {
   }
 
   const handleSave = async () => {
+    if (editData.prospective_value && parseFloat(editData.prospective_value) < 0) {
+      alert("Quotation Amount can't be negative")
+      return
+    }
     if (editData.enquiry_type === 'TENDER') {
       if (!editData.emd_amount) { alert('EMD Amount is required for Tender enquiries'); return }
+      if (parseFloat(editData.emd_amount) < 0) { alert("EMD Amount can't be negative"); return }
       if (!editData.emd_due_date) { alert('EMD Due Date is required for Tender enquiries'); return }
+      if (editData.tender_number && String(editData.tender_number).trim().startsWith('-')) { alert("Tender Number can't be negative"); return }
+      if (editData.transaction_id && String(editData.transaction_id).trim().startsWith('-')) { alert("Transaction ID can't be negative"); return }
+      if (editData.emd_return_amount && parseFloat(editData.emd_return_amount) < 0) { alert("EMD Return Amount can't be negative"); return }
     }
     setSaving(true)
     try {
@@ -484,7 +492,8 @@ export default function ManagerEnquiryDetail() {
                       ['BID', 'Bid'],
                       ['PURCHASE', 'Purchase'],
                       ['NEGOTIATION', 'Negotiation'],
-                      ['TENDER', 'Tender']
+                      ['TENDER', 'Tender'],
+                      ['DIRECT', 'Direct']
                     ]} />
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 13 }}>

@@ -146,6 +146,12 @@ import ItemMasterList from './pages/shared/inventory/ItemMasterList'
 import ItemMasterDetail from './pages/shared/inventory/ItemMasterDetail'
 
 // ============================================================
+// DOCUMENTS MODULE IMPORTS (Shared)
+// ============================================================
+import DocumentsLanding from './pages/shared/documents/DocumentsLanding'
+import DocumentFolderList from './pages/shared/documents/DocumentFolderList'
+
+// ============================================================
 // NEW: QC MODULE IMPORTS (Shared)
 // ============================================================
 // import Inspections from './pages/shared/qc/Inspections'
@@ -276,6 +282,10 @@ const router = createBrowserRouter([
       { path: 'inventory/items', element: <ItemMasterList role="employee" /> },
       { path: 'inventory/items/:id', element: <ItemMasterDetail role="employee" /> },
 
+      // ── Documents (Shared) ────────────────────────────────────────────
+      { path: 'documents', element: <DocumentsLanding role="employee" /> },
+      { path: 'documents/:folderSlug', element: <DocumentFolderList role="employee" /> },
+
       // ── QC (Coming Soon) ──────────────────────────────────────────────
       // { path: 'qc/inspections', element: <Inspections role="employee" /> },
       // { path: 'qc/inspections/:id', element: <InspectionDetail role="employee" /> },
@@ -404,6 +414,10 @@ const router = createBrowserRouter([
       { path: 'inventory/items', element: <ItemMasterList role="manager" /> },
       { path: 'inventory/items/:id', element: <ItemMasterDetail role="manager" /> },
       
+      // ── Documents (Shared) ────────────────────────────────────────────
+      { path: 'documents', element: <DocumentsLanding role="manager" /> },
+      { path: 'documents/:folderSlug', element: <DocumentFolderList role="manager" /> },
+
       // ── QC (Coming Soon) ──────────────────────────────────────────────
       // { path: 'qc/inspections', element: <Inspections role="manager" /> },
       // { path: 'qc/inspections/:id', element: <InspectionDetail role="manager" /> },

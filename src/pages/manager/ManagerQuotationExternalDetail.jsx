@@ -111,38 +111,448 @@ function FilesGrid({ attachments }) {
 
 function CommercialTermsCard({ terms }) {
   if (!terms) return null
-  
-  const termItems = [
-    { label: 'Payment Terms', value: terms.payment_terms },
-    { label: 'Sales Tax', value: terms.sales_tax },
-    { label: 'Excise Duty', value: terms.excise_duty },
-    { label: 'Warranty', value: terms.warranty },
-    { label: 'Packing & Forwarding', value: terms.packing_forwarding },
-    { label: 'Price Basis', value: terms.price_basis },
-    { label: 'Insurance', value: terms.insurance },
-    { label: 'Freight', value: terms.freight },
-    { label: 'Delivery', value: terms.delivery },
-    { label: 'Validity', value: terms.validity },
-    { label: 'Decision Expected', value: terms.decision_expected },
-    { label: 'Remarks', value: terms.remarks },
-  ]
 
-  const visibleItems = termItems.filter(item => item.value)
+  const milestones = terms.payment_milestones || []
+  const notes = terms.special_notes || []
+  const escalation = terms.escalation_metrics || []
 
   return (
     <Card title="Commercial Terms & Conditions">
-      <TwoColumnGrid>
-        {visibleItems.map(item => (
-          <div key={item.label}>
-            <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4, fontFamily: 'Lato, sans-serif' }}>
-              {item.label}
-            </div>
-            <div style={{ fontSize: '13px', fontWeight: 500, color: '#232323', fontFamily: 'Lato, sans-serif', wordBreak: 'break-word' }}>
-              {item.value}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 24, fontFamily: 'Lato, sans-serif' }}>
+        
+        {/* Row 1: Core Pricing Terms */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '16px 20px' }}>
+          <div>
+            <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Price Basis</div>
+            <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#232323' }}>{terms.price_basis || '—'}</div>
+          </div>
+          <div>
+            <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Packing & Forwarding</div>
+            <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#232323' }}>
+              {terms.packing_forwarding || '—'} 
+              {terms.packing_forwarding === 'Extra' && terms.packing_extra_percentage ? ` (${terms.packing_extra_percentage}%)` : ''}
             </div>
           </div>
+          <div>
+            <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Freight</div>
+            <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#232323' }}>{terms.freight || '—'}</div>
+          </div>
+          <div>
+            <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Insurance</div>
+            <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#232323' }}>{terms.insurance || '—'}</div>
+          </div>
+          <div>
+            <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>GST / Sales Tax</div>
+            <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#232323' }}>{terms.gst_terms || terms.sales_tax || '—'}</div>
+          </div>
+          <div>
+            <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Drawing Approval</div>
+            <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#232323' }}>{terms.drawing_approval || '—'}</div>
+          </div>
+        </div>
+
+        <hr style={{ border: '0', borderTop: '1px solid #f3f4f6', margin: 0 }} />
+
+        {/* Row 2: Delivery, Inspection & Warranty */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '16px 20px' }}>
+          <div>
+            <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Delivery</div>
+            <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#232323' }}>
+              {terms.delivery_period_weeks ? `${terms.delivery_period_weeks} Weeks` : ''} 
+              {terms.delivery_basis ? ` (${terms.delivery_basis})` : ''}
+              {!terms.delivery_period_weeks && !terms.delivery_basis ? (terms.delivery || '—') : ''}
+            </div>
+          </div>
+          <div>
+            <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Inspection & Dispatch</div>
+            <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#232323' }}>{terms.inspection || '—'}</div>
+          </div>
+          <div>
+            <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Warranty Text</div>
+            <div style={{ fontSize: '13px', color: '#4b5563', whiteSpace: 'pre-wrap' }}>{terms.warranty || '—'}</div>
+          </div>
+        </div>
+
+        {/* Milestones Payment Section */}
+        {milestones.length > 0 && (
+          <>
+            <hr style={{ border: '0', borderTop: '1px solid #f3f4f6', margin: 0 }} />
+            <div>
+              <div style={{ fontSize: '12px', fontWeight: 700, color: '#122C41', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 12 }}>10) Terms of Payment</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {milestones.map((m, idx) => (
+                  <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', background: '#fafafa', border: '1px solid #e5e7eb', borderRadius: 8 }}>
+                    <span style={{ fontSize: '13px', fontWeight: 700, color: '#1E88E5', width: 45 }}>{m.percentage}%</span>
+                    <span style={{ fontSize: '13px', fontWeight: 500, color: '#232323' }}>
+                      {m.description || m.option_label || m.option}
+                      {m.option === 'credit_days' && m.days_after_invoice ? ` - ${m.days_after_invoice} Days` : ''}
+                      {m.option === 'letter_of_credit' && m.lc_usance_days ? ` - ${m.lc_usance_days} LC Days` : ''}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* Special Notes Section */}
+        {notes.length > 0 && (
+          <>
+            <hr style={{ border: '0', borderTop: '1px solid #f3f4f6', margin: 0 }} />
+            <div>
+              <div style={{ fontSize: '12px', fontWeight: 700, color: '#122C41', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 12 }}>11) Special Notes</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {notes.map((n, idx) => (
+                  <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', background: '#fafafa', border: '1px solid #e5e7eb', borderRadius: 8 }}>
+                    {n.percentage ? <span style={{ fontSize: '13px', fontWeight: 700, color: '#F59E0B' }}>{n.percentage}%</span> : null}
+                    <span style={{ fontSize: '13px', fontWeight: 500, color: '#232323' }}>{n.description || n.option_label || n.option}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* Technical / Erection / Commissioning */}
+        {(terms.technical_spec_note || terms.erection_guidelines || terms.commissioning_support) && (
+          <>
+            <hr style={{ border: '0', borderTop: '1px solid #f3f4f6', margin: 0 }} />
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '16px 24px' }}>
+              {terms.technical_spec_note && (
+                <div>
+                  <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Technical Specification Note</div>
+                  <div style={{ fontSize: '13px', color: '#4b5563', whiteSpace: 'pre-wrap' }}>{terms.technical_spec_note}</div>
+                </div>
+              )}
+              {terms.erection_guidelines && (
+                <div>
+                  <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Erection Guidelines</div>
+                  <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#232323' }}>{terms.erection_guidelines}</div>
+                </div>
+              )}
+              {terms.commissioning_support && (
+                <div>
+                  <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Commissioning Assistance</div>
+                  <div style={{ fontSize: '13px', color: '#4b5563' }}>
+                    {terms.commissioning_support}
+                    {terms.commissioning_visits || terms.commissioning_days ? ` (${terms.commissioning_visits || 0} visits, ${terms.commissioning_days || 0} days)` : ''}
+                  </div>
+                </div>
+              )}
+            </div>
+          </>
+        )}
+
+        {/* Extra Commercial Terms */}
+        <hr style={{ border: '0', borderTop: '1px solid #f3f4f6', margin: 0 }} />
+        <div>
+          <div style={{ fontSize: '12px', fontWeight: 700, color: '#122C41', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 12 }}>Extra Commercial Terms</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '16px 20px' }}>
+            <div>
+              <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Price Validity</div>
+              <div style={{ fontSize: '13px', fontWeight: 500, color: '#232323' }}>{terms.price_validity || terms.validity || '—'}</div>
+            </div>
+            <div>
+              <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>PO Cancellation</div>
+              <div style={{ fontSize: '13px', fontWeight: 500, color: '#232323' }}>{terms.po_cancellation || '—'}</div>
+            </div>
+            <div>
+              <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Late Delivery Charges</div>
+              <div style={{ fontSize: '13px', fontWeight: 500, color: '#232323' }}>{terms.late_delivery_charges || '—'}</div>
+            </div>
+            <div>
+              <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Cost Overrun</div>
+              <div style={{ fontSize: '13px', fontWeight: 500, color: '#232323' }}>{terms.cost_over_run || '—'}</div>
+            </div>
+            <div>
+              <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Country of Origin Certs</div>
+              <div style={{ fontSize: '13px', fontWeight: 500, color: '#232323' }}>{terms.country_origin_material_certs || '—'}</div>
+            </div>
+          </div>
+          {terms.ordering_info && (
+            <div style={{ marginTop: 14 }}>
+              <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Ordering Information</div>
+              <div style={{ fontSize: '13px', color: '#4b5563', whiteSpace: 'pre-wrap' }}>{terms.ordering_info}</div>
+            </div>
+          )}
+          {terms.force_majeure && (
+            <div style={{ marginTop: 14 }}>
+              <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Force Majeure</div>
+              <div style={{ fontSize: '13px', color: '#4b5563', whiteSpace: 'pre-wrap' }}>{terms.force_majeure}</div>
+            </div>
+          )}
+        </div>
+
+        {/* Escalation Metrics */}
+        {escalation.length > 0 && (
+          <>
+            <hr style={{ border: '0', borderTop: '1px solid #f3f4f6', margin: 0 }} />
+            <div>
+              <div style={{ fontSize: '12px', fontWeight: 700, color: '#122C41', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 12 }}>21) Escalation Matrix</div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 12 }}>
+                {escalation.map((e, idx) => (
+                  <div key={idx} style={{ padding: '10px 14px', background: '#fafafa', border: '1px solid #e5e7eb', borderRadius: 8 }}>
+                    <div style={{ fontSize: '13px', fontWeight: 700, color: '#122C41' }}>{e.name}</div>
+                    <div style={{ fontSize: '11.5px', color: '#6b7280', fontWeight: 600, textTransform: 'uppercase', marginTop: 2 }}>{e.designation || 'Contact'}</div>
+                    <div style={{ fontSize: '12.5px', color: '#232323', marginTop: 4, fontWeight: 500 }}>Phone: {e.phone || '—'}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
+
+      </div>
+    </Card>
+  )
+}
+
+function ProposalIndexCard({ index }) {
+  if (!index) return null
+  return (
+    <Card title="Proposal Index">
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 12, fontFamily: 'Lato, sans-serif' }}>
+        {Object.entries(index).map(([key, val]) => (
+          <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', border: '1px solid #e5e7eb', borderRadius: 8, background: val ? '#f0fdf4' : '#fafafa', borderColor: val ? '#bcf0da' : '#e5e7eb' }}>
+            <div style={{ width: 20, height: 20, borderRadius: '50%', background: val ? '#22c55e' : '#e5e7eb', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                {val ? <polyline points="20 6 9 17 4 12" /> : <line x1="18" y1="6" x2="6" y2="18" />}
+              </svg>
+            </div>
+            <span style={{ fontSize: '13px', fontWeight: 600, color: val ? '#14532d' : '#4b5563' }}>{key}</span>
+          </div>
         ))}
-      </TwoColumnGrid>
+      </div>
+    </Card>
+  )
+}
+
+function CoveringLetterCard({ quotation }) {
+  const show = quotation.covering_letter_to || quotation.covering_letter_subject || quotation.covering_letter_body
+  if (!show) return null
+  return (
+    <Card title="Covering Letter">
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, fontSize: '13.5px', color: '#232323', fontFamily: 'Lato, sans-serif', padding: '10px 6px' }}>
+        <div><span style={{ color: '#6b7280', fontSize: '11px', fontWeight: 600, textTransform: 'uppercase' }}>To</span><div style={{ fontWeight: 600, marginTop: 4 }}>{quotation.covering_letter_to || '—'}</div></div>
+        <div><span style={{ color: '#6b7280', fontSize: '11px', fontWeight: 600, textTransform: 'uppercase' }}>Subject</span><div style={{ fontWeight: 600, marginTop: 4 }}>{quotation.covering_letter_subject || '—'}</div></div>
+        <hr style={{ border: 'none', borderTop: '1px solid #f3f4f6', margin: '4px 0' }} />
+        <div><span style={{ color: '#6b7280', fontSize: '11px', fontWeight: 600, textTransform: 'uppercase' }}>Message Body</span><div style={{ whiteSpace: 'pre-wrap', marginTop: 6, lineHeight: 1.6, color: '#4b5563' }}>{quotation.covering_letter_body || '—'}</div></div>
+      </div>
+    </Card>
+  )
+}
+
+function ScopeOfSupplyCard({ quotation }) {
+  const scope = quotation.scope_of_supply || []
+  const matrix = quotation.scope_boundary_matrix || {}
+  const hasScope = scope.length > 0
+  const hasMatrix = Object.keys(matrix).length > 0
+  if (!hasScope && !hasMatrix) return null
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      {hasScope && (
+        <Card title="Scope of Supply Equipment">
+          <div style={{ overflowX: 'auto', borderRadius: 8, border: '1px solid #e5e7eb' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 600 }}>
+              <thead>
+                <tr style={{ background: '#122C41' }}>
+                  <th style={{ padding: '10px 16px', fontSize: '11.5px', fontWeight: 700, color: '#fff', textAlign: 'left' }}>Item Description</th>
+                  <th style={{ padding: '10px 16px', fontSize: '11.5px', fontWeight: 700, color: '#fff', textAlign: 'right', width: '20%' }}>Quantity</th>
+                </tr>
+              </thead>
+              <tbody>
+                {scope.map((s, idx) => (
+                  <tr key={idx} style={{ borderBottom: '1px solid #f0f0f0', background: idx % 2 === 0 ? '#fafafa' : '#fff' }}>
+                    <td style={{ padding: '12px 16px', fontSize: '13px', color: '#232323', fontWeight: 600 }}>{s.item}</td>
+                    <td style={{ padding: '12px 16px', fontSize: '13px', color: '#232323', textAlign: 'right', fontWeight: 700 }}>{s.qty}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+      {hasMatrix && (
+        <Card title="Scope Boundary Matrix">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 12 }}>
+            {Object.entries(matrix).map(([key, val]) => (
+              <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', border: '1px solid #e5e7eb', borderRadius: 8, background: val ? '#f0fdf4' : '#fafafa', borderColor: val ? '#bcf0da' : '#e5e7eb' }}>
+                <div style={{ width: 20, height: 20, borderRadius: '50%', background: val ? '#22c55e' : '#e5e7eb', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                    {val ? <polyline points="20 6 9 17 4 12" /> : <line x1="18" y1="6" x2="6" y2="18" />}
+                  </svg>
+                </div>
+                <span style={{ fontSize: '13px', fontWeight: 600, color: val ? '#14532d' : '#4b5563' }}>{key}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+    </div>
+  )
+}
+
+function TechnicalComplianceCard({ quotation }) {
+  const complianceItems = quotation.technical_compliance || []
+  if (!complianceItems.length) return null
+  return (
+    <Card title="Technical Compliance Matrix">
+      <div style={{ overflowX: 'auto', borderRadius: 8, border: '1px solid #e5e7eb' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 800 }}>
+          <thead>
+            <tr style={{ background: '#122C41' }}>
+              <th style={{ padding: '10px 16px', fontSize: '11.5px', fontWeight: 700, color: '#fff', textAlign: 'left' }}>Parameter</th>
+              <th style={{ padding: '10px 16px', fontSize: '11.5px', fontWeight: 700, color: '#fff', textAlign: 'left' }}>Requirement</th>
+              <th style={{ padding: '10px 16px', fontSize: '11.5px', fontWeight: 700, color: '#fff', textAlign: 'left', width: '15%' }}>Compliance</th>
+              <th style={{ padding: '10px 16px', fontSize: '11.5px', fontWeight: 700, color: '#fff', textAlign: 'left', width: '25%' }}>Deviation / Remarks</th>
+            </tr>
+          </thead>
+          <tbody>
+            {complianceItems.map((c, idx) => (
+              <tr key={idx} style={{ borderBottom: '1px solid #f0f0f0', background: idx % 2 === 0 ? '#fafafa' : '#fff' }}>
+                <td style={{ padding: '12px 16px', fontSize: '13px', color: '#232323', fontWeight: 600 }}>{c.parameter || '—'}</td>
+                <td style={{ padding: '12px 16px', fontSize: '13px', color: '#4b5563' }}>{c.requirement || '—'}</td>
+                <td style={{ padding: '12px 16px', fontSize: '13px', color: '#232323', fontWeight: 600 }}>{c.compliance || '—'}</td>
+                <td style={{ padding: '12px 16px', fontSize: '13px', color: '#4b5563' }}>{c.deviation || '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  )
+}
+
+function ExclusionsDeliverablesCard({ quotation }) {
+  const matrix = quotation.exclusions_deliverables || {}
+  const hasData = Object.values(matrix).some(Boolean)
+  if (!hasData) return null
+  return (
+    <Card title="Exclusions & Deliverables">
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 12 }}>
+        {Object.entries(matrix).map(([key, val]) => (
+          <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', border: '1px solid #e5e7eb', borderRadius: 8, background: val ? '#f0fdf4' : '#fafafa', borderColor: val ? '#bcf0da' : '#e5e7eb' }}>
+            <div style={{ width: 20, height: 20, borderRadius: '50%', background: val ? '#22c55e' : '#e5e7eb', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                {val ? <polyline points="20 6 9 17 4 12" /> : <line x1="18" y1="6" x2="6" y2="18" />}
+              </svg>
+            </div>
+            <span style={{ fontSize: '13px', fontWeight: 600, color: val ? '#14532d' : '#4b5563' }}>{key}</span>
+          </div>
+        ))}
+      </div>
+    </Card>
+  )
+}
+
+function WarrantySupportCard({ quotation }) {
+  const warranty = quotation.warranty_matrix || {}
+  const spares = quotation.recommended_spares || []
+  const support = quotation.after_sales_support || {}
+  const hasWarranty = Object.values(warranty).some(val => val && val !== 'Excluded')
+  const hasSpares = spares.length > 0
+  const hasSupport = Object.values(support).some(Boolean)
+  if (!hasWarranty && !hasSpares && !hasSupport) return null
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      {hasWarranty && (
+        <Card title="Warranty Matrix">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '16px 24px' }}>
+            {Object.entries(warranty).map(([key, val]) => (
+              val && val !== 'Excluded' && (
+                <div key={key}>
+                  <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>{key}</div>
+                  <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#232323' }}>{val}</div>
+                </div>
+              )
+            ))}
+          </div>
+        </Card>
+      )}
+      {hasSpares && (
+        <Card title="Recommended Spares">
+          <div style={{ overflowX: 'auto', borderRadius: 8, border: '1px solid #e5e7eb' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 600 }}>
+              <thead>
+                <tr style={{ background: '#122C41' }}>
+                  <th style={{ padding: '10px 16px', fontSize: '11.5px', fontWeight: 700, color: '#fff', textAlign: 'left' }}>Item Name</th>
+                  <th style={{ padding: '10px 16px', fontSize: '11.5px', fontWeight: 700, color: '#fff', textAlign: 'left', width: '20%' }}>Part Number</th>
+                  <th style={{ padding: '10px 16px', fontSize: '11.5px', fontWeight: 700, color: '#fff', textAlign: 'right', width: '15%' }}>Quantity</th>
+                  <th style={{ padding: '10px 16px', fontSize: '11.5px', fontWeight: 700, color: '#fff', textAlign: 'right', width: '20%' }}>Unit Price</th>
+                </tr>
+              </thead>
+              <tbody>
+                {spares.map((s, idx) => (
+                  <tr key={idx} style={{ borderBottom: '1px solid #f0f0f0', background: idx % 2 === 0 ? '#fafafa' : '#fff' }}>
+                    <td style={{ padding: '12px 16px', fontSize: '13px', color: '#232323', fontWeight: 500 }}>{s.item}</td>
+                    <td style={{ padding: '12px 16px', fontSize: '13px', color: '#4b5563' }}>{s.part_no || '—'}</td>
+                    <td style={{ padding: '12px 16px', fontSize: '13px', color: '#232323', textAlign: 'right', fontWeight: 600 }}>{s.qty || '—'}</td>
+                    <td style={{ padding: '12px 16px', fontSize: '13px', color: '#232323', textAlign: 'right', fontWeight: 600 }}>{s.unit_price ? `₹${Number(s.unit_price).toLocaleString('en-IN')}` : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+      {hasSupport && (
+        <Card title="After Sales Support">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 12 }}>
+            {Object.entries(support).map(([key, val]) => (
+              <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', border: '1px solid #e5e7eb', borderRadius: 8, background: val ? '#f0fdf4' : '#fafafa', borderColor: val ? '#bcf0da' : '#e5e7eb' }}>
+                <div style={{ width: 20, height: 20, borderRadius: '50%', background: val ? '#22c55e' : '#e5e7eb', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                    {val ? <polyline points="20 6 9 17 4 12" /> : <line x1="18" y1="6" x2="6" y2="18" />}
+                  </svg>
+                </div>
+                <span style={{ fontSize: '13px', fontWeight: 600, color: val ? '#14532d' : '#4b5563' }}>{key}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+    </div>
+  )
+}
+
+function QuotationDocumentsCard({ docs }) {
+  if (!docs || !docs.length) return null
+  return (
+    <Card title="Quotation Documents">
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 12 }}>
+        {docs.map((doc, idx) => {
+          const filename = doc.file?.split('/').pop() || ''
+          const decoded = decodeURIComponent(filename)
+          const dashIdx = decoded.indexOf(' - ')
+          const displayName = dashIdx > 0 ? decoded.substring(dashIdx + 3) : decoded
+          const category = dashIdx > 0 ? decoded.substring(0, dashIdx) : 'Document'
+          return (
+            <div key={idx} style={{ display: 'flex', alignItems: 'center', justifycontent: 'space-between', border: '1.5px solid #e5e7eb', borderRadius: 8, padding: '12px 14px', background: '#fafafa' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
+                <div style={{ width: 38, height: 38, borderRadius: 8, background: '#EEF3FF', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#122C41" strokeWidth={2}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                </div>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{category}</div>
+                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#122C41', fontFamily: 'Lato, sans-serif', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 180 }} title={displayName}>
+                    {displayName}
+                  </div>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                <a href={doc.file} target="_blank" rel="noopener noreferrer" style={{ color: '#6b7280', display: 'flex', padding: 4 }}>
+                  <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </a>
+                <a href={doc.file} download style={{ color: '#6b7280', display: 'flex', padding: 4 }}>
+                  <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                </a>
+              </div>
+            </div>
+          )
+        })}
+      </div>
     </Card>
   )
 }
@@ -625,6 +1035,10 @@ export default function ManagerQuotationExternalDetail() {
 
   const handleSavePO = async () => {
     if (!poNumber.trim()) { alert('Please enter a PO number'); return }
+    if (poNumber.trim().startsWith('-')) {
+      alert("PO Number can't be negative");
+      return;
+    }
     setSavingPO(true)
     try {
       const payload = { 
@@ -665,6 +1079,10 @@ export default function ManagerQuotationExternalDetail() {
     if (!poNumber.trim()) {
       alert('Please enter a PO number')
       return
+    }
+    if (poNumber.trim().startsWith('-')) {
+      alert("PO Number can't be negative");
+      return;
     }
 
     if (quotation.client_status === 'REJECTED_BY_CLIENT') {
@@ -745,8 +1163,68 @@ export default function ManagerQuotationExternalDetail() {
   const canAccept = ['SENT', 'UNDER_NEGOTIATION'].includes(clientStatus)
   const canRejectByClient = ['SENT', 'UNDER_NEGOTIATION'].includes(clientStatus)
   const isFinalized = ['ACCEPTED', 'REJECTED_BY_CLIENT'].includes(clientStatus)
-  const canSendQuotation = ['DRAFT', 'SENT'].includes(clientStatus) && reviewStatus === 'APPROVED'
-  
+  const attachments = quotation.attachments || []
+  const defaultNames = [
+    'Company Profile',
+    'Manufacturing Capability and Quality Assurance',
+    'Customer & Project References'
+  ]
+  const isQuoteDoc = (fileUrl) => {
+    const decoded = decodeURIComponent(fileUrl.split('/').pop() || '')
+    const dashIdx = decoded.indexOf(' - ')
+    if (dashIdx > 0) {
+      const catName = decoded.substring(0, dashIdx)
+      return defaultNames.includes(catName) || catName.length > 0
+    }
+    return false
+  }
+
+  const quoteDocs = attachments.filter(att => isQuoteDoc(att.file))
+  const otherFiles = attachments.filter(att => !isQuoteDoc(att.file))
+
+  const tabs = [
+    ['details', 'Quotation Details'],
+  ]
+
+  if (quoteDocs.length > 0) {
+    tabs.push(['docs', 'Quotation Documents'])
+  }
+
+  const hasProposal = quotation.proposal_index && Object.keys(quotation.proposal_index).length > 0
+  if (hasProposal) {
+    tabs.push(['proposal', 'Proposal Index'])
+  }
+
+  const hasCovering = quotation.covering_letter_to || quotation.covering_letter_subject || quotation.covering_letter_body
+  if (hasCovering) {
+    tabs.push(['covering', 'Covering Letter'])
+  }
+
+  const hasScope = (quotation.scope_of_supply?.length > 0) || Object.values(quotation.scope_boundary_matrix || {}).some(Boolean)
+  if (hasScope) {
+    tabs.push(['scope', 'Scope of Supply & Matrix'])
+  }
+
+  const hasTech = quotation.technical_compliance?.length > 0
+  if (hasTech) {
+    tabs.push(['tech', 'Technical Compliance Matrix'])
+  }
+
+  const hasExclusions = Object.values(quotation.exclusions_deliverables || {}).some(Boolean)
+  if (hasExclusions) {
+    tabs.push(['exclusions', 'Exclusions & Deliverables'])
+  }
+
+  const hasWarranty = Object.values(quotation.warranty_matrix || {}).some(val => val && val !== 'Excluded') || 
+                      (quotation.recommended_spares?.length > 0) || 
+                      Object.values(quotation.after_sales_support || {}).some(Boolean)
+  if (hasWarranty) {
+    tabs.push(['warranty', 'Warranty & Support'])
+  }
+
+  tabs.push(['terms', 'Commercial Terms'])
+  tabs.push(['followups', 'Follow Ups'])
+
   const prospectiveValue = quotation.enquiry_prospective_value
     ? `${quotation.enquiry_currency || 'INR'} ${Number(quotation.enquiry_prospective_value).toLocaleString('en-IN')}`
     : null
@@ -875,12 +1353,8 @@ export default function ManagerQuotationExternalDetail() {
           }}>
 
           {/* Tab Navigation */}
-          <div style={{ display: 'flex', gap: 0, borderBottom: '1px solid #e5e7eb', marginBottom: 20 }}>
-            {[
-              ['details', 'Quotation Details'],
-              ['terms', 'Commercial Terms'],
-              ['followups', 'Follow Ups'],
-            ].map(([key, label]) => (
+          <div style={{ display: 'flex', gap: 0, borderBottom: '1px solid #e5e7eb', marginBottom: 20, overflowX: 'auto', whiteSpace: 'nowrap' }}>
+            {tabs.map(([key, label]) => (
               <button 
                 key={key} 
                 onClick={() => setActiveTab(key)} 
@@ -999,12 +1473,40 @@ export default function ManagerQuotationExternalDetail() {
                 />
               </div>
               {/* Attachments */}
-              {quotation.attachments?.length > 0 && (
-                <Card title={`Attached Files (${quotation.attachments.length})`}>
-                  <FilesGrid attachments={quotation.attachments} />
+              {otherFiles.length > 0 && (
+                <Card title={`Attached Files (${otherFiles.length})`}>
+                  <FilesGrid attachments={otherFiles} />
                 </Card>
               )}
             </div>
+          )}
+
+          {activeTab === 'docs' && (
+            <QuotationDocumentsCard docs={quoteDocs} />
+          )}
+
+          {activeTab === 'proposal' && (
+            <ProposalIndexCard index={quotation.proposal_index} />
+          )}
+
+          {activeTab === 'covering' && (
+            <CoveringLetterCard quotation={quotation} />
+          )}
+
+          {activeTab === 'scope' && (
+            <ScopeOfSupplyCard quotation={quotation} />
+          )}
+
+          {activeTab === 'tech' && (
+            <TechnicalComplianceCard quotation={quotation} />
+          )}
+
+          {activeTab === 'exclusions' && (
+            <ExclusionsDeliverablesCard quotation={quotation} />
+          )}
+
+          {activeTab === 'warranty' && (
+            <WarrantySupportCard quotation={quotation} />
           )}
 
           {/* Tab: Terms */}
