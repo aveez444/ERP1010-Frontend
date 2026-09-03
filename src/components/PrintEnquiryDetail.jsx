@@ -285,11 +285,11 @@ export const printEnquiryDetail = (enquiry) => {
                 </div>
                 <div class="info-row">
                   <span class="info-label">POC Name:</span>
-                  <span class="info-value">${primaryPoc.name || '—'}</span>
+                  <span class="info-value">${enquiry.poc_name || enquiry.poc_detail?.name || primaryPoc.name || '—'}</span>
                 </div>
                 <div class="info-row">
                   <span class="info-label">Designation:</span>
-                  <span class="info-value">${primaryPoc.designation || '—'}</span>
+                  <span class="info-value">${enquiry.poc_designation || enquiry.poc_detail?.designation || primaryPoc.designation || '—'}</span>
                 </div>
                 <div class="info-row">
                   <span class="info-label">Phone (Landline):</span>
@@ -297,11 +297,11 @@ export const printEnquiryDetail = (enquiry) => {
                 </div>
                 <div class="info-row">
                   <span class="info-label">Phone (Mobile):</span>
-                  <span class="info-value">${primaryPoc.phone || customer.telephone_primary || '—'}</span>
+                  <span class="info-value">${enquiry.poc_phone || enquiry.poc_detail?.phone || primaryPoc.phone || customer.telephone_primary || '—'}</span>
                 </div>
                 <div class="info-row">
                   <span class="info-label">Email ID:</span>
-                  <span class="info-value">${primaryPoc.email || customer.email || '—'}</span>
+                  <span class="info-value">${enquiry.poc_email || enquiry.poc_detail?.email || primaryPoc.email || customer.email || '—'}</span>
                 </div>
                 <div class="info-row">
                   <span class="info-label">City:</span>

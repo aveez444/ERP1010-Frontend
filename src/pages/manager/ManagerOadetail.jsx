@@ -1058,7 +1058,6 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
     order_number:'', order_type:'std.mfg.comp', order_date:'', quote_date:'',
     order_book_number:'', customer_po_number:'NA', po_date:'', delivery_date:'',
     division:'LQP', project_type:'', expected_delivery_date:'',  // ← ADD THIS
-    division:'LQP', project_type:'', expected_delivery_date:'',  // ← ADD THIS
   })
   const [transport, setTransport] = useState({
     mode_of_transport:'By Road', preferred_transporter:'Will be intimated later',
@@ -1320,7 +1319,84 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
     commercial_terms: buildCommercialTermsPayload(commTerms, { totalOrderValue, totalTax, grandTotal, taxSummary }),
   })
 
+  const validateTerms = () => {
+    if (billing.contact_number && String(billing.contact_number).trim().startsWith('-')) {
+      alert("Billing Contact Number can't be negative");
+      return false;
+    }
+    if (!sameAsBilling && shipping.contact_number && String(shipping.contact_number).trim().startsWith('-')) {
+      alert("Shipping Contact Number can't be negative");
+      return false;
+    }
+    if (transport.loi_number && String(transport.loi_number).trim().startsWith('-')) {
+      alert("LOI Number can't be negative");
+      return false;
+    }
+
+    if (commTerms.delivery_period_weeks && Number(commTerms.delivery_period_weeks) < 0) {
+      alert("Delivery Weeks can't be negative");
+      return false;
+    }
+    if (commTerms.payment_milestones && commTerms.payment_milestones.some(m => Number(m.percentage) < 0)) {
+      alert("Payment Milestone percentage can't be negative");
+      return false;
+    }
+    if (commTerms.special_notes && commTerms.special_notes.some(n => Number(n.percentage) < 0)) {
+      alert("Special Note percentage can't be negative");
+      return false;
+    }
+    if (commTerms.commissioning_support && commTerms.commissioning_support !== 'Not Applicable') {
+      if (commTerms.commissioning_visits && Number(commTerms.commissioning_visits) < 0) {
+        alert("Commissioning visits can't be negative");
+        return false;
+      }
+      if (commTerms.commissioning_days && Number(commTerms.commissioning_days) < 0) {
+        alert("Commissioning total days can't be negative");
+        return false;
+      }
+    }
+    if (commTerms.po_cancellation_days && Number(commTerms.po_cancellation_days) < 0) {
+      alert("PO Cancellation days can't be negative");
+      return false;
+    }
+    if (commTerms.cost_over_run_days && Number(commTerms.cost_over_run_days) < 0) {
+      alert("Cost Over Run days can't be negative");
+      return false;
+    }
+
+    if (commTerms.commission && Number(commTerms.commission) < 0) {
+      alert("Channel Partner Commission (%) can't be negative");
+      return false;
+    }
+    if (commTerms.commission_amount && Number(commTerms.commission_amount) < 0) {
+      alert("Channel Partner Commission Amount can't be negative");
+      return false;
+    }
+    if (commTerms.consultant_charges && Number(commTerms.consultant_charges) < 0) {
+      alert("Channel Partner Consultant Charges can't be negative");
+      return false;
+    }
+
+    const factoryPhones = [
+      ['order_processing_phone', 'Order Processing Phone'],
+      ['regional_manager_phone', 'Regional Manager Phone'],
+      ['project_exec_phone', 'Project Exec/Dist Phone'],
+      ['customer_support_1_phone', 'Customer Support (1) Phone'],
+      ['customer_support_2_phone', 'Customer Support (2) Phone'],
+    ];
+
+    for (const [key, label] of factoryPhones) {
+      if (commTerms[key] && String(commTerms[key]).trim().startsWith('-')) {
+        alert(`${label} can't be negative`);
+        return false;
+      }
+    }
+
+    return true;
+  }
+
   const handleSaveDraft = async () => {
+    if (!validateTerms()) return
     setSaving(true)
     try {
       await api.patch(`/orders/oa/${id}/`, buildPayload('DRAFT'))
@@ -1332,6 +1408,7 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
   }
 
   const handleShareOA = async () => {
+    if (!validateTerms()) return
     setSaving(true)
     try {
       await api.patch(`/orders/oa/${id}/`, buildPayload('DRAFT'))
@@ -1403,7 +1480,13 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
 
   // Derived values
   const customerData = oa?.customer_detail || null
-  const primaryPOC = customerData?.pocs?.find(p => p.is_primary) || customerData?.pocs?.[0] || null
+  const defaultPOC = customerData?.pocs?.find(p => p.is_primary) || customerData?.pocs?.[0] || null
+  const primaryPOC = {
+    name: oa?.poc_name || oa?.quotation?.enquiry_poc_name || oa?.quotation?.enquiry?.poc_name || defaultPOC?.name,
+    email: oa?.poc_email || oa?.quotation?.enquiry_poc_email || oa?.quotation?.enquiry?.poc_email || defaultPOC?.email,
+    phone: oa?.poc_phone || oa?.quotation?.enquiry_poc_phone || oa?.quotation?.enquiry?.poc_phone || defaultPOC?.phone,
+    designation: oa?.poc_designation || oa?.quotation?.enquiry_poc_designation || oa?.quotation?.enquiry?.poc_designation || defaultPOC?.designation,
+  }
   const quotNum = oa?.quotation_number || ''
   const oaNum = oa?.oa_number || ''
   const oaStatus = oa?.status || ''
@@ -1529,14 +1612,14 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
                       <Icon d={ic.user} size={13} color="#6b7280" />
                       <span style={{ fontSize:12.5, fontWeight:700, color:PRIMARY, textTransform:'uppercase', letterSpacing:'0.04em' }}>Contact Detail (POC)</span>
                     </div>
-                    {primaryPOC
-                      ? [['Name', primaryPOC.name], ['Email', primaryPOC.email], ['Phone', primaryPOC.phone]].map(([l,v]) => (
-                          <div key={l} style={{ padding:'6px 0', borderBottom:'1px solid #f4f6f9', display:'flex' }}>
-                            <span style={{ minWidth:60, color:'#7a8899', fontSize:12, fontWeight:500 }}>{l} :</span>
-                            <span style={{ fontSize:12, color:'#1a2332', fontWeight:500 }}>{v || '—'}</span>
+                    {primaryPOC.name || primaryPOC.email || primaryPOC.phone || primaryPOC.designation
+                      ? [['Name', primaryPOC.name], ['Designation', primaryPOC.designation], ['Email', primaryPOC.email], ['Phone', primaryPOC.phone]].filter(([_, v]) => Boolean(v)).map(([l, v]) => (
+                          <div key={l} style={{ padding: '6px 0', borderBottom: '1px solid #f4f6f9', display: 'flex' }}>
+                            <span style={{ minWidth: 70, color: '#7a8899', fontSize: 12, fontWeight: 500 }}>{l} :</span>
+                            <span style={{ fontSize: 12, color: '#1a2332', fontWeight: 500 }}>{v || '—'}</span>
                           </div>
                         ))
-                      : <span style={{ color:'#9ca3af', fontSize:12 }}>No POC on record</span>}
+                      : <span style={{ color: '#9ca3af', fontSize: 12 }}>No POC on record</span>}
                   </div>
                   {/* OA Value */}
                   <div style={{ border:'1px solid #e8edf2', borderRadius:8, padding:16, background:'#fff', borderTop:`2px solid ${PRIMARY}22` }}>

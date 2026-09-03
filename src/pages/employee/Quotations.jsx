@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../api/axios'
 import Toast from '../../components/Toast'
@@ -221,12 +221,36 @@ export default function Quotations() {
   const internalOpts = [['', 'All'], ['UNDER_REVIEW', 'Under Review'], ['APPROVED', 'Approved'], ['REJECTED', 'Rejected']]
   const externalOpts = [['', 'All'], ['DRAFT', 'Draft'], ['SENT', 'Sent/Quoted'], ['UNDER_NEGOTIATION', 'Negotiation'], ['ACCEPTED', 'Accepted'], ['REJECTED_BY_CLIENT', 'Rejected by Client']]
 
+  const calculatedStats = useMemo(() => {
+    let approved = 0
+    let quoted = 0
+    let negotiation = 0
+    let accepted = 0
+    let rejected = 0
+
+    quotations.forEach(q => {
+      if (q.review_status === 'APPROVED') approved++
+      if (q.client_status === 'SENT') quoted++
+      if (q.client_status === 'UNDER_NEGOTIATION') negotiation++
+      if (q.client_status === 'ACCEPTED') accepted++
+      if (q.review_status === 'REJECTED' || q.client_status === 'REJECTED_BY_CLIENT') rejected++
+    })
+
+    return {
+      approved: stats.approved ?? approved,
+      quoted: stats.quoted ?? quoted,
+      negotiation: stats.negotiation ?? negotiation,
+      accepted: stats.accepted ?? accepted,
+      rejected: stats.rejected ?? rejected,
+    }
+  }, [quotations, stats])
+
   const statCards = [
-    { label: 'Team Approved Quotes', value: stats.approved     || 0, highlight: false },
-    { label: 'Quoted',               value: stats.negotiation  || 0, highlight: false },
-    { label: 'Under Negotiation',    value: stats.negotiation  || 0, highlight: false },
-    { label: 'Quotes Accepted',      value: stats.accepted     || 0, highlight: false },
-    { label: 'Quotes Rejected',      value: stats.under_review || 0, highlight: true  },
+    { label: 'Team Approved Quotes', value: calculatedStats.approved, highlight: false },
+    { label: 'Quoted',               value: calculatedStats.quoted, highlight: false },
+    { label: 'Under Negotiation',    value: calculatedStats.negotiation, highlight: false },
+    { label: 'Quotes Accepted',      value: calculatedStats.accepted, highlight: false },
+    { label: 'Quotes Rejected',      value: calculatedStats.rejected, highlight: true },
   ]
 
   // External table columns differ from internal
@@ -332,16 +356,11 @@ export default function Quotations() {
 
       {/* ── BANNER ── */}
       <div style={{
-        backgroundImage: `url(${banner})`,
+        backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
         backgroundSize: 'cover', backgroundPosition: 'center',
         borderRadius: 16, padding: '28px 32px 110px',
         position: 'relative', marginBottom: 72,
       }}>
-        <div style={{
-          position: 'absolute', inset: 0,
-          background: 'linear-gradient(120deg,rgba(18,44,65,.72),rgba(18,44,65,.4))',
-          borderRadius: 16,
-        }} />
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'relative', zIndex: 2 }}>
           <h1 style={{ color: '#fff', fontSize: 26, margin: 0, fontWeight: 700, letterSpacing: '-0.3px' }}>
             Quotation ({filtered.length})

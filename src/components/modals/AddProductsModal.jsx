@@ -158,7 +158,8 @@ function LineItemCard({ item, idx, onChange, onDelete, currency }) {
 
   // Determine which required fields are missing
   const missing = []
-  if (!item.customer_part_no?.trim()) missing.push('Cust. Part No')
+  if (!item.quantity)   missing.push('Quantity')
+  if (!item.unit_price) missing.push('Unit Price')
   if (!item.quantity)                 missing.push('Quantity')
   if (!item.unit_price)               missing.push('Unit Price')
   const isComplete = missing.length === 0
@@ -288,16 +289,13 @@ function LineItemCard({ item, idx, onChange, onDelete, currency }) {
 
       {/* Row 1: Cust Part No | Part No (RO) | HSN (editable) | Tax */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 14 }}>
-        <FL
-          label="Cust. Part No"
-          required
-          filled={!!item.customer_part_no?.trim()}
-        >
+        <FL label="Cust. Part No (optional)">
+
           <input
-            style={item.customer_part_no?.trim() ? baseFilledRequired : baseRequired}
+            style={base}
             value={item.customer_part_no || ''}
             onChange={set('customer_part_no')}
-            placeholder="e.g. CS9191IND"
+            placeholder="e.g. CS9191IND (optional)"
           />
         </FL>
 
@@ -685,7 +683,7 @@ function ProductSearchPanel({ addedProductIds, onAdd, currency = 'INR' }) {
 function CompletionBar({ items }) {
   if (items.length === 0) return null
   const complete = items.filter(i =>
-    i.customer_part_no?.trim() && i.quantity && i.unit_price
+    i.quantity && i.unit_price
   ).length
   const pct = Math.round((complete / items.length) * 100)
   const allDone = complete === items.length
@@ -757,6 +755,24 @@ export default function AddProductsModal({ open, onClose, initialItems = [], onS
       // We'll just prevent save and let the inline warnings guide the user
       return
     }
+
+    // Validate negative values
+    for (let idx = 0; idx < items.length; idx++) {
+      const item = items[idx]
+      if (Number(item.quantity) < 0) {
+        alert(`Line Item ${idx + 1}: Quantity can't be negative`)
+        return
+      }
+      if (Number(item.unit_price) < 0) {
+        alert(`Line Item ${idx + 1}: Unit Price can't be negative`)
+        return
+      }
+      if (item.hsn_snapshot && (Number(item.hsn_snapshot) < 0 || String(item.hsn_snapshot).trim().startsWith('-'))) {
+        alert(`Line Item ${idx + 1}: HSN Code can't be negative`)
+        return
+      }
+    }
+
     const final = items.map(item => {
       const lineTotal = (Number(item.quantity) || 0) * (Number(item.unit_price) || 0)
       const taxAmt    = lineTotal * ((Number(item.tax_percent) || 0) / 100)
@@ -777,7 +793,7 @@ export default function AddProductsModal({ open, onClose, initialItems = [], onS
     i.product_name_snapshot && i.quantity && i.unit_price
   )
   const incompleteCount = items.filter(i =>
-    !i.customer_part_no?.trim() || !i.quantity || !i.unit_price
+    !i.quantity || !i.unit_price
   ).length
 
   return (

@@ -143,13 +143,30 @@ function EditModal({ customer, onClose, onSaved }) {
     if (!form.company_name.trim()) { alert('Company name is required'); return }
     setSaving(true)
     try {
+      const cleanStr = (v) => {
+        if (!v) return '';
+        return String(v).trim().replace(/^\-+/, '');
+      };
+
+      const cleanAddr = (addr) => ({
+        ...addr,
+        contact_number: cleanStr(addr.contact_number),
+      });
+
       const payload = {
         ...form,
-        credit_period_days: form.credit_period_days ? parseInt(form.credit_period_days)  : null,
-        tds_percentage:     form.tds_percentage     ? parseFloat(form.tds_percentage)    : null,
-        billing_address:  billing,
-        shipping_address: shipping,
-        pocs: pocs.filter(p => p.name.trim()),
+        pan_number: cleanStr(form.pan_number),
+        gst_number: cleanStr(form.gst_number),
+        telephone_primary: cleanStr(form.telephone_primary),
+        telephone_secondary: cleanStr(form.telephone_secondary),
+        credit_period_days: form.credit_period_days ? Math.abs(parseInt(form.credit_period_days))  : null,
+        tds_percentage:     form.tds_percentage     ? Math.abs(parseFloat(form.tds_percentage))    : null,
+        billing_address:  cleanAddr(billing),
+        shipping_address: cleanAddr(shipping),
+        pocs: pocs.filter(p => p.name.trim()).map(p => ({
+          ...p,
+          phone: cleanStr(p.phone),
+        })),
       }
       await api.patch(`/customers/${customer.id}/`, payload)
       onSaved()

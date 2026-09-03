@@ -196,6 +196,39 @@ export default function ProductForm({ role = 'shared', basePath = '/shared/produ
   const selectedCategoryId = l3Id || l2Id || l1Id || null
 
   const validate = () => {
+    if (form.default_purchase_price && parseFloat(form.default_purchase_price) < 0) {
+      alert("Purchase Price can't be negative")
+      return false
+    }
+    if (form.default_sale_price && parseFloat(form.default_sale_price) < 0) {
+      alert("Sale Price can't be negative")
+      return false
+    }
+    if (form.lead_time_days && parseInt(form.lead_time_days) < 0) {
+      alert("Lead Time can't be negative")
+      return false
+    }
+    if (form.min_stock_level && parseFloat(form.min_stock_level) < 0) {
+      alert("Min Stock Level can't be negative")
+      return false
+    }
+    if (form.max_stock_level && parseFloat(form.max_stock_level) < 0) {
+      alert("Max Stock Level can't be negative")
+      return false
+    }
+    if (form.weight && parseFloat(form.weight) < 0) {
+      alert("Weight can't be negative")
+      return false
+    }
+    if (form.hsn_code && (parseFloat(form.hsn_code) < 0 || String(form.hsn_code).trim().startsWith('-'))) {
+      alert("HSN Code can't be negative")
+      return false
+    }
+    if (form.barcode && (parseFloat(form.barcode) < 0 || String(form.barcode).trim().startsWith('-'))) {
+      alert("Barcode can't be negative")
+      return false
+    }
+
     const newErrors = {}
     if (!form.name.trim()) newErrors.name = 'Product name is required'
     if (form.default_purchase_price && form.default_sale_price &&

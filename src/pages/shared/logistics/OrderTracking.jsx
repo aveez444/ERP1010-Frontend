@@ -514,7 +514,7 @@ export default function OrderTracking({ role = 'employee' }) {
 
       {/* ── BANNER ── */}
       <div style={{
-        backgroundImage: `url(${banner})`,
+        backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
         backgroundSize: "cover",
         backgroundPosition: "center",
         borderRadius: 16,
@@ -522,12 +522,6 @@ export default function OrderTracking({ role = 'employee' }) {
         position: "relative",
         marginBottom: 72,
       }}>
-        {/* overlay */}
-        <div style={{
-          position: "absolute", inset: 0,
-          background: "linear-gradient(120deg, rgba(18,44,65,.78), rgba(18,44,65,.42))",
-          borderRadius: 16,
-        }} />
 
         {/* Banner top row */}
         <div style={{
@@ -586,7 +580,7 @@ export default function OrderTracking({ role = 'employee' }) {
             <StatCard key={i} {...s} />
           )) : [1, 2, 3, 4].map(i => (
             <div key={i} style={{
-              background: "#fff", border: `1px solid ${BORDER}`,
+              border: `1px solid ${BORDER}`,
               borderRadius: 12, padding: "20px 22px", height: 90,
               boxShadow: "0 1px 6px rgba(0,0,0,0.06)",
               background: "linear-gradient(90deg, #f1f5f9 25%, #e8eef4 50%, #f1f5f9 75%)",

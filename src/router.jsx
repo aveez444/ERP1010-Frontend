@@ -146,6 +146,22 @@ import ItemMasterList from './pages/shared/inventory/ItemMasterList'
 import ItemMasterDetail from './pages/shared/inventory/ItemMasterDetail'
 
 // ============================================================
+// NEW: PRODUCTION MODULE IMPORTS (Shared)
+// ============================================================
+import ProductionDashboard from './pages/shared/production/ProductionDashboard'
+import ProductionOrders from './pages/shared/production/ProductionOrders'
+import ProductionOrderDetail from './pages/shared/production/ProductionOrderDetail'
+import RoutingTemplates from './pages/shared/production/RoutingTemplates'
+import ShopFloorBoard from './pages/shared/production/ShopFloorBoard'
+import MyTasks from './pages/shared/production/MyTasks'
+
+// ============================================================
+// DOCUMENTS MODULE IMPORTS (Shared)
+// ============================================================
+import DocumentsLanding from './pages/shared/documents/DocumentsLanding'
+import DocumentFolderList from './pages/shared/documents/DocumentFolderList'
+
+// ============================================================
 // NEW: QC MODULE IMPORTS (Shared)
 // ============================================================
 // import Inspections from './pages/shared/qc/Inspections'
@@ -175,7 +191,7 @@ const router = createBrowserRouter([
   { path: '/login', element: <Login /> },
   { path: '/forgot-password', element: <ForgotPassword /> },
   { path: '/reset-password', element: <ResetPassword /> },
-  
+
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   // EMPLOYEE ROUTES
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -216,7 +232,7 @@ const router = createBrowserRouter([
       { path: 'notifications', element: <NotificationsPage /> },
       { path: 'notifications/:id', element: <NotificationDetail /> },
 
-      { path: 'products', element: <Products role="employee" basePath="/employee/products" /> }, 
+      { path: 'products', element: <Products role="employee" basePath="/employee/products" /> },
       { path: 'products/list', element: <ProductList role="employee" basePath="/employee/products" /> },
       { path: 'products/:id', element: <ProductDetail role="employee" basePath="/employee/products" /> },
 
@@ -276,6 +292,16 @@ const router = createBrowserRouter([
       { path: 'inventory/items', element: <ItemMasterList role="employee" /> },
       { path: 'inventory/items/:id', element: <ItemMasterDetail role="employee" /> },
 
+      // ── Production ────────────────────────────────────────────────────
+      { path: 'production/my-tasks', element: <MyTasks role="employee" /> },
+      { path: 'production/shop-floor', element: <ShopFloorBoard role="employee" /> },
+      { path: 'production/orders', element: <ProductionOrders role="employee" /> },
+      { path: 'production/orders/:id', element: <ProductionOrderDetail role="employee" /> },
+
+      // ── Documents (Shared) ────────────────────────────────────────────
+      { path: 'documents', element: <DocumentsLanding role="employee" /> },
+      { path: 'documents/:folderSlug', element: <DocumentFolderList role="employee" /> },
+
       // ── QC (Coming Soon) ──────────────────────────────────────────────
       // { path: 'qc/inspections', element: <Inspections role="employee" /> },
       // { path: 'qc/inspections/:id', element: <InspectionDetail role="employee" /> },
@@ -283,7 +309,7 @@ const router = createBrowserRouter([
       // { path: 'qc/ncrs/:id', element: <NCRDetail role="employee" /> },
     ],
   },
-  
+
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   // MANAGER ROUTES
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -331,7 +357,7 @@ const router = createBrowserRouter([
       { path: 'products/:id', element: <ProductDetail role="manager" basePath="/manager/products" /> },
       { path: 'products/new', element: <ProductForm role="manager" basePath="/manager/products" /> },
       { path: 'products/:id/edit', element: <ProductForm role="manager" basePath="/manager/products" /> },
-      
+
       // ── PROJECTS (Manager Only) ──────────────────────────────────────
       // { path: 'projects', element: <Projects /> },
       { path: 'projects/list', element: <ProjectList /> },
@@ -403,7 +429,20 @@ const router = createBrowserRouter([
       { path: 'inventory/warehouses/:id', element: <WarehouseDetail role="manager" /> },
       { path: 'inventory/items', element: <ItemMasterList role="manager" /> },
       { path: 'inventory/items/:id', element: <ItemMasterDetail role="manager" /> },
-      
+
+      // ── Production (Full Access) ──────────────────────────────────────
+      { path: 'production/dashboard', element: <ProductionDashboard role="manager" /> },
+      { path: 'production/orders', element: <ProductionOrders role="manager" /> },
+      { path: 'production/orders/:id', element: <ProductionOrderDetail role="manager" /> },
+      { path: 'production/routings', element: <RoutingTemplates role="manager" /> },
+      { path: 'production/shop-floor', element: <ShopFloorBoard role="manager" /> },
+      { path: 'production/my-tasks', element: <MyTasks role="manager" /> },
+
+
+      // ── Documents (Shared) ────────────────────────────────────────────
+      { path: 'documents', element: <DocumentsLanding role="manager" /> },
+      { path: 'documents/:folderSlug', element: <DocumentFolderList role="manager" /> },
+
       // ── QC (Coming Soon) ──────────────────────────────────────────────
       // { path: 'qc/inspections', element: <Inspections role="manager" /> },
       // { path: 'qc/inspections/:id', element: <InspectionDetail role="manager" /> },
@@ -411,7 +450,7 @@ const router = createBrowserRouter([
       // { path: 'qc/ncrs/:id', element: <NCRDetail role="manager" /> },
     ],
   },
-  
+
   // Root and catch-all routes
   { path: '/', element: <RootRedirect /> },
   { path: '*', element: <Navigate to="/login" replace /> },

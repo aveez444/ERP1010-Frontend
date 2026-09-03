@@ -23,6 +23,7 @@ const ic = {
   delivery:  'M5 17H3a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v3M9 21H6a2 2 0 0 1-2-2v-1M16 8h4l3 3v5h-7V8zM18.5 21a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM7.5 21a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
   coins:     'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM12 17v-2M12 7v2M9.5 9.5a2.5 2.5 0 0 1 5 0c0 1.5-1 2-2.5 3',
   terms:     'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2M9 12h6M9 16h4',
+  edit:      'M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z',
 }
 
 const fmtMoney = n => (n != null && n !== '' && !isNaN(n)) ? `\u20B9${Number(n).toLocaleString('en-IN')}` : '\u2014'
@@ -45,18 +46,217 @@ const STAGE_IDX = Object.fromEntries(STAGES.map((s, i) => [s.key, i]))
 // Commercial terms tabs
 const COMMERCIAL_TABS = ['Commercial Terms', 'Terms + Conditions', 'Factory Details', 'Channel Partner', 'Order Cancellation', 'Short Supply']
 
-function StageProgress({ currentStage }) {
+function UpdateStatusModal({ open, onClose, order, onUpdated }) {
+  const [stage, setStage] = useState(order?.stage ?? 'PLANNING')
+  const [status, setStatus] = useState(order?.status ?? 'IN_PROGRESS')
+  const [saving, setSaving] = useState(false)
+  const [err, setErr] = useState(null)
 
-  const stageMap = {
-    PLANNING:'PLANNING',
-    ENGINEERING:'ENGINEERING',
-    PRODUCTION:'PRODUCTION',
-    QA:'QA',
-    DISPATCH:'DISPATCH'
+  useEffect(() => {
+    if (open && order) {
+      setStage(order.stage ?? 'PLANNING')
+      setStatus(order.status ?? 'IN_PROGRESS')
+      setErr(null)
+    }
+  }, [open, order])
+
+  if (!open) return null
+
+  const handleSave = async (e) => {
+    e?.preventDefault()
+    setSaving(true)
+    setErr(null)
+    try {
+      const res = await api.patch(`/orders/orders/${order.id}/`, {
+        stage,
+        status,
+      })
+      onUpdated(res.data)
+      onClose()
+    } catch (error) {
+      console.error('Failed to update order status:', error)
+      setErr(error.response?.data?.detail || error.response?.data?.message || 'Failed to update order status.')
+    } finally {
+      setSaving(false)
+    }
   }
 
-  const mapped = stageMap[currentStage] ?? 'PRODUCTION'
-  const currentIdx = STAGE_IDX[mapped] ?? 2
+  return (
+    <div style={{
+      position: 'fixed',
+      inset: 0,
+      background: 'rgba(15, 23, 42, 0.45)',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      zIndex: 1200,
+      backdropFilter: 'blur(3px)',
+      padding: 16
+    }}>
+      <div style={{
+        background: '#fff',
+        borderRadius: 12,
+        width: '100%',
+        maxWidth: 440,
+        boxShadow: '0 20px 40px rgba(0, 0, 0, 0.16)',
+        overflow: 'hidden',
+        fontFamily: FONT
+      }}>
+        {/* Header */}
+        <div style={{
+          padding: '16px 20px',
+          borderBottom: '1px solid #e8edf2',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          background: '#fcfdfe'
+        }}>
+          <div>
+            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: PRIMARY }}>Update Order Status</h3>
+            <span style={{ fontSize: 12, color: '#64748b' }}>Order: {order?.order_number}</span>
+          </div>
+          <button
+            onClick={onClose}
+            style={{
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+              padding: 4,
+              borderRadius: 6,
+              color: '#94a3b8',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}
+          >
+            <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+
+        {/* Form Body */}
+        <form onSubmit={handleSave}>
+          <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+            {err && (
+              <div style={{ padding: '9px 12px', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 6, color: '#dc2626', fontSize: 12.5 }}>
+                {err}
+              </div>
+            )}
+
+            <div>
+              <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: '#374151', marginBottom: 6 }}>
+                Pipeline Stage
+              </label>
+              <select
+                value={stage}
+                onChange={e => setStage(e.target.value)}
+                style={{
+                  width: '100%',
+                  padding: '9px 12px',
+                  borderRadius: 8,
+                  border: '1.5px solid #d1d5db',
+                  fontSize: 13,
+                  color: '#111827',
+                  outline: 'none',
+                  background: '#fff',
+                  fontFamily: FONT,
+                  cursor: 'pointer'
+                }}
+              >
+                {STAGES.map(s => (
+                  <option key={s.key} value={s.key}>
+                    {s.label.replace(/\n/g, ' ')}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: '#374151', marginBottom: 6 }}>
+                Order Status
+              </label>
+              <select
+                value={status}
+                onChange={e => setStatus(e.target.value)}
+                style={{
+                  width: '100%',
+                  padding: '9px 12px',
+                  borderRadius: 8,
+                  border: '1.5px solid #d1d5db',
+                  fontSize: 13,
+                  color: '#111827',
+                  outline: 'none',
+                  background: '#fff',
+                  fontFamily: FONT,
+                  cursor: 'pointer'
+                }}
+              >
+                <option value="IN_PROGRESS">In Progress</option>
+                <option value="HOLD">On Hold</option>
+                <option value="COMPLETED">Completed</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Footer */}
+          <div style={{
+            padding: '14px 20px',
+            background: '#f8fafc',
+            borderTop: '1px solid #e8edf2',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'flex-end',
+            gap: 10
+          }}>
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={saving}
+              style={{
+                padding: '8px 16px',
+                borderRadius: 7,
+                border: '1px solid #cbd5e1',
+                background: '#fff',
+                color: '#475569',
+                fontSize: 12.5,
+                fontWeight: 600,
+                cursor: 'pointer',
+                fontFamily: FONT
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              style={{
+                padding: '8px 18px',
+                borderRadius: 7,
+                border: 'none',
+                background: saving ? '#93c5fd' : '#1e88e5',
+                color: '#fff',
+                fontSize: 12.5,
+                fontWeight: 600,
+                cursor: saving ? 'not-allowed' : 'pointer',
+                fontFamily: FONT,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6
+              }}
+            >
+              {saving ? 'Updating...' : 'Update Status'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+
+function StageProgress({ currentStage }) {
+  const currentIdx = STAGE_IDX[currentStage] ?? 0
 
   const stageDates = [
     '1 Sep - 2 Sep',
@@ -274,6 +474,59 @@ function TermRow({ label, value }) {
   )
 }
 
+function ClauseCard({ num, title, children, value }) {
+  return (
+    <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
+      <p style={{ margin:0, fontSize:13, fontWeight:600, color:PRIMARY }}>
+        {num ? `${num}) ` : ''}{title}
+      </p>
+      {children ? children : (
+        <div style={{
+          padding: '10px 14px',
+          background: '#fff',
+          borderRadius: 8,
+          border: '1.5px solid #d1d5db',
+          fontSize: 13,
+          color: (value && value !== '—') ? '#111827' : '#9ca3af',
+          fontWeight: 500,
+          minHeight: 42,
+          display: 'flex',
+          alignItems: 'center',
+          wordBreak: 'break-word',
+          whiteSpace: 'pre-wrap',
+          boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
+        }}>
+          {val(value)}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function getMilestoneText(m) {
+  if (!m) return ''
+  if (m.description) return m.description
+  if (m.option === 'with_po') return 'Payment along with Purchase Order'
+  if (m.option === 'drawing_approval') return 'Along with Drawing Approval & Manufacturing Clearance'
+  if (m.option === 'proforma_invoice') return 'Payment with Applicable Taxes and duties against proforma invoice (Prior to dispatch)'
+  if (m.option === 'credit_days') return `Payment with Applicable Taxes and duties within ${m.days_after_invoice || '___'} Days from Invoice date.`
+  if (m.option === 'letter_of_credit') return `Payment with Applicable Taxes and Duties through unconditional and irrevocable Letter of Credit for ${m.lc_usance_days || '___'} days issuance period.`
+  if (m.option === 'custom') return m.label || 'Custom'
+  return m.label || m.option || ''
+}
+
+function getSpecialNoteText(n) {
+  if (!n) return ''
+  if (typeof n === 'string') return n
+  if (n.description) return n.description
+  if (n.option === 'nil') return 'Nil'
+  if (n.option === 'abg') return 'We shall submit Advance Bank Guarantee.'
+  if (n.option === 'indemnity') return `We shall submit Directors Indemnity Bond for ${n.percentage || '___'}% Basic PO Value.`
+  if (n.option === 'pbg') return `We shall submit Performance Bank Guarantee for ${n.percentage || '___'}% Basic PO Value.`
+  if (n.option === 'custom') return n.label || n.description || 'Custom'
+  return n.label || n.option || ''
+}
+
 function Card({ children, style={}, noPadding=false }) {
   return <div style={{ background:'#fff', borderRadius:10, padding: noPadding ? 0 : '18px 20px', border:'1px solid #e8edf2', boxShadow:'0 1px 3px rgba(0,0,0,0.04)', ...style }}>{children}</div>
 }
@@ -358,6 +611,7 @@ export default function OrderDetail({ basePath = "/orders" }) {
   const [loading,  setLoading]  = useState(true)
   const [error,    setError]    = useState(null)
   const [commTab, setCommTab] = useState('Commercial Terms')
+  const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false)
 
   useEffect(() => {
     setLoading(true)
@@ -442,7 +696,7 @@ export default function OrderDetail({ basePath = "/orders" }) {
 
       <div style={{ padding:'20px 28px', display:'flex', flexDirection:'column', gap:16 }}>
 
-        {/* ROW 1: Customer Details | Contact (POC) | Delivery Request */}
+        {/* ROW 1: Customer Details | Contact (POC) | Back Order Delivery */}
         <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:16 }}>
           <Card style={{ padding:'18px 20px' }}>
             <SectionHead icon={ic.building} title="Customer Details" />
@@ -465,37 +719,19 @@ export default function OrderDetail({ basePath = "/orders" }) {
             </div>
           </Card>
 
-          <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
-            <Card style={{ padding:'18px 20px', flex:'none' }}>
-              <SectionHead icon={ic.delivery} title="Delivery Request" />
-              <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', gap:8 }}>
-                <div>
-                  <div style={{ fontSize:11.5, color:'#64748b', fontWeight:500, marginBottom:4 }}>Order Status :</div>
-                  <div style={{ fontSize:32, fontWeight:700, color:PRIMARY, lineHeight:1 }}>{completedItems}/{totalItems}</div>
-                  <div style={{ marginTop:6, fontSize:12.5, fontWeight:600, color: completedItems === totalItems ? '#10b981' : '#f59e0b' }}>
-                    {completedItems === totalItems ? 'Completed' : 'Partially Completed'}
-                  </div>
-                </div>
-                <button style={{ padding:'9px 18px', borderRadius:8, border:`1.5px solid ${PRIMARY}`, background:'#fff', color:PRIMARY, fontSize:12.5, fontWeight:700, cursor:'pointer', whiteSpace:'nowrap', flexShrink:0 }}>
-                  Request Delivery
-                </button>
+          <Card style={{ padding:'18px 20px' }}>
+            <SectionHead icon={ic.package} title="Back Order Delivery" />
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
+              <div style={{ background:'#f8f9fb', borderRadius:8, padding:'12px 16px' }}>
+                <div style={{ fontSize:11.5, color:'#64748b', fontWeight:500, marginBottom:4 }}>Total Order</div>
+                <div style={{ fontSize:28, fontWeight:700, color:PRIMARY }}>{totalItems}</div>
               </div>
-            </Card>
-
-            <Card style={{ padding:'18px 20px', flex:'none' }}>
-              <SectionHead icon={ic.package} title="Back Order Delivery" />
-              <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
-                <div style={{ background:'#f8f9fb', borderRadius:8, padding:'12px 16px' }}>
-                  <div style={{ fontSize:11.5, color:'#64748b', fontWeight:500, marginBottom:4 }}>Total Order</div>
-                  <div style={{ fontSize:28, fontWeight:700, color:PRIMARY }}>{totalItems}</div>
-                </div>
-                <div style={{ background:'#fffbf0', borderRadius:8, padding:'12px 16px' }}>
-                  <div style={{ fontSize:11.5, color:'#64748b', fontWeight:500, marginBottom:4 }}>Remaining Order</div>
-                  <div style={{ fontSize:28, fontWeight:700, color:'#d97706' }}>{Math.max(0, totalItems - completedItems)}</div>
-                </div>
+              <div style={{ background:'#fffbf0', borderRadius:8, padding:'12px 16px' }}>
+                <div style={{ fontSize:11.5, color:'#64748b', fontWeight:500, marginBottom:4 }}>Remaining Order</div>
+                <div style={{ fontSize:28, fontWeight:700, color:'#d97706' }}>{Math.max(0, totalItems - completedItems)}</div>
               </div>
-            </Card>
-          </div>
+            </div>
+          </Card>
         </div>
 
         {/* Customer PO Number */}
@@ -508,14 +744,56 @@ export default function OrderDetail({ basePath = "/orders" }) {
 
         {/* ORDER STATUS STAGE PIPELINE */}
         <div style={{ background:'#fff', borderRadius:10, border:'1px solid #e8edf2', padding:'18px 20px', boxShadow:'0 1px 3px rgba(0,0,0,0.04)' }}>
-          <div style={{ display:'flex', alignItems:'center', gap:12, marginBottom:16 }}>
-            <span style={{ fontSize:14, fontWeight:700, color:PRIMARY }}>Order Status</span>
-            <span style={{ display:'inline-flex', alignItems:'center', gap:5, padding:'3px 12px', borderRadius:20, background:'#fef9ec', border:'1px solid #f6d860', color:'#b45309', fontSize:12, fontWeight:600 }}>
-              <svg width={7} height={7}><circle cx={3.5} cy={3.5} r={3} fill="#f59e0b"/></svg>
-              {order.stage ? order.stage.replace(/_/g,' ') : 'In Production'}
-            </span>
+          <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:16, flexWrap:'wrap', gap:10 }}>
+            <div style={{ display:'flex', alignItems:'center', gap:12 }}>
+              <span style={{ fontSize:14, fontWeight:700, color:PRIMARY }}>Order Status</span>
+              <span style={{ display:'inline-flex', alignItems:'center', gap:5, padding:'3px 12px', borderRadius:20, background:'#fef9ec', border:'1px solid #f6d860', color:'#b45309', fontSize:12, fontWeight:600 }}>
+                <svg width={7} height={7}><circle cx={3.5} cy={3.5} r={3} fill="#f59e0b"/></svg>
+                {order.stage ? order.stage.replace(/_/g,' ') : 'PLANNING'}
+              </span>
+              {order.status && (
+                <span style={{
+                  display:'inline-flex',
+                  alignItems:'center',
+                  gap:5,
+                  padding:'3px 10px',
+                  borderRadius:20,
+                  background: order.status === 'COMPLETED' ? '#ecfdf5' : order.status === 'HOLD' ? '#fef2f2' : '#eff6ff',
+                  border: `1px solid ${order.status === 'COMPLETED' ? '#a7f3d0' : order.status === 'HOLD' ? '#fecaca' : '#bfdbfe'}`,
+                  color: order.status === 'COMPLETED' ? '#059669' : order.status === 'HOLD' ? '#dc2626' : '#2563eb',
+                  fontSize:11.5,
+                  fontWeight:600
+                }}>
+                  <span style={{ width:6, height:6, borderRadius:'50%', background: order.status === 'COMPLETED' ? '#10b981' : order.status === 'HOLD' ? '#ef4444' : '#3b82f6' }} />
+                  {order.status === 'IN_PROGRESS' ? 'In Progress' : order.status === 'HOLD' ? 'On Hold' : order.status === 'COMPLETED' ? 'Completed' : order.status}
+                </span>
+              )}
+            </div>
+            <button
+              onClick={() => setIsUpdateModalOpen(true)}
+              style={{
+                display:'inline-flex',
+                alignItems:'center',
+                gap:6,
+                padding:'7px 15px',
+                borderRadius:8,
+                border:`1.5px solid ${PRIMARY}`,
+                background:'#fff',
+                color:PRIMARY,
+                fontSize:12.5,
+                fontWeight:700,
+                cursor:'pointer',
+                fontFamily:FONT,
+                transition:'all .15s'
+              }}
+              onMouseEnter={e => { e.currentTarget.style.background = PRIMARY; e.currentTarget.style.color = '#fff' }}
+              onMouseLeave={e => { e.currentTarget.style.background = '#fff'; e.currentTarget.style.color = PRIMARY }}
+            >
+              <Icon d={ic.edit} size={13} />
+              Update Status
+            </button>
           </div>
-          <StageProgress currentStage={order.stage ?? 'PRODUCTION'} />
+          <StageProgress currentStage={order.stage ?? 'PLANNING'} />
         </div>
 
         {/* ORDER DETAILS */}
@@ -642,7 +920,7 @@ export default function OrderDetail({ basePath = "/orders" }) {
         </Card>
 
         {/* COMMERCIAL TERMS */}
-        {oa?.commercial_terms && (
+        {(oa?.commercial_terms || quotation?.terms) && (
           <Card style={{ padding:'18px 20px' }}>
             <FlatSectionHead title="Commercial Terms" />
             <Tabs tabs={COMMERCIAL_TABS} active={commTab} onChange={setCommTab} />
@@ -664,27 +942,285 @@ export default function OrderDetail({ basePath = "/orders" }) {
             )}
 
             {/* Terms + Conditions Tab */}
-            {commTab === 'Terms + Conditions' && (
-              <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:'12px 16px' }}>
-                <TermRow label="Payment Terms" value={ct.payment_terms} />
-                <TermRow label="Advance %" value={ct.advance_percentage} />
-                <TermRow label="Days After Invoicing" value={ct.days_after_invoicing} />
-                <TermRow label="Price Basis" value={ct.price_basis} />
-                <TermRow label="Insurance" value={ct.insurance} />
-                <TermRow label="Inspection" value={ct.inspection} />
-                <TermRow label="LD Clause" value={ct.ld_clause} />
-                <TermRow label="Test Certificate" value={ct.test_certificate} />
-                <TermRow label="Warranty" value={ct.warranty} />
-                <TermRow label="Drawing Approval" value={ct.drawing_approval} />
-                <TermRow label="Freight Charges" value={ct.freight_charges} />
-                <TermRow label="ABG Format" value={ct.abg_format} />
-                <TermRow label="PBG Format" value={ct.pbg_format} />
-                <TermRow label="SD Format" value={ct.sd_format} />
-                <TermRow label="Dispatch Clearance" value={ct.dispatch_clearance} />
-                <TermRow label="Commissioning Support" value={ct.commissioning_support} />
-                <TermRow label="Schedule Dispatch" value={fmtDate(ct.schedule_dispatch_date)} />
-              </div>
-            )}
+            {commTab === 'Terms + Conditions' && (() => {
+              const milestones = Array.isArray(ct.payment_milestones) 
+                ? ct.payment_milestones 
+                : (typeof ct.payment_milestones === 'string' ? JSON.parse(ct.payment_milestones || '[]') : [])
+
+              const specialNotes = Array.isArray(ct.special_notes)
+                ? ct.special_notes
+                : (typeof ct.special_notes === 'string' ? JSON.parse(ct.special_notes || '[]') : [])
+
+              const escalationList = Array.isArray(ct.escalation_metrics)
+                ? ct.escalation_metrics
+                : (typeof ct.escalation_metrics === 'string' ? JSON.parse(ct.escalation_metrics || '[]') : [])
+
+              const packingDisplay = ct.packing_forwarding
+                ? (ct.packing_forwarding === 'Extra' && ct.packing_extra_percentage
+                    ? `Extra (${ct.packing_extra_percentage}%)`
+                    : ct.packing_forwarding)
+                : '—'
+
+              const paymentTotal = milestones.reduce((sum, m) => sum + (Number(m.percentage) || 0), 0)
+
+              return (
+                <div style={{ display:'flex', flexDirection:'column', gap:20 }}>
+                  {/* 1–2: Price Basis / Packing & Forwarding */}
+                  <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
+                    <ClauseCard num="1" title="Price Basis" value={ct.price_basis} />
+                    <ClauseCard num="2" title="Packing & Forwarding" value={packingDisplay} />
+                  </div>
+
+                  {/* 3–4: Freight / Insurance */}
+                  <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
+                    <ClauseCard num="3" title="Freight" value={ct.freight_charges || ct.freight} />
+                    <ClauseCard num="4" title="Insurance" value={ct.insurance} />
+                  </div>
+
+                  {/* 5–6: GST / Drawing Approval */}
+                  <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
+                    <ClauseCard num="5" title="GST" value={ct.gst_terms || ct.sales_tax} />
+                    <ClauseCard num="6" title="Drawing Approval / Manufacturing Clearance" value={ct.drawing_approval} />
+                  </div>
+
+                  {/* 7: Delivery */}
+                  <div>
+                    <p style={{ margin:'0 0 6px', fontSize:13, fontWeight:600, color:PRIMARY }}>7) Delivery</p>
+                    <div style={{ display:'grid', gridTemplateColumns:'160px 1fr', gap:16 }}>
+                      <div style={{ position:'relative' }}>
+                        <span style={{
+                          position: 'absolute',
+                          top: -8,
+                          left: 10,
+                          background: '#fff',
+                          padding: '0 4px',
+                          fontSize: 10.5,
+                          fontWeight: 600,
+                          color: '#7a8899',
+                          zIndex: 1
+                        }}>
+                          Weeks
+                        </span>
+                        <div style={{
+                          padding: '10px 14px',
+                          background: '#fff',
+                          borderRadius: 8,
+                          border: '1.5px solid #d1d5db',
+                          fontSize: 13,
+                          color: ct.delivery_period_weeks != null ? '#111827' : '#9ca3af',
+                          fontWeight: 600,
+                          minHeight: 42,
+                          display: 'flex',
+                          alignItems: 'center'
+                        }}>
+                          {val(ct.delivery_period_weeks)}
+                        </div>
+                      </div>
+
+                      <div style={{ position:'relative' }}>
+                        <span style={{
+                          position: 'absolute',
+                          top: -8,
+                          left: 10,
+                          background: '#fff',
+                          padding: '0 4px',
+                          fontSize: 10.5,
+                          fontWeight: 600,
+                          color: '#7a8899',
+                          zIndex: 1
+                        }}>
+                          From
+                        </span>
+                        <div style={{
+                          padding: '10px 14px',
+                          background: '#fff',
+                          borderRadius: 8,
+                          border: '1.5px solid #d1d5db',
+                          fontSize: 13,
+                          color: (ct.delivery_basis || ct.delivery) ? '#111827' : '#9ca3af',
+                          fontWeight: 500,
+                          minHeight: 42,
+                          display: 'flex',
+                          alignItems: 'center',
+                          wordBreak: 'break-word'
+                        }}>
+                          {val(ct.delivery_basis || ct.delivery)}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 8: Inspection & Dispatch Clearance */}
+                  <ClauseCard num="8" title="Inspection & Dispatch Clearance" value={ct.inspection} />
+
+                  {/* 9: Warranty */}
+                  <div>
+                    <p style={{ margin:'0 0 6px', fontSize:13, fontWeight:600, color:PRIMARY }}>9) Warranty</p>
+                    <div style={{
+                      padding: '12px 14px',
+                      background: '#fff',
+                      borderRadius: 8,
+                      border: '1.5px solid #d1d5db',
+                      fontSize: 13,
+                      color: ct.warranty ? '#111827' : '#9ca3af',
+                      lineHeight: '1.6',
+                      whiteSpace: 'pre-wrap'
+                    }}>
+                      {ct.warranty || '—'}
+                    </div>
+                  </div>
+
+                  {/* 10: Terms of Payment */}
+                  <div>
+                    <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:8 }}>
+                      <span style={{ fontSize:13, fontWeight:600, color:PRIMARY }}>10) Terms of Payment</span>
+                      {milestones.length > 0 && (
+                        <span style={{ fontSize:11.5, color: paymentTotal === 100 || paymentTotal === 0 ? '#6b7280' : '#dc2626', fontWeight: 600 }}>
+                          Total: {paymentTotal}%
+                        </span>
+                      )}
+                    </div>
+
+                    {milestones.length > 0 ? (
+                      <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
+                        {milestones.map((m, idx) => (
+                          <div key={idx} style={{
+                            display:'flex',
+                            alignItems:'center',
+                            gap:12,
+                            padding:'10px 14px',
+                            background:'#f8f9fb',
+                            borderRadius:8,
+                            border:'1px solid #e2e8f0'
+                          }}>
+                            <span style={{
+                              fontSize:13,
+                              fontWeight:700,
+                              color:ACCENT,
+                              minWidth:46
+                            }}>
+                              {m.percentage}%
+                            </span>
+                            <span style={{ fontSize:13, fontWeight:500, color:'#1e293b' }}>
+                              {getMilestoneText(m)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div style={{
+                        padding: '10px 14px',
+                        background: '#fff',
+                        borderRadius: 8,
+                        border: '1.5px solid #d1d5db',
+                        fontSize: 13,
+                        color: (ct.payment_terms || ct.advance_percentage) ? '#111827' : '#9ca3af'
+                      }}>
+                        {ct.payment_terms || (ct.advance_percentage ? `${ct.advance_percentage}% Advance, Balance within ${ct.days_after_invoicing || 0} days` : '—')}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* 11: Special Notes */}
+                  <div>
+                    <p style={{ margin:'0 0 6px', fontSize:13, fontWeight:600, color:PRIMARY }}>11) Special Notes</p>
+                    {specialNotes.length > 0 ? (
+                      <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
+                        {specialNotes.map((n, idx) => (
+                          <div key={idx} style={{
+                            display:'flex',
+                            alignItems:'center',
+                            gap:12,
+                            padding:'10px 14px',
+                            background:'#f8f9fb',
+                            borderRadius:8,
+                            border:'1px solid #e2e8f0'
+                          }}>
+                            {n.percentage ? (
+                              <span style={{ fontSize:13, fontWeight:700, color:'#d97706', minWidth:46 }}>
+                                {n.percentage}%
+                              </span>
+                            ) : null}
+                            <span style={{ fontSize:13, fontWeight:500, color:'#1e293b' }}>
+                              {getSpecialNoteText(n)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div style={{
+                        padding: '10px 14px',
+                        background: '#fff',
+                        borderRadius: 8,
+                        border: '1.5px solid #d1d5db',
+                        fontSize: 13,
+                        color: '#9ca3af'
+                      }}>
+                        Nil
+                      </div>
+                    )}
+                  </div>
+
+                  {/* 12–13: Erection / Commissioning */}
+                  <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
+                    <ClauseCard num="12" title="Erection Guidelines" value={ct.erection_guidelines} />
+                    <ClauseCard num="13" title="Commissioning Assistance" value={
+                      ct.commissioning_support
+                        ? `${ct.commissioning_support}${ct.commissioning_visits || ct.commissioning_days ? ` (${ct.commissioning_visits || 0} visits, ${ct.commissioning_days || 0} days)` : ''}`
+                        : ''
+                    } />
+                  </div>
+
+                  {/* 14: Technical Spec */}
+                  <ClauseCard num="14" title="Technical Specifications & BOM" value={ct.technical_spec_note || 'Standard Specifications Apply'} />
+
+                  {/* 15–16: Price Validity / PO Cancellation */}
+                  <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
+                    <ClauseCard num="15" title="Price Validity" value={ct.price_validity || ct.validity} />
+                    <ClauseCard num="16" title="PO Cancellation" value={ct.po_cancellation} />
+                  </div>
+
+                  {/* 17: Ordering Information */}
+                  <ClauseCard num="17" title="Ordering Information" value={ct.ordering_info} />
+
+                  {/* 18: Force Majeure */}
+                  <ClauseCard num="18" title="Force Majeure" value={ct.force_majeure} />
+
+                  {/* 19–20: Cost Over Run / Country of Origin */}
+                  <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
+                    <ClauseCard num="19" title="Cost Over Run" value={ct.cost_over_run} />
+                    <ClauseCard num="20" title="Country of Origin / Material certificates" value={ct.country_origin_material_certs} />
+                  </div>
+
+                  {/* 21: Escalation Matrix */}
+                  {escalationList.length > 0 && (
+                    <div>
+                      <p style={{ margin:'0 0 6px', fontSize:13, fontWeight:600, color:PRIMARY }}>21) Escalation Matrix</p>
+                      <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
+                        {escalationList.map((item, idx) => (
+                          <div key={idx} style={{
+                            display:'grid',
+                            gridTemplateColumns:'24px 1.5fr 1fr 1.5fr',
+                            gap:10,
+                            alignItems:'center',
+                            padding:'10px 14px',
+                            background:'#f8f9fb',
+                            borderRadius:8,
+                            border:'1px solid #e2e8f0',
+                            fontSize:13
+                          }}>
+                            <span style={{ fontWeight:700, color:PRIMARY }}>{idx + 1}.</span>
+                            <span style={{ fontWeight:600, color:'#111827' }}>{item.name || '—'}</span>
+                            <span style={{ color:'#4b5563' }}>{item.phone || '—'}</span>
+                            <span style={{ color:'#4b5563' }}>{item.email || '—'}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )
+            })()}
 
             {/* Factory Details Tab */}
             {commTab === 'Factory Details' && (
@@ -760,6 +1296,16 @@ export default function OrderDetail({ basePath = "/orders" }) {
         </Card>
 
       </div>
+
+      {/* UPDATE STATUS MODAL */}
+      <UpdateStatusModal
+        open={isUpdateModalOpen}
+        onClose={() => setIsUpdateModalOpen(false)}
+        order={order}
+        onUpdated={(updatedOrder) => {
+          setOrder(prev => ({ ...prev, ...updatedOrder }))
+        }}
+      />
     </div>
   )
 }

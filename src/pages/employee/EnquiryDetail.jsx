@@ -404,12 +404,12 @@ export default function EnquiryDetail({ basePath = '/employee/enquiries' }) {
         <div style={card}>
           <SectionTitle>Enquiry Details</SectionTitle>
           <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:0 }}>
-            <InfoRow label="POC" value={primaryPoc.name} />
+            <InfoRow label="POC" value={enquiry.poc_name || enquiry.poc_detail?.name || primaryPoc.name} />
             <InfoRow label="Entity Name" value={customer.company_name} />
-            <InfoRow label="Designation" value={primaryPoc.designation} />
+            <InfoRow label="Designation" value={enquiry.poc_designation || enquiry.poc_detail?.designation || primaryPoc.designation} />
             <InfoRow label="Phone (Landline)" value={customer.telephone_primary} />
-            <InfoRow label="Phone (Mobile)" value={primaryPoc.phone || customer.telephone_primary} />
-            <InfoRow label="Email ID" value={primaryPoc.email || customer.email} />
+            <InfoRow label="Phone (Mobile)" value={enquiry.poc_phone || enquiry.poc_detail?.phone || primaryPoc.phone || customer.telephone_primary} />
+            <InfoRow label="Email ID" value={enquiry.poc_email || enquiry.poc_detail?.email || primaryPoc.email || customer.email} />
             <InfoRow label="City" value={billingAddr.city || customer.city} />
             <InfoRow label="State" value={billingAddr.state || customer.state} />
           </div>
@@ -444,6 +444,22 @@ export default function EnquiryDetail({ basePath = '/employee/enquiries' }) {
             </div>
           )}
         </div>
+
+        {/* Tender Details */}
+        {enquiry.enquiry_type === 'TENDER' && (
+          <div style={card}>
+            <SectionTitle>Tender Details</SectionTitle>
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:0 }}>
+              <InfoRow label="EMD Amount" value={enquiry.emd_amount ? `${enquiry.currency || 'INR'} ${new Intl.NumberFormat('en-IN').format(enquiry.emd_amount)}` : '—'} />
+              <InfoRow label="DD/PBG" value={enquiry.dd_pbg || '—'} />
+              <InfoRow label="EMD Due Date" value={enquiry.emd_due_date || '—'} />
+              <InfoRow label="Tender Number" value={enquiry.tender_number || '—'} />
+              <InfoRow label="Transaction ID" value={enquiry.transaction_id || '—'} />
+              <InfoRow label="EMD Return Amount" value={enquiry.emd_return_amount ? `${enquiry.currency || 'INR'} ${new Intl.NumberFormat('en-IN').format(enquiry.emd_return_amount)}` : '—'} />
+              <InfoRow label="EMD Return Date" value={enquiry.emd_return_date || '—'} />
+            </div>
+          </div>
+        )}
 
         {enquiry.attachments?.length > 0 && (
           <div style={card}>

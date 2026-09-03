@@ -24,7 +24,13 @@ export const printQuotationDetail = (quotation) => {
   const timeStr = now.toLocaleTimeString('en-IN')
 
   const customer = quotation.customer_detail || {}
-  const poc = customer.pocs?.find(p => p.is_primary) || customer.pocs?.[0] || {}
+  const primaryPoc = customer.pocs?.find(p => p.is_primary) || customer.pocs?.[0] || {}
+  const poc = {
+    name: quotation.enquiry_poc_name || quotation.enquiry?.poc_name || primaryPoc.name,
+    designation: quotation.enquiry_poc_designation || quotation.enquiry?.poc_designation || primaryPoc.designation,
+    phone: quotation.enquiry_poc_phone || quotation.enquiry?.poc_phone || primaryPoc.phone,
+    email: quotation.enquiry_poc_email || quotation.enquiry?.poc_email || primaryPoc.email,
+  }
   const billing = customer.addresses?.find(a => a.address_type === 'BILLING') || {}
   const loc = [customer.city, customer.country].filter(Boolean).join(', ')
 

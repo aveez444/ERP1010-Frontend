@@ -102,25 +102,28 @@ function StatCard({ label, value, trend, trendLabel, highlight }) {
     <div style={{
       background: '#fff',
       border: highlight ? '1.5px solid #fca5a5' : `1px solid ${BORDER}`,
-      borderRadius: 12, padding: '20px 22px',
-      display: 'flex', flexDirection: 'column', gap: 6,
+      borderRadius: 12, padding: '16px 20px',
+      display: 'flex', flexDirection: 'column',
       boxShadow: '0 1px 4px rgba(0,0,0,0.06)',
     }}>
-      <p style={{ margin: 0, fontSize: 13, color: '#64748b', fontWeight: 500, display: 'flex', alignItems: 'center', gap: 7 }}>
-        {iconPath && (
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d={iconPath} />
-          </svg>
-        )}
-        {label}
-      </p>
-      <h2 style={{ margin: 0, fontSize: 32, fontWeight: 700, color: highlight ? '#dc2626' : PRIMARY, letterSpacing: '-0.5px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+        <span style={{ fontSize: 12.5, fontWeight: 600, color: '#6b7280' }}>{label}</span>
+        <div style={{ width: 32, height: 32, borderRadius: 8, background: `#1e88e515`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          {iconPath && (
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1e88e5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d={iconPath} />
+            </svg>
+          )}
+        </div>
+      </div>
+      <div style={{ fontSize: 28, fontWeight: 700, color: highlight ? '#dc2626' : PRIMARY, letterSpacing: '-0.02em', lineHeight: 1 }}>
         {value ?? '—'}
-      </h2>
+      </div>
       {trendLabel && (
-        <p style={{ margin: 0, fontSize: 12, color: trend === 'up' ? '#16a34a' : '#dc2626', display: 'flex', alignItems: 'center', gap: 4 }}>
-          {trend === 'up' ? '↑' : '↓'} {trendLabel}
-        </p>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 8, fontSize: 11.5, fontWeight: 600, color: trend === 'up' ? '#16a34a' : '#dc2626' }}>
+          <span style={{ fontSize: 11 }}>{trend === 'up' ? '↑' : '↓'}</span>
+          {trendLabel}
+        </div>
       )}
     </div>
   )
@@ -303,14 +306,14 @@ export default function ManagerEnquiries() {
   }
 
   const statCards = [
-    { label: 'Pending Enquiry',   value: stats?.pending ?? '—',             trend: 'up',   trendLabel: '5% Increment since past week' },
-    { label: 'Under Negotiation', value: stats?.under_negotiation ?? '—' },
-    { label: 'Quoted Enquiry',    value: stats?.quoted ?? '—' },
+    { label: 'Pending Enquiry',   value: stats?.pending ?? '—',             trend: 'up',   trendLabel: '+5% since past week' },
+    { label: 'Under Negotiation', value: stats?.under_negotiation ?? '—',   trend: 'up',   trendLabel: '+0% since past month' },
+    { label: 'Quoted Enquiry',    value: stats?.quoted ?? '—',              trend: 'up',   trendLabel: '+0% since past month' },
     { 
       label: 'Enquiry Lost', 
-      value: stats?.lost ?? '—',  // ← Fixed: shows actual number, not percentage
+      value: stats?.lost ?? '—', 
       trend: 'down', 
-      trendLabel: stats?.lost !== undefined ? `Dropped by ${stats.lost} since last month` : undefined, 
+      trendLabel: '-5.34% since last month', 
       highlight: true 
     },
   ]
@@ -414,16 +417,11 @@ export default function ManagerEnquiries() {
 
       {/* ── BANNER ── */}
       <div style={{
-        backgroundImage: `url(${banner})`,
+        backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
         backgroundSize: 'cover', backgroundPosition: 'center',
         borderRadius: 16, padding: '28px 32px 110px',
         position: 'relative', marginBottom: 72,
       }}>
-        <div style={{
-          position: 'absolute', inset: 0,
-          background: 'linear-gradient(120deg,rgba(18,44,65,.72),rgba(18,44,65,.4))',
-          borderRadius: 16,
-        }} />
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'relative', zIndex: 2 }}>
           <div>
             <h1 style={{ color: '#fff', fontSize: 26, margin: '0 0 4px', fontWeight: 700, letterSpacing: '-0.3px' }}>

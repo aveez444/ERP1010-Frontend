@@ -81,52 +81,39 @@ const STAT_ICONS = {
 
 function StatCard({ label, value, trend, trendLabel, highlight }) {
   const iconPath = STAT_ICONS[label]
-  const [animateKey, setAnimateKey] = useState(0)
   return (
     <div
       className="stat-card"
-      onMouseEnter={() => {
-        if (typeof value === "number" && value > 0) {
-          setAnimateKey(prev => prev + 1)
-        }
-      }}
       style={{
         background: "#fff",
         border: highlight ? `1.5px solid #fca5a5` : `1px solid ${BORDER}`,
         borderRadius: 12,
-        padding: "20px 22px",
+        padding: "16px 20px",
         display: "flex",
         flexDirection: "column",
-        gap: 6,
         boxShadow: "0 4px 20px rgba(0,0,0,.09)",
         transition: "transform .2s, box-shadow .2s",
         cursor: "pointer"
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <p style={{ margin: 0, fontSize: 13, color: "#64748b", fontWeight: 500, display: "flex", alignItems: "center", gap: 7 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+        <span style={{ fontSize: 12.5, fontWeight: 600, color: '#6b7280' }}>{label}</span>
+        <div style={{ width: 32, height: 32, borderRadius: 8, background: `#1e88e515`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           {iconPath && (
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1e88e5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d={iconPath} />
             </svg>
           )}
-          {label}
-        </p>
+        </div>
       </div>
-      <h2 style={{ margin: 0, fontSize: 32, fontWeight: 700, color: highlight ? "#dc2626" : PRIMARY, letterSpacing: "-0.5px" }}>
-        {/* {typeof value === "number" ? fmt(value) : value} */}
-        {/* {typeof value === "number" ? <CountUpValue value={value} /> : value} */}
-
-        {typeof value === "number" ?
-          
-          fmt(value) : value
-        }
-      </h2>
+      <div style={{ fontSize: 28, fontWeight: 700, color: highlight ? "#dc2626" : PRIMARY, letterSpacing: '-0.02em', lineHeight: 1 }}>
+        {typeof value === "number" ? fmt(value) : value}
+      </div>
       {trendLabel && (
-        <p style={{ margin: 0, fontSize: 12, color: trend === "up" ? "#16a34a" : "#dc2626", display: "flex", alignItems: "center", gap: 4 }}>
-          <span>{trend === "up" ? "↑" : "↓"}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 8, fontSize: 11.5, fontWeight: 600, color: trend === "up" ? '#16a34a' : '#dc2626' }}>
+          <span style={{ fontSize: 11 }}>{trend === "up" ? "↑" : "↓"}</span>
           {trendLabel}
-        </p>
+        </div>
       )}
     </div>
   )
@@ -248,10 +235,10 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
 
 
   const statCards = [
-    { label: "Pending Enquiry", value: stats.pending || 0, trend: "up", trendLabel: "5% Increment since past week" },
-    { label: "Under Negotiation", value: stats.under_negotiation || 0 },
-    { label: "Quoted Enquiry", value: stats.quoted || 0 },
-    { label: "Enquiry Lost", value: stats.lost || 0, trend: "down", trendLabel: "Dropped by 5.34% since last month", highlight: true }
+    { label: "Pending Enquiry", value: stats.pending || 0, trend: "up", trendLabel: "+5% since past week" },
+    { label: "Under Negotiation", value: stats.under_negotiation || 0, trend: "up", trendLabel: "+0% since past month" },
+    { label: "Quoted Enquiry", value: stats.quoted || 0, trend: "up", trendLabel: "+0% since past month" },
+    { label: "Enquiry Lost", value: stats.lost || 0, trend: "down", trendLabel: "-5.34% since last month", highlight: true }
   ]
 
   const handleExport = () => {
@@ -446,7 +433,7 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
 
       {/* BANNER */}
       <div style={{
-        backgroundImage: `url(${banner})`,
+        backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
         backgroundSize: "cover",
         backgroundPosition: "center",
         borderRadius: 16,
@@ -454,11 +441,6 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
         position: "relative",
         marginBottom: 72
       }}>
-        <div style={{
-          position: "absolute", inset: 0,
-          background: "linear-gradient(120deg,rgba(18,44,65,.72),rgba(18,44,65,.4))",
-          borderRadius: 16
-        }} />
 
         <div style={{
           display: "flex", justifyContent: "space-between", alignItems: "center",

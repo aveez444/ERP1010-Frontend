@@ -226,7 +226,7 @@ export default function PermissionsManager() {
 
       {/* ── BANNER ── */}
       <div style={{
-        backgroundImage: `linear-gradient(125deg,rgba(13,31,48,.75) 0%,rgba(18,44,65,.65) 45%,rgba(26,74,110,.45) 100%),url(${banner})`,
+        backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
         backgroundSize: 'cover', backgroundPosition: 'center',
         borderRadius: 16, padding: '28px 32px 32px', marginBottom: 28,
         position: 'relative', overflow: 'hidden',

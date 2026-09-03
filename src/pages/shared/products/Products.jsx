@@ -2,6 +2,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import api from '../../../api/axios'
+import banner from '../../../assets/dashboard-banner.png'
 
 const PRIMARY = '#122C41'
 const ACCENT  = '#1e88e5'
@@ -445,7 +446,7 @@ export default function Products({ basePath = '/shared/products' }) {
 
       {/* ── BANNER ── */}
       <div style={{
-        background: `linear-gradient(125deg, rgba(13,31,48,0.85) 0%, rgba(18,44,65,0.75) 40%, rgba(26,74,110,0.5) 100%)`,
+        backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
         backgroundSize: "cover",
         backgroundPosition: "center",
         borderRadius: 16,
@@ -454,11 +455,6 @@ export default function Products({ basePath = '/shared/products' }) {
         marginBottom: 72,
         border: `1px solid rgba(255,255,255,0.08)`,
       }}>
-        <div style={{
-          position: "absolute", inset: 0,
-          background: "linear-gradient(120deg,rgba(18,44,65,.85),rgba(18,44,65,.5))",
-          borderRadius: 16
-        }} />
 
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', position:'relative', zIndex:1 }}>
           <div>

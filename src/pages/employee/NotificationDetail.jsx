@@ -173,7 +173,6 @@ export default function NotificationDetail() {
                 style={{ 
                   fontSize: 12.5, 
                   color: cfg.color, 
-                  background: 'none', 
                   border: 'none', 
                   cursor: 'pointer', 
                   fontWeight: 500, 

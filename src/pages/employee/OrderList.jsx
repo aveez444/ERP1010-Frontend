@@ -154,7 +154,7 @@ export default function OrderList({ basePath = "/orders", showSalesRep = false, 
     <div style={{ fontFamily: FONT, minHeight: '100vh', background: '#f5f7fa' }}>
       {/* Header Banner */}
       <div style={{
-        backgroundImage: `linear-gradient(125deg, rgba(13,31,48,0.7) 0%, rgba(18,44,65,0.6) 40%, rgba(26,74,110,0.4) 100%), url(${banner})`,
+        backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
         backgroundSize: "cover",
         backgroundPosition: "center",
         borderRadius: 16,

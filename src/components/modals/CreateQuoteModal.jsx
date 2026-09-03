@@ -736,19 +736,25 @@ export default function CreateQuoteModal({ open, onClose, enquiry, onSuccess }) 
         const billingAddress = customerData.addresses?.find(addr => addr.address_type === 'BILLING') || {}
         const shippingAddress = customerData.addresses?.find(addr => addr.address_type === 'SHIPPING') || {}
         
+        const pocName = enquiry.poc_name || enquiry.poc_detail?.name || customerData.pocs?.find(poc => poc.is_primary)?.name || customerData.pocs?.[0]?.name || ''
+        const pocEmail = enquiry.poc_email || enquiry.poc_detail?.email || customerData.email || ''
+        const pocPhone = enquiry.poc_phone || enquiry.poc_detail?.phone || customerData.telephone_primary || ''
+        const pocDesignation = enquiry.poc_designation || enquiry.poc_detail?.designation || ''
+
         setCust({
           entity_name: customerData.company_name || '',
-          contact_person: customerData.pocs?.find(poc => poc.is_primary)?.name || customerData.pocs?.[0]?.name || '',
-          email: customerData.email || '',
+          contact_person: pocName,
+          poc_designation: pocDesignation,
+          email: pocEmail,
           phone_landline: customerData.telephone_secondary || '',
-          phone_mobile: customerData.telephone_primary || '',
+          phone_mobile: pocPhone,
           country: billingAddress.country || shippingAddress.country || customerData.country || '',
           city: billingAddress.city || shippingAddress.city || customerData.city || '',
           state: billingAddress.state || shippingAddress.state || customerData.state || '',
           address: billingAddress.address_line || shippingAddress.address_line || '',
         })
         const toText = `To,
-${customerData.pocs?.find(poc => poc.is_primary)?.name || customerData.pocs?.[0]?.name || ''}
+${pocName}
 ${customerData.company_name || ''}
 ${billingAddress.address_line || shippingAddress.address_line || ''}
 ${billingAddress.city || shippingAddress.city || customerData.city || ''}${billingAddress.state || shippingAddress.state || customerData.state ? ', ' + (billingAddress.state || shippingAddress.state || customerData.state) : ''}${billingAddress.country || shippingAddress.country || customerData.country ? ' — ' + (billingAddress.country || shippingAddress.country || customerData.country) : ''}`
@@ -958,10 +964,52 @@ ${billingAddress.city || shippingAddress.city || customerData.city || ''}${billi
   }
 
   const handleSubmit = async () => {
-  if (lineItems.length === 0) { alert('Please add at least one product'); return }
-  if (submitting) return
-  setSubmitting(true)
-  try {
+    if (lineItems.length === 0) { alert('Please add at least one product'); return }
+
+    // Validate commercial terms
+    if (terms.delivery_period_weeks && Number(terms.delivery_period_weeks) < 0) {
+      alert("Delivery Weeks can't be negative");
+      return;
+    }
+    if (terms.payment_milestones && terms.payment_milestones.some(m => Number(m.percentage) < 0)) {
+      alert("Payment Milestone percentage can't be negative");
+      return;
+    }
+    if (terms.special_notes && terms.special_notes.some(n => Number(n.percentage) < 0)) {
+      alert("Special Note percentage can't be negative");
+      return;
+    }
+    if (terms.commissioning_support && terms.commissioning_support !== 'Not Applicable') {
+      if (terms.commissioning_visits && Number(terms.commissioning_visits) < 0) {
+        alert("Commissioning visits can't be negative");
+        return;
+      }
+      if (terms.commissioning_days && Number(terms.commissioning_days) < 0) {
+        alert("Commissioning total days can't be negative");
+        return;
+      }
+    }
+    if (terms.po_cancellation_days && Number(terms.po_cancellation_days) < 0) {
+      alert("PO Cancellation days can't be negative");
+      return;
+    }
+    if (terms.cost_over_run_days && Number(terms.cost_over_run_days) < 0) {
+      alert("Cost Over Run days can't be negative");
+      return;
+    }
+
+    if (recommendedSpares && recommendedSpares.some(s => s.recommended_qty && String(s.recommended_qty).trim().startsWith('-'))) {
+      alert("Recommended Qty can't be negative");
+      return;
+    }
+    if (recommendedSpares && recommendedSpares.some(s => s.lead_time && String(s.lead_time).trim().startsWith('-'))) {
+      alert("Lead Time can't be negative");
+      return;
+    }
+
+    if (submitting) return
+    setSubmitting(true)
+    try {
     const payload = {
       enquiry: enquiry.id,
       customer: enquiry.customer,

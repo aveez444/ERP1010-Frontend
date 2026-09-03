@@ -199,7 +199,7 @@ function CategoryBarChart({ data }) {
         <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" horizontal={true} vertical={false} />
         <XAxis type="number" tick={{ fontSize: 11, fill: "#64748B" }} tickFormatter={(v) => formatQuantity(v)} />
         <YAxis type="category" dataKey="name" tick={{ fontSize: 13, fontWeight: 600, fill: "#334155" }} width={100} />
-        <Tooltip formatter={(value) => formatQuantity(value)} contentStyle={{ borderRadius: 12, border: "none", borderRadius: 8 }} />
+        <Tooltip formatter={(value) => formatQuantity(value)} contentStyle={{ border: "none", borderRadius: 8 }} />
         <Legend iconType="circle" />
         <Bar dataKey="quantity" name="Quantity (units)" fill="#3B82F6" radius={[0, 8, 8, 0]} />
         <Bar dataKey="count" name="Number of Shipments" fill="#10B981" radius={[0, 8, 8, 0]} />
@@ -415,7 +415,7 @@ export default function LogisticsDashboard({ role: propRole }) {
   if (loading) {
     return (
       <div className="dashboard-wrapper">
-        <div className="dashboard-banner" style={{ backgroundImage: `url(${dashboardBanner})` }}>
+        <div className="dashboard-banner" style={{ backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${dashboardBanner})` }}>
           <div className="dashboard-title">Logistics Dashboard</div>
         </div>
         <div className="stats-row">
@@ -433,7 +433,7 @@ export default function LogisticsDashboard({ role: propRole }) {
       <div
         className="dashboard-banner"
         style={{
-          backgroundImage: `linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.3)), url(${dashboardBanner})`,
+          backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${dashboardBanner})`,
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
