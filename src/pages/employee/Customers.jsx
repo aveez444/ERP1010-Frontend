@@ -4,9 +4,9 @@ import api from '../../api/axios'
 import banner from "../../assets/dashboard-banner.png"
 
 const PRIMARY = '#122C41'
-const ACCENT  = '#1e88e5'
+const ACCENT = '#1e88e5'
 const BORDER = "#e2e8f0"
-const FONT    = "'Inter', 'Segoe UI', sans-serif"
+const FONT = "'Inter', 'Segoe UI', sans-serif"
 
 const Icon = ({ d, size = 16, color = 'currentColor', fill = 'none' }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -15,18 +15,18 @@ const Icon = ({ d, size = 16, color = 'currentColor', fill = 'none' }) => (
 )
 
 const ic = {
-  users:   'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
-  home:    'M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
-  globe:   'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z',
-  lock:    'M19 11H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2zM7 11V7a5 5 0 0 1 10 0v4',
-  plus:    'M12 5v14M5 12h14',
-  print:   'M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z',
-  export:  'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12',
-  arrow:   'M5 12h14M12 5l7 7-7 7',
+  users: 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+  home: 'M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+  globe: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z',
+  lock: 'M19 11H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2zM7 11V7a5 5 0 0 1 10 0v4',
+  plus: 'M12 5v14M5 12h14',
+  print: 'M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z',
+  export: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12',
+  arrow: 'M5 12h14M12 5l7 7-7 7',
   trendUp: 'M23 6l-9.5 9.5-5-5L1 18',
   trendDn: 'M23 18l-9.5-9.5-5 5L1 6',
-  search:  'M21 21l-4.35-4.35M11 8a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM19 11a8 8 0 1 0-16 0 8 8 0 0 0 16 0z',
-  filter:  'M22 3H2l8 9.46V19l4 2v-8.54L22 3z',
+  search: 'M21 21l-4.35-4.35M11 8a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM19 11a8 8 0 1 0-16 0 8 8 0 0 0 16 0z',
+  filter: 'M22 3H2l8 9.46V19l4 2v-8.54L22 3z',
 }
 
 function TierBadge({ tier }) {
@@ -64,7 +64,7 @@ export default function Customers({ basePath = '/employee/customers' }) {
   const [search, setSearch] = useState("")
   const [tierFilter, setTierFilter] = useState("")
   const [locationFilter, setLocationFilter] = useState("")
-  
+
   // Debounced filters
   const [debouncedSearch, setDebouncedSearch] = useState("")
   const [debouncedTier, setDebouncedTier] = useState("")
@@ -97,14 +97,14 @@ export default function Customers({ basePath = '/employee/customers' }) {
     try {
       setStatsLoading(true)
       const params = {}
-      
+
       // Add filters if they exist
       if (debouncedSearch) params.q = debouncedSearch
       if (debouncedTier) params.tier = debouncedTier
       if (debouncedLocation) params.location = debouncedLocation
-      
+
       const res = await api.get('/customers/stats/', { params })
-      
+
       setStats({
         active: res.data.active,
         active_change: res.data.active_change ?? 0,
@@ -131,12 +131,12 @@ export default function Customers({ basePath = '/employee/customers' }) {
         limit: 6, // Just fetch 6 for preview
         detail: 'true'
       }
-      
+
       // Add filters if they exist
       if (debouncedSearch) params.q = debouncedSearch
       if (debouncedTier) params.tier = debouncedTier
       if (debouncedLocation) params.location = debouncedLocation
-      
+
       const res = await api.get('/customers/search/', { params })
       const fetchedCustomers = res.data.results || []
       setCustomers(fetchedCustomers)
@@ -167,10 +167,10 @@ export default function Customers({ basePath = '/employee/customers' }) {
   }
 
   const statCards = [
-    { label: 'Active Customers',    value: stats.active,   icon: ic.users,  trend: formatTrend(stats.active_change),   up: stats.active_change >= 0   },
-    { label: 'Domestic Customers',  value: stats.domestic, icon: ic.home,   trend: formatTrend(stats.domestic_change),   up: stats.domestic_change >= 0 },
-    { label: 'Off Shore Customers', value: stats.offshore, icon: ic.globe,  trend: formatTrend(stats.offshore_change),  up: stats.offshore_change >= 0 },
-    { label: 'Inactive Customers',  value: stats.inactive, icon: ic.lock,   trend: formatTrend(stats.inactive_change),  up: stats.inactive_change >= 0 },
+    { label: 'Active Customers', value: stats.active, icon: ic.users, trend: formatTrend(stats.active_change), up: stats.active_change >= 0 },
+    { label: 'Domestic Customers', value: stats.domestic, icon: ic.home, trend: formatTrend(stats.domestic_change), up: stats.domestic_change >= 0 },
+    { label: 'Off Shore Customers', value: stats.offshore, icon: ic.globe, trend: formatTrend(stats.offshore_change), up: stats.offshore_change >= 0 },
+    { label: 'Inactive Customers', value: stats.inactive, icon: ic.lock, trend: formatTrend(stats.inactive_change), up: stats.inactive_change >= 0 },
   ]
 
   const handleExport = () => {
@@ -183,14 +183,14 @@ export default function Customers({ basePath = '/employee/customers' }) {
     if (debouncedSearch) exportParams.q = debouncedSearch
     if (debouncedTier) exportParams.tier = debouncedTier
     if (debouncedLocation) exportParams.location = debouncedLocation
-    
+
     api.get('/customers/search/', { params: exportParams })
       .then(res => {
         const allCustomers = res.data.results || []
         const headers = ['Customer ID', 'Entity Name', 'Tier', 'Life Time Value', 'Avg Order Size', 'Current Projects', 'Contact', 'Location']
         const rows = allCustomers.map(c => [c.customer_code || '', c.company_name || '', c.tier || '', c.lifetime_value || 0, c.avg_order_size || 0, c.current_projects || 0, c.telephone_primary || '', [c.city, c.country].filter(Boolean).join(', ')])
         const csv = [headers, ...rows].map(r => r.map(v => `"${v}"`).join(',')).join('\n')
-        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `customers_${new Date().toISOString().slice(0,19)}.csv`; a.click()
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `customers_${new Date().toISOString().slice(0, 19)}.csv`; a.click()
       })
       .catch(console.error)
   }
@@ -372,16 +372,16 @@ export default function Customers({ basePath = '/employee/customers' }) {
           borderRadius: 16
         }} />
 
-        <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', position:'relative', zIndex:1 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', position: 'relative', zIndex: 1 }}>
           <div>
-            <p style={{ margin:'0 0 4px', color:'rgba(255,255,255,.5)', fontSize:11.5, fontWeight:600, letterSpacing:'.1em', textTransform:'uppercase' }}>Customer Management</p>
-            <h1 style={{ margin:0, fontSize:30, fontWeight:700, color:'#fff', letterSpacing:'-0.02em' }}>
+            <p style={{ margin: '0 0 4px', color: 'rgba(255,255,255,.5)', fontSize: 11.5, fontWeight: 600, letterSpacing: '.1em', textTransform: 'uppercase' }}>Customer Management</p>
+            <h1 style={{ margin: 0, fontSize: 30, fontWeight: 700, color: '#fff', letterSpacing: '-0.02em' }}>
               Customers&nbsp;
-              <span style={{ fontSize:20, fontWeight:400, opacity:.55 }}>({fmt(totalCustomers)})</span>
+              <span style={{ fontSize: 20, fontWeight: 400, opacity: .55 }}>({fmt(totalCustomers)})</span>
             </h1>
           </div>
 
-          <div style={{ display:'flex', gap:10, alignItems:'center' }}>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
 
 
             <button className="add-btn" onClick={() => navigate(`${basePath}/new`)} style={addBtn}>
@@ -399,14 +399,14 @@ export default function Customers({ basePath = '/employee/customers' }) {
               background: '#fff', borderRadius: 12, padding: '16px 20px',
               boxShadow: '0 4px 20px rgba(0,0,0,.09)',
             }}>
-              <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom: 10 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
                 <span style={{ fontSize: 12.5, fontWeight: 600, color: '#6b7280' }}>{s.label}</span>
-                <div style={{ width:32, height:32, borderRadius:8, background:`${ACCENT}15`, display:'flex', alignItems:'center', justifyContent:'center' }}>
+                <div style={{ width: 32, height: 32, borderRadius: 8, background: `${ACCENT}15`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <Icon d={s.icon} size={15} color={ACCENT} />
                 </div>
               </div>
               <div style={{ fontSize: 28, fontWeight: 700, color: PRIMARY, letterSpacing: '-0.02em', lineHeight: 1 }}>{fmt(s.value)}</div>
-              <div style={{ display:'flex', alignItems:'center', gap: 4, marginTop: 8, fontSize: 11.5, fontWeight: 600, color: s.up ? '#16a34a' : '#dc2626' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 8, fontSize: 11.5, fontWeight: 600, color: s.up ? '#16a34a' : '#dc2626' }}>
                 <Icon d={s.up ? ic.trendUp : ic.trendDn} size={11} color={s.up ? '#16a34a' : '#dc2626'} />
                 {s.trend}
               </div>
@@ -474,7 +474,7 @@ export default function Customers({ basePath = '/employee/customers' }) {
               </svg>
               Export to Excel
             </button>
-          </div> */} 
+          </div> */}
           {/* Removed the Print and Export to Excel*/}
         </div>
 
@@ -517,7 +517,7 @@ export default function Customers({ basePath = '/employee/customers' }) {
               onChange={e => setLocationFilter(e.target.value)}
             />
           </div>
-          <button 
+          <button
             className="btn-primary"
             onClick={() => fetchCustomers()}
           >
@@ -526,7 +526,7 @@ export default function Customers({ basePath = '/employee/customers' }) {
             </svg>
             Search
           </button>
-          <button 
+          <button
             className="btn-secondary"
             onClick={clearFilters}
           >
@@ -581,19 +581,19 @@ export default function Customers({ basePath = '/employee/customers' }) {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={9} style={{ padding: 44, textAlign:'center', color:'#94a3b8' }}>
-                    <div style={{ display:'flex', alignItems:'center', justifyContent:'center', gap:10 }}>
-                      <div style={{ width:18, height:18, border:'2px solid #e2e8f0', borderTopColor:PRIMARY, borderRadius:'50%', animation:'spin .8s linear infinite' }} />
+                  <td colSpan={9} style={{ padding: 44, textAlign: 'center', color: '#94a3b8' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+                      <div style={{ width: 18, height: 18, border: '2px solid #e2e8f0', borderTopColor: PRIMARY, borderRadius: '50%', animation: 'spin .8s linear infinite' }} />
                       Loading customers…
                     </div>
                   </td>
                 </tr>
               ) : customers.length === 0 ? (
                 <tr>
-                  <td colSpan={9} style={{ padding:44, textAlign:'center', color:'#94a3b8', fontSize:14 }}>
+                  <td colSpan={9} style={{ padding: 44, textAlign: 'center', color: '#94a3b8', fontSize: 14 }}>
                     {totalCustomers === 0 ? 'No customers found.' : 'No customers match your filters.'}
                     {totalCustomers === 0 && (
-                      <button onClick={() => navigate(`${basePath}/new`)} style={{ background:'none', border:'none', color:ACCENT, cursor:'pointer', fontSize:13.5, fontWeight:600, fontFamily:FONT, marginLeft: 8 }}>
+                      <button onClick={() => navigate(`${basePath}/new`)} style={{ background: 'none', border: 'none', color: ACCENT, cursor: 'pointer', fontSize: 13.5, fontWeight: 600, fontFamily: FONT, marginLeft: 8 }}>
                         Add your first →
                       </button>
                     )}
@@ -604,17 +604,17 @@ export default function Customers({ basePath = '/employee/customers' }) {
                   key={c.id}
                   className="row-hover"
                   onClick={() => navigate(`${basePath}/${c.id}`)}
-                  style={{ background: i % 2 === 0 ? '#fafafa' : '#fff', borderBottom:'1px solid #f1f5f9', transition:'background .1s' }}
+                  style={{ background: i % 2 === 0 ? '#fafafa' : '#fff', borderBottom: '1px solid #f1f5f9', transition: 'background .1s' }}
                 >
-                  <td style={{ ...td, color: PRIMARY, fontWeight: 700, fontFamily:'monospace', fontSize:12.5 }}>{c.customer_code}</td>
+                  <td style={{ ...td, color: PRIMARY, fontWeight: 700, fontFamily: 'monospace', fontSize: 12.5 }}>{c.customer_code}</td>
                   <td style={{ ...td, fontWeight: 600, color: '#111827' }}>{c.company_name}</td>
                   <td style={td}><TierBadge tier={c.tier} /></td>
-                  <td style={td}>{c.lifetime_value  ? `₹${fmt(c.lifetime_value)}` : '—'}</td>
-                  <td style={td}>{c.avg_order_size  ? `₹${fmt(c.avg_order_size)}` : '—'}</td>
-                  <td style={{ ...td, textAlign:'center' }}>{c.current_projects || 0}</td>
+                  <td style={td}>{c.lifetime_value ? `₹${fmt(c.lifetime_value)}` : '—'}</td>
+                  <td style={td}>{c.avg_order_size ? `₹${fmt(c.avg_order_size)}` : '—'}</td>
+                  <td style={{ ...td, textAlign: 'center' }}>{c.current_projects || 0}</td>
                   <td style={{ ...td, color: ACCENT }}>{c.telephone_primary || '—'}</td>
                   <td style={td}>{[c.city, c.country].filter(Boolean).join(', ') || '—'}</td>
-                  <td style={{ ...td, textAlign:'center' }}>—</td>
+                  <td style={{ ...td, textAlign: 'center' }}>—</td>
                 </tr>
               ))}
             </tbody>
@@ -624,8 +624,33 @@ export default function Customers({ basePath = '/employee/customers' }) {
         {totalCustomers > 6 && (
           <div style={{ marginTop: 16, textAlign: 'center' }}>
             <button
-              onClick={() => navigate(`${basePath}/list?search=${encodeURIComponent(search)}&tier=${encodeURIComponent(tierFilter)}&location=${encodeURIComponent(locationFilter)}`)}
-              style={{ padding:'9px 28px', borderRadius:8, border:`1.5px solid ${PRIMARY}`, background:'#fff', color:PRIMARY, fontSize:13, fontWeight:600, cursor:'pointer', fontFamily:FONT, transition:'all .15s' }}
+              onClick={() =>
+                navigate(
+                  `${basePath}/list?search=${encodeURIComponent(search)}&tier=${encodeURIComponent(tierFilter)}&location=${encodeURIComponent(locationFilter)}`
+                )
+              }
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = '#eaf4ff';
+                e.currentTarget.style.boxShadow = '0 0 12px rgba(96, 165, 250, 0.35)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = '#fff';
+                e.currentTarget.style.borderColor = PRIMARY;
+                e.currentTarget.style.color = PRIMARY;
+                e.currentTarget.style.boxShadow = 'none';
+              }}
+              style={{
+                padding: '9px 28px',
+                borderRadius: 8,
+                border: `1.5px solid ${PRIMARY}`,
+                background: '#fff',
+                color: PRIMARY,
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+                fontFamily: FONT,
+                transition: 'all 0.25s ease',
+              }}
             >
               View All {fmt(totalCustomers)} Customers →
             </button>
@@ -642,18 +667,18 @@ const td = {
   borderRight: '1px solid #f1f5f9', whiteSpace: 'nowrap', verticalAlign: 'middle',
 }
 const ghostBtn = {
-  display:'flex', alignItems:'center', gap:6,
-  padding:'8px 16px', border:'1px solid rgba(255,255,255,.25)',
-  borderRadius:8, background:'rgba(255,255,255,.1)',
-  color:'#fff', fontSize:13, fontWeight:500,
-  cursor:'pointer', fontFamily:"'Inter','Segoe UI',sans-serif",
-  backdropFilter:'blur(4px)', transition:'background .15s', whiteSpace:'nowrap',
+  display: 'flex', alignItems: 'center', gap: 6,
+  padding: '8px 16px', border: '1px solid rgba(255,255,255,.25)',
+  borderRadius: 8, background: 'rgba(255,255,255,.1)',
+  color: '#fff', fontSize: 13, fontWeight: 500,
+  cursor: 'pointer', fontFamily: "'Inter','Segoe UI',sans-serif",
+  backdropFilter: 'blur(4px)', transition: 'background .15s', whiteSpace: 'nowrap',
 }
 const addBtn = {
-  display:'flex', alignItems:'center', gap:6,
-  padding:'9px 18px', border:'none', borderRadius:8,
-  background:'#fff', color:'#122C41',
-  fontSize:13, fontWeight:700, cursor:'pointer',
-  fontFamily:"'Inter','Segoe UI',sans-serif",
-  boxShadow:'0 2px 10px rgba(0,0,0,.18)', transition:'background .15s', whiteSpace:'nowrap',
+  display: 'flex', alignItems: 'center', gap: 6,
+  padding: '9px 18px', border: 'none', borderRadius: 8,
+  background: '#fff', color: '#122C41',
+  fontSize: 13, fontWeight: 700, cursor: 'pointer',
+  fontFamily: "'Inter','Segoe UI',sans-serif",
+  boxShadow: '0 2px 10px rgba(0,0,0,.18)', transition: 'background .15s', whiteSpace: 'nowrap',
 }
