@@ -146,6 +146,16 @@ import ItemMasterList from './pages/shared/inventory/ItemMasterList'
 import ItemMasterDetail from './pages/shared/inventory/ItemMasterDetail'
 
 // ============================================================
+// NEW: PRODUCTION MODULE IMPORTS (Shared)
+// ============================================================
+import ProductionDashboard from './pages/shared/production/ProductionDashboard'
+import ProductionOrders from './pages/shared/production/ProductionOrders'
+import ProductionOrderDetail from './pages/shared/production/ProductionOrderDetail'
+import RoutingTemplates from './pages/shared/production/RoutingTemplates'
+import ShopFloorBoard from './pages/shared/production/ShopFloorBoard'
+import MyTasks from './pages/shared/production/MyTasks'
+
+// ============================================================
 // DOCUMENTS MODULE IMPORTS (Shared)
 // ============================================================
 import DocumentsLanding from './pages/shared/documents/DocumentsLanding'
@@ -282,6 +292,12 @@ const router = createBrowserRouter([
       { path: 'inventory/items', element: <ItemMasterList role="employee" /> },
       { path: 'inventory/items/:id', element: <ItemMasterDetail role="employee" /> },
 
+      // ── Production ────────────────────────────────────────────────────
+      { path: 'production/my-tasks', element: <MyTasks role="employee" /> },
+      { path: 'production/shop-floor', element: <ShopFloorBoard role="employee" /> },
+      { path: 'production/orders', element: <ProductionOrders role="employee" /> },
+      { path: 'production/orders/:id', element: <ProductionOrderDetail role="employee" /> },
+
       // ── Documents (Shared) ────────────────────────────────────────────
       { path: 'documents', element: <DocumentsLanding role="employee" /> },
       { path: 'documents/:folderSlug', element: <DocumentFolderList role="employee" /> },
@@ -413,6 +429,15 @@ const router = createBrowserRouter([
       { path: 'inventory/warehouses/:id', element: <WarehouseDetail role="manager" /> },
       { path: 'inventory/items', element: <ItemMasterList role="manager" /> },
       { path: 'inventory/items/:id', element: <ItemMasterDetail role="manager" /> },
+
+      // ── Production (Full Access) ──────────────────────────────────────
+      { path: 'production/dashboard', element: <ProductionDashboard role="manager" /> },
+      { path: 'production/orders', element: <ProductionOrders role="manager" /> },
+      { path: 'production/orders/:id', element: <ProductionOrderDetail role="manager" /> },
+      { path: 'production/routings', element: <RoutingTemplates role="manager" /> },
+      { path: 'production/shop-floor', element: <ShopFloorBoard role="manager" /> },
+      { path: 'production/my-tasks', element: <MyTasks role="manager" /> },
+
       
       // ── Documents (Shared) ────────────────────────────────────────────
       { path: 'documents', element: <DocumentsLanding role="manager" /> },
