@@ -1000,6 +1000,7 @@ ${billingAddress.city || shippingAddress.city || customerData.city || ''}${billi
     })
 
     const existing = quotation.attachments || []
+    setExistingAttachments(existing)
     const findExisting = (name) => {
       const match = existing.find(att => {
         const decoded = decodeURIComponent(att.file.split('/').pop())
@@ -1196,13 +1197,25 @@ ${billingAddress.city || shippingAddress.city || customerData.city || ''}${billi
   }
 
   const handleRemoveExistingAttachment = async (attachmentId, docIdx) => {
+    if (!attachmentId) return
+    if (attachmentId === 'default') {
+      if (docIdx !== undefined && docIdx !== null) {
+        setQuoteDocs(prev => prev.map((d, i) => i === docIdx ? { ...d, existing: null } : d))
+      }
+      return
+    }
+    if (!window.confirm('Are you sure you want to delete this attached file?')) return
     try {
       await api.delete(`/quotations/${quotation.id}/attachments/${attachmentId}/`)
-      setQuoteDocs(prev => prev.map((d, i) => i === docIdx ? { ...d, existing: null } : d))
+      if (docIdx !== undefined && docIdx !== null) {
+        setQuoteDocs(prev => prev.map((d, i) => i === docIdx ? { ...d, existing: null } : d))
+      } else {
+        setQuoteDocs(prev => prev.map(d => d.existing?.id === attachmentId ? { ...d, existing: null } : d))
+      }
       setExistingAttachments(prev => prev.filter(att => att.id !== attachmentId))
     } catch (err) {
       console.error('Failed to delete attachment:', err)
-      alert('Failed to delete file. Please try again.')
+      alert(err?.response?.data?.error || 'Failed to delete file from server. Please try again.')
     }
   }
 
@@ -3020,9 +3033,19 @@ Actuals to the Customer.
                                     <div style={{ fontSize:'11px', color:'#9ca3af', fontFamily:'Lato, sans-serif' }}>{ext} File</div>
                                   </div>
                                 </div>
-                                <a href={att.file} target="_blank" rel="noopener noreferrer" style={{ color:'#6b7280', display:'flex' }}>
-                                  <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                                </a>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                  <a href={att.file} target="_blank" rel="noopener noreferrer" title="View File" style={{ color:'#6b7280', display:'flex', padding: 4 }}>
+                                    <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                  </a>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRemoveExistingAttachment(att.id)}
+                                    title="Delete File"
+                                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444', padding: 4, display: 'flex', alignItems: 'center' }}
+                                  >
+                                    <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                                  </button>
+                                </div>
                               </div>
                             )
                           })}
