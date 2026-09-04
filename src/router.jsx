@@ -192,7 +192,7 @@ const router = createBrowserRouter([
   { path: '/login', element: <Login /> },
   { path: '/forgot-password', element: <ForgotPassword /> },
   { path: '/reset-password', element: <ResetPassword /> },
-  
+
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   // EMPLOYEE ROUTES
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -233,7 +233,7 @@ const router = createBrowserRouter([
       { path: 'notifications', element: <NotificationsPage /> },
       { path: 'notifications/:id', element: <NotificationDetail /> },
 
-      { path: 'products', element: <Products role="employee" basePath="/employee/products" /> }, 
+      { path: 'products', element: <Products role="employee" basePath="/employee/products" /> },
       { path: 'products/list', element: <ProductList role="employee" basePath="/employee/products" /> },
       { path: 'products/:id', element: <ProductDetail role="employee" basePath="/employee/products" /> },
 
@@ -311,7 +311,7 @@ const router = createBrowserRouter([
       // { path: 'qc/ncrs/:id', element: <NCRDetail role="employee" /> },
     ],
   },
-  
+
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   // MANAGER ROUTES
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -359,7 +359,7 @@ const router = createBrowserRouter([
       { path: 'products/:id', element: <ProductDetail role="manager" basePath="/manager/products" /> },
       { path: 'products/new', element: <ProductForm role="manager" basePath="/manager/products" /> },
       { path: 'products/:id/edit', element: <ProductForm role="manager" basePath="/manager/products" /> },
-      
+
       // ── PROJECTS (Manager Only) ──────────────────────────────────────
       // { path: 'projects', element: <Projects /> },
       { path: 'projects/list', element: <ProjectList /> },
@@ -441,7 +441,7 @@ const router = createBrowserRouter([
       { path: 'production/shop-floor', element: <ShopFloorBoard role="manager" /> },
       { path: 'production/my-tasks', element: <MyTasks role="manager" /> },
 
-      
+
       // ── Documents (Shared) ────────────────────────────────────────────
       { path: 'documents', element: <DocumentsLanding role="manager" /> },
       { path: 'documents/:folderSlug', element: <DocumentFolderList role="manager" /> },
@@ -453,7 +453,7 @@ const router = createBrowserRouter([
       // { path: 'qc/ncrs/:id', element: <NCRDetail role="manager" /> },
     ],
   },
-  
+
   // Root and catch-all routes
   { path: '/', element: <RootRedirect /> },
   { path: '*', element: <Navigate to="/login" replace /> },
