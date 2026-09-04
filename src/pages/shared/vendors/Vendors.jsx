@@ -70,6 +70,45 @@ function StatusBadge({ status }) {
   )
 }
 
+function ApprovalBadge({ isApproved }) {
+  if (isApproved) {
+    return (
+      <span style={{
+        background: '#ecfdf5',
+        color: '#059669',
+        border: '1px solid #a7f3d0',
+        padding: '3px 10px',
+        borderRadius: 20,
+        fontSize: 11.5,
+        fontWeight: 600,
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 4,
+        whiteSpace: 'nowrap'
+      }}>
+        ✓ Approved
+      </span>
+    )
+  }
+  return (
+    <span style={{
+      background: '#fffbeb',
+      color: '#d97706',
+      border: '1px solid #fde68a',
+      padding: '3px 10px',
+      borderRadius: 20,
+      fontSize: 11.5,
+      fontWeight: 600,
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: 4,
+      whiteSpace: 'nowrap'
+    }}>
+      ⏳ Pending
+    </span>
+  )
+}
+
 function RatingStars({ rating }) {
   // Ensure rating is a number
   const numericRating = typeof rating === 'number' ? rating : parseFloat(rating) || 0;
@@ -598,7 +637,7 @@ export default function Vendors({ role = 'shared' }) {
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
               <tr>
-                {['Vendor Code', 'Vendor Name', 'Type', 'Category', 'GSTIN', 'PAN', 'Credit Days', 'Lead Time', 'Rating', 'Status'].map(h => (
+                {['Vendor Code', 'Vendor Name', 'Type', 'Category', 'GSTIN', 'PAN', 'Credit Days', 'Lead Time', 'Rating', 'Status', 'Approval'].map(h => (
                   <th key={h}>{h}</th>
                 ))}
               </tr>
@@ -606,7 +645,7 @@ export default function Vendors({ role = 'shared' }) {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={10} style={{ padding: 40, textAlign: 'center', color: '#94a3b8' }}>
+                  <td colSpan={11} style={{ padding: 40, textAlign: 'center', color: '#94a3b8' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
                       <div style={{ width: 18, height: 18, border: `2px solid ${BORDER}`, borderTopColor: PRIMARY, borderRadius: '50%', animation: 'spin .8s linear infinite' }} />
                       Loading vendors...
@@ -615,7 +654,7 @@ export default function Vendors({ role = 'shared' }) {
                 </tr>
               ) : vendors.length === 0 ? (
                 <tr>
-                  <td colSpan={10} style={{ padding: 56, textAlign: 'center' }}>
+                  <td colSpan={11} style={{ padding: 56, textAlign: 'center' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, color: '#94a3b8' }}>
                       <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -644,6 +683,7 @@ export default function Vendors({ role = 'shared' }) {
                   <td>{vendor.lead_time_days || 0} days</td>
                   <td><RatingStars rating={parseFloat(vendor.rating) || 0} /></td>
                   <td><StatusBadge status={vendor.status} /></td>
+                  <td><ApprovalBadge isApproved={vendor.is_approved} /></td>
                 </tr>
               ))}
             </tbody>

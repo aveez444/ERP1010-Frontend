@@ -85,6 +85,7 @@ import ProductForm from './pages/shared/products/ProductForm'
 import Vendors from './pages/shared/vendors/Vendors'
 import VendorList from './pages/shared/vendors/VendorList'
 import VendorDetail from './pages/shared/vendors/VendorDetail'
+import VendorEdit from './pages/shared/vendors/VendorEdit'
 import AVLList from './pages/shared/vendors/AVLList'
 import AVLDetail from './pages/shared/vendors/AVLDetail'
 
@@ -263,6 +264,7 @@ const router = createBrowserRouter([
       { path: 'vendors', element: <Vendors role="employee" /> },
       { path: 'vendors/list', element: <VendorList role="employee" basePath="/employee/vendors" /> },
       { path: 'vendors/:id', element: <VendorDetail role="employee" /> },
+      { path: 'vendors/:id/edit', element: <VendorEdit role="employee" /> },
       { path: 'vendors/avl', element: <AVLList role="employee" /> },
       { path: 'vendors/avl/:id', element: <AVLDetail role="employee" /> },
 
@@ -401,6 +403,7 @@ const router = createBrowserRouter([
       { path: 'vendors', element: <Vendors role="manager" /> },
       { path: 'vendors/list', element: <VendorList role="manager" basePath="/manager/vendors" /> },
       { path: 'vendors/:id', element: <VendorDetail role="manager" /> },
+      { path: 'vendors/:id/edit', element: <VendorEdit role="manager" /> },
       { path: 'vendors/avl', element: <AVLList role="manager" /> },
       { path: 'vendors/avl/:id', element: <AVLDetail role="manager" /> },
 

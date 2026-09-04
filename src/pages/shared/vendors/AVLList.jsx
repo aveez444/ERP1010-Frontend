@@ -406,9 +406,22 @@ export default function AVLList({ role = 'employee' }) {
                   </tr>
                 ) : avlEntries.map((entry) => (
                   <tr key={entry.id} className="row-hover">
-                    <td style={{ fontWeight: 500 }}>{entry.vendor_name}</td>
+                    <td style={{ fontWeight: 600 }}>
+                      <span
+                        onClick={() => navigate(`/${role}/vendors/${entry.vendor}`)}
+                        style={{ color: PRIMARY, cursor: 'pointer', textDecoration: 'underline' }}
+                        title="View Vendor Profile"
+                      >
+                        {entry.vendor_name}
+                      </span>
+                    </td>
                     <td style={{ fontFamily: 'monospace', fontWeight: 600, color: PRIMARY, fontSize: 12.5 }}>
-                      {entry.vendor_code}
+                      <span
+                        onClick={() => navigate(`/${role}/vendors/${entry.vendor}`)}
+                        style={{ cursor: 'pointer', background: '#eff6ff', padding: '2px 6px', borderRadius: 4 }}
+                      >
+                        {entry.vendor_code}
+                      </span>
                     </td>
                     <td>
                       <span style={{
@@ -419,7 +432,7 @@ export default function AVLList({ role = 'employee' }) {
                       </span>
                     </td>
                     <td style={{ fontFamily: 'monospace', fontSize: 12.5 }}>
-                      {entry.item_code || <span style={{ color: '#9ca3af' }}>All items</span>}
+                      {entry.item_code || <span style={{ color: '#059669', fontWeight: 600 }}>All items</span>}
                     </td>
                     <td style={{ fontSize: 12.5 }}>
                       {entry.approved_by_name || '—'}
@@ -431,14 +444,25 @@ export default function AVLList({ role = 'employee' }) {
                       {entry.remarks || '—'}
                     </td>
                     <td>
-                      {isManager && (
+                      <div style={{ display: 'flex', gap: 6 }}>
                         <button
-                          className="btn-danger"
-                          onClick={() => handleDelete(entry.id, entry.vendor_name)}
+                          className="btn-outline"
+                          style={{ ...btnOutline, padding: '4px 10px', fontSize: 12 }}
+                          onClick={() => navigate(`/${role}/vendors/avl/${entry.id}`)}
+                          title="View AVL Entry Details"
                         >
-                          <Icon d={ic.x} size={12} color="#fff" /> Remove
+                          <Icon d={ic.eye} size={12} color="#374151" /> View
                         </button>
-                      )}
+                        {isManager && (
+                          <button
+                            className="btn-danger"
+                            onClick={() => handleDelete(entry.id, entry.vendor_name)}
+                            title="Remove from AVL"
+                          >
+                            <Icon d={ic.x} size={12} color="#fff" /> Remove
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}

@@ -243,10 +243,8 @@ const buildNavModules = (role) => {
     moduleLabel: 'Vendors',
     modulePath: `/${r}/vendors`,
     items: [
-      { label: 'Vendors', path: `/${r}/vendors`, icon: Icons.vendors },
-      { label: 'Vendor List', path: `/${r}/vendors/list`, icon: Icons.customers },
-      { label: 'AVL List', path: `/${r}/vendors/avl`, icon: Icons.vendors },
-      { label: 'AVL Detail', path: `/${r}/vendors/avl/:id`, icon: Icons.vendors },
+      { label: 'Vendor Directory', path: `/${r}/vendors`, icon: Icons.vendors },
+      { label: 'Approved Vendor List (AVL)', path: `/${r}/vendors/avl`, icon: Icons.vendors },
     ],
   }
 

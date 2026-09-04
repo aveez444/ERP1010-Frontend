@@ -237,6 +237,13 @@ export default function AVLDetail({ role = 'employee' }) {
           </div>
 
           <div style={{ display: 'flex', gap: 8 }}>
+            <button
+              className="btn-outline"
+              style={btnOutline}
+              onClick={() => navigate(`/${role}/vendors/${entry.vendor}`)}
+            >
+              View Full Profile
+            </button>
             {isManager && (
               <>
                 <button className="btn-outline" style={btnOutline} onClick={() => setIsEditing(true)} disabled={isEditing}>
