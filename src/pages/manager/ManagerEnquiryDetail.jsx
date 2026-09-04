@@ -318,6 +318,7 @@ export default function ManagerEnquiryDetail() {
   const cd = enquiry.customer_detail || {}
   const poc = getPOC(cd)
   const addr = getAddress(cd)
+  
 
   const canReject = !['LOST', 'REGRET', 'PO_RECEIVED'].includes(enquiry.status)
   
@@ -332,8 +333,8 @@ export default function ManagerEnquiryDetail() {
     ? Math.floor((Date.now() - new Date(enquiry.last_activity_at)) / 86400000)
     : null
 
-  // Build full address string
-  const fullAddress = [addr.street, addr.city, addr.state, addr.country, addr.pincode].filter(Boolean).join(', ')
+  // Build full address - prefer the 'address' field from the billing address
+const fullAddress = addr.address_line || '—'
 
   return (
     <div style={{ fontFamily: FONT, padding: '24px 0', display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -458,7 +459,7 @@ export default function ManagerEnquiryDetail() {
                   <InfoRow label="Email ID" value={enquiry.poc_email || enquiry.poc_detail?.email || poc.email || cd.email} />
                   {/* Region REMOVED from here */}
                   <InfoRow label="City" value={addr.city || cd.city} />
-                  <InfoRow label="State" value={[addr.state || cd.state, cd.country].filter(Boolean).join(', ')} />
+                  <InfoRow label="State" value={[addr.state || cd.state].filter(Boolean).join(', ')} />
                 </div>
                 {fullAddress && (
                   <div style={{ borderTop: '1px solid #E5E7EB', paddingTop: 14 }}>
@@ -577,7 +578,7 @@ export default function ManagerEnquiryDetail() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', rowGap: 16, columnGap: 24 }}>
                   <InfoRow label="Email Subject" value={enquiry.subject} />
-                  <InfoRow label="Quotation Number" value={enquiry.enquiry_number} />
+                  <InfoRow label="Enquiry Number" value={enquiry.enquiry_number} />
                   <InfoRow label="Prospective Value" value={enquiry.prospective_value ? `${enquiry.currency || 'INR'} ${Number(enquiry.prospective_value).toLocaleString('en-IN')}` : null} />
                   <InfoRow label="Product / Item" value={enquiry.product_name} />
                   <InfoRow label="Enquiry Type" value={enquiry.enquiry_type} />

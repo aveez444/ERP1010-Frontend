@@ -425,7 +425,7 @@ export default function EnquiryDetail({ basePath = '/employee/enquiries' }) {
             <InfoRow label="Email Subject" value={enquiry.subject} />
             <div />
             <div />
-            <InfoRow label="Quotation Number" value={enquiry.enquiry_number} />
+            <InfoRow label="Enquiry Number" value={enquiry.enquiry_number} />
             <InfoRow label="Product / Item" value={enquiry.product_name} />
             <InfoRow label="Prospective Value" value={enquiry.prospective_value ? `${enquiry.currency || 'INR'} ${new Intl.NumberFormat('en-IN').format(enquiry.prospective_value)}` : '—'} />
             <InfoRow label="Enquiry Assigned to" value={enquiry.assigned_to_name || '—'} />
