@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../api/axios'
+import { ALL_COUNTRIES, getStatesForCountry } from '../../constants/locationData'
 
 const PRIMARY = '#122C41'
 const ACCENT  = '#1e88e5'
@@ -185,30 +186,69 @@ function CustomSelect({ value, onChange, options, placeholder = "Select an optio
           
           <div style={{ overflowY: 'auto', maxHeight: 220 }}>
             {filteredOptions.length === 0 ? (
-              <div style={{ padding: '12px', textAlign: 'center', color: '#9ca3af', fontSize: 12.5 }}>
-                No options found
+              <div style={{ padding: '8px' }}>
+                {searchTerm.trim() ? (
+                  <div
+                    onClick={() => handleSelect(searchTerm.trim())}
+                    style={{
+                      padding: '10px 13px',
+                      cursor: 'pointer',
+                      fontSize: 13,
+                      fontFamily: FONT,
+                      color: ACCENT,
+                      fontWeight: 600,
+                      background: '#eff6ff',
+                      borderRadius: 6,
+                    }}
+                  >
+                    + Use custom: "{searchTerm.trim()}"
+                  </div>
+                ) : (
+                  <div style={{ padding: '12px', textAlign: 'center', color: '#9ca3af', fontSize: 12.5 }}>
+                    No options found
+                  </div>
+                )}
               </div>
             ) : (
-              filteredOptions.map((option) => (
-                <div
-                  key={option.value}
-                  onClick={() => handleSelect(option.value)}
-                  style={{
-                    padding: '10px 13px',
-                    cursor: 'pointer',
-                    fontSize: 13.5,
-                    fontFamily: FONT,
-                    color: '#111827',
-                    transition: 'background 0.15s',
-                    background: value === option.value ? `${ACCENT}10` : 'transparent',
-                    borderBottom: '1px solid #f3f4f6'
-                  }}
-                  onMouseEnter={(e) => e.currentTarget.style.background = '#f9fafb'}
-                  onMouseLeave={(e) => e.currentTarget.style.background = value === option.value ? `${ACCENT}10` : 'transparent'}
-                >
-                  {option.label}
-                </div>
-              ))
+              <>
+                {filteredOptions.map((option) => (
+                  <div
+                    key={option.value}
+                    onClick={() => handleSelect(option.value)}
+                    style={{
+                      padding: '10px 13px',
+                      cursor: 'pointer',
+                      fontSize: 13.5,
+                      fontFamily: FONT,
+                      color: '#111827',
+                      transition: 'background 0.15s',
+                      background: value === option.value ? `${ACCENT}10` : 'transparent',
+                      borderBottom: '1px solid #f3f4f6'
+                    }}
+                    onMouseEnter={(e) => e.currentTarget.style.background = '#f9fafb'}
+                    onMouseLeave={(e) => e.currentTarget.style.background = value === option.value ? `${ACCENT}10` : 'transparent'}
+                  >
+                    {option.label}
+                  </div>
+                ))}
+                {searchTerm.trim() && !filteredOptions.some(o => o.value.toLowerCase() === searchTerm.trim().toLowerCase()) && (
+                  <div
+                    onClick={() => handleSelect(searchTerm.trim())}
+                    style={{
+                      padding: '10px 13px',
+                      cursor: 'pointer',
+                      fontSize: 13,
+                      fontFamily: FONT,
+                      color: ACCENT,
+                      fontWeight: 600,
+                      borderTop: '1px dashed #e5e7eb',
+                      background: '#f8fafc',
+                    }}
+                  >
+                    + Use custom: "{searchTerm.trim()}"
+                  </div>
+                )}
+              </>
             )}
           </div>
         </div>
@@ -327,17 +367,17 @@ export default function AddCustomer({ basePath = '/employee/customers' }) {
   const [saving, setSaving] = useState(false)
   const [errors, setErrors] = useState({})
   
-  const [countries, setCountries] = useState([])
-  const [mainFormStates, setMainFormStates] = useState([])
+  const [countries] = useState(ALL_COUNTRIES)
+  const [mainFormStates, setMainFormStates] = useState(getStatesForCountry('India'))
   const [billingStates, setBillingStates] = useState([])
   const [shippingStates, setShippingStates] = useState([])
   
-  const [loadingCountries, setLoadingCountries] = useState(true)
-  const [loadingMainStates, setLoadingMainStates] = useState(false)
-  const [loadingBillingStates, setLoadingBillingStates] = useState(false)
-  const [loadingShippingStates, setLoadingShippingStates] = useState(false)
+  const [loadingCountries] = useState(false)
+  const [loadingMainStates] = useState(false)
+  const [loadingBillingStates] = useState(false)
+  const [loadingShippingStates] = useState(false)
   
-  const [countryError, setCountryError] = useState(null)
+  const [countryError] = useState(null)
 
   const [form, setForm] = useState({
     company_name:'', 
@@ -365,126 +405,28 @@ export default function AddCustomer({ basePath = '/employee/customers' }) {
   const [sameAsBilling, setSame] = useState(false)
   const [pocs, setPocs] = useState([{ ...emptyPOC }])
 
-  // Fetch countries from REST Countries API
-  useEffect(() => {
-    const fetchCountries = async () => {
-      try {
-        setLoadingCountries(true)
-        setCountryError(null)
-        
-        const response = await fetch('https://countriesnow.space/api/v0.1/countries/positions')
-        
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`)
-        }
-        
-        const data = await response.json()
-        
-        if (data.data && data.data.length > 0) {
-      const formattedCountries = data.data
-        .map(country => ({
-          code: country.iso2 || country.name.substring(0, 2).toUpperCase(),
-          name: country.name
-        }))
-        .sort((a, b) => a.name.localeCompare(b.name))
-      
-      setCountries(formattedCountries)
-    } else {
-      throw new Error('No countries data received')
-    }
-        
-      } catch (err) {
-        console.error('Error fetching countries:', err)
-        setCountryError('Failed to load countries. Using fallback list.')
-        
-        setCountries([
-          { code: 'IN', name: 'India' },
-          { code: 'US', name: 'United States' },
-          { code: 'GB', name: 'United Kingdom' },
-          { code: 'AE', name: 'United Arab Emirates' },
-          { code: 'SG', name: 'Singapore' },
-          { code: 'DE', name: 'Germany' },
-          { code: 'FR', name: 'France' },
-          { code: 'JP', name: 'Japan' },
-          { code: 'AU', name: 'Australia' },
-          { code: 'CA', name: 'Canada' },
-        ])
-      } finally {
-        setLoadingCountries(false)
-      }
-    }
-
-    fetchCountries()
-  }, [])
-
-  // Function to fetch states for a specific country
-  const fetchStatesForCountry = async (countryName, setStatesCallback, setLoadingCallback) => {
-    if (!countryName) {
-      setStatesCallback([])
-      return
-    }
-
-    try {
-      setLoadingCallback(true)
-      
-      console.log('Fetching states for country:', countryName)
-      
-      // Using CountriesNow API to get states by country name
-      const response = await fetch('https://countriesnow.space/api/v0.1/countries/states', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ country: countryName }),
-      })
-      
-      const data = await response.json()
-      console.log('API Response:', data)
-      
-      if (data.data && data.data.states && data.data.states.length > 0) {
-        const formattedStates = data.data.states
-          .map(state => ({
-            code: state.state_code || state.name,
-            name: state.name
-          }))
-          .sort((a, b) => a.name.localeCompare(b.name))
-        
-        setStatesCallback(formattedStates)
-      } else {
-        console.log('No states found for:', countryName)
-        setStatesCallback([])
-      }
-      
-    } catch (err) {
-      console.error('Error fetching states:', err)
-      setStatesCallback([])
-    } finally {
-      setLoadingCallback(false)
-    }
-  }
-
-  // Fetch states when main form country changes
+  // Synchronously update main form states when country changes
   useEffect(() => {
     if (form.country) {
-      fetchStatesForCountry(form.country, setMainFormStates, setLoadingMainStates)
+      setMainFormStates(getStatesForCountry(form.country))
     } else {
       setMainFormStates([])
     }
   }, [form.country])
 
-  // Fetch states when billing country changes
+  // Synchronously update billing states when country changes
   useEffect(() => {
     if (billing.country) {
-      fetchStatesForCountry(billing.country, setBillingStates, setLoadingBillingStates)
+      setBillingStates(getStatesForCountry(billing.country))
     } else {
       setBillingStates([])
     }
   }, [billing.country])
 
-  // Fetch states when shipping country changes
+  // Synchronously update shipping states when country changes
   useEffect(() => {
     if (shipping.country && !sameAsBilling) {
-      fetchStatesForCountry(shipping.country, setShippingStates, setLoadingShippingStates)
+      setShippingStates(getStatesForCountry(shipping.country))
     } else if (sameAsBilling) {
       setShippingStates(billingStates)
     } else {
@@ -520,8 +462,6 @@ export default function AddCustomer({ basePath = '/employee/customers' }) {
     if (!form.country.trim()) e.country = 'Required'
     if (!form.state.trim()) e.state = 'Required'
     if (!form.city.trim()) e.city = 'Required'
-    if (!form.pan_number.trim()) e.pan_number = 'Required'
-    if (!form.gst_number.trim()) e.gst_number = 'Required'
     if (!billing.entity_name.trim()) e.billing_entity = 'Billing entity name required'
     setErrors(e)
     return Object.keys(e).length === 0
@@ -704,10 +644,10 @@ export default function AddCustomer({ basePath = '/employee/customers' }) {
             </FSelect>
           </FloatField>
 
-          <FloatField label="PAN Number" required error={errors.pan_number}>
+          <FloatField label="PAN Number" error={errors.pan_number}>
             <FInput value={form.pan_number} onChange={e=>sf('pan_number',e.target.value)} placeholder="NA" />
           </FloatField>
-          <FloatField label="GST Number" required error={errors.gst_number}>
+          <FloatField label="GST Number" error={errors.gst_number}>
             <FInput value={form.gst_number} onChange={e=>sf('gst_number',e.target.value)} placeholder="NA" />
           </FloatField>
           <FloatField label="Credit Period (Days)">
