@@ -239,6 +239,7 @@ const buildNavModules = (role) => {
     ],
   }
 
+  //changes done for vendors
   const vendors = {
     moduleLabel: 'Vendors',
     modulePath: `/${r}/vendors`,
