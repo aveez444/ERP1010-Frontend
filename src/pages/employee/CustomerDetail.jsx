@@ -131,6 +131,7 @@ function EditModal({ customer, onClose, onSaved }) {
   const shippingRaw = customer.addresses?.find(a=>a.address_type==='SHIPPING') || {}
   const [billing, setBilling]   = useState({ ...emptyAddr, ...billingRaw })
   const [shipping, setShipping] = useState({ ...emptyAddr, ...shippingRaw })
+  const [sameAsBilling, setSameAsBilling] = useState(false) // Add this state
   const [pocs, setPocs] = useState(
     customer.pocs?.length
       ? customer.pocs.map(p => ({ name:p.name||'', email:p.email||'', phone:p.phone||'', designation:p.designation||'', is_primary:p.is_primary||false }))
@@ -138,6 +139,29 @@ function EditModal({ customer, onClose, onSaved }) {
   )
 
   const sf = (k,v) => setForm(p => ({ ...p, [k]:v }))
+
+  // Add this function to handle "Same as Billing" toggle
+  const handleSameAsBilling = (checked) => {
+    setSameAsBilling(checked)
+    if (checked) {
+      setShipping({ ...billing })
+    } else {
+      // Reset shipping to original or empty
+      const originalShipping = customer.addresses?.find(a => a.address_type === 'SHIPPING') || {}
+      setShipping({ ...emptyAddr, ...originalShipping })
+    }
+  }
+
+  // Update billing and also update shipping if "Same as Billing" is checked
+  const updateBilling = (k, v) => {
+    setBilling(p => {
+      const updated = { ...p, [k]: v }
+      if (sameAsBilling) {
+        setShipping(updated)
+      }
+      return updated
+    })
+  }
 
   const handleSave = async () => {
     if (!form.company_name.trim()) { alert('Company name is required'); return }
@@ -162,7 +186,7 @@ function EditModal({ customer, onClose, onSaved }) {
         credit_period_days: form.credit_period_days ? Math.abs(parseInt(form.credit_period_days))  : null,
         tds_percentage:     form.tds_percentage     ? Math.abs(parseFloat(form.tds_percentage))    : null,
         billing_address:  cleanAddr(billing),
-        shipping_address: cleanAddr(shipping),
+        shipping_address: cleanAddr(sameAsBilling ? billing : shipping),
         pocs: pocs.filter(p => p.name.trim()).map(p => ({
           ...p,
           phone: cleanStr(p.phone),
@@ -176,38 +200,6 @@ function EditModal({ customer, onClose, onSaved }) {
     } finally { setSaving(false) }
   }
 
-  // const Checkbox = ({ checked, onToggle, label }) => (
-  //   <label style={{ display:'flex', alignItems:'center', gap:8, cursor:'pointer', userSelect:'none' }}>
-  //     <div onClick={onToggle} style={{ width:18, height:18, borderRadius:4, flexShrink:0, border:`2px solid ${checked?ACCENT:'#d1d5db'}`, background:checked?ACCENT:'#fff', display:'flex', alignItems:'center', justifyContent:'center', transition:'all .15s' }}>
-  //       {checked && <Icon d={ic.check} size={10} color="#fff" />}
-  //     </div>
-  //     <span style={{ fontSize:13.5, color:'#374151', fontWeight:500 }}>{label}</span>
-  //   </label>
-  // )
-
-  // const EField = ({ label, children }) => (
-  //   <div style={{ display:'flex', flexDirection:'column', gap:5 }}>
-  //     <label style={{ fontSize:11, fontWeight:600, color:'#9ca3af', letterSpacing:'.05em', textTransform:'uppercase' }}>{label}</label>
-  //     {children}
-  //   </div>
-  // )
-
-  // const AddrFields = ({ title, data, onChange }) => (
-  //   <div style={{ background:'#f9fafb', borderRadius:10, border:'1.5px solid #e5e7eb', padding:16 }}>
-  //     <p style={{ margin:'0 0 12px', fontSize:13.5, fontWeight:700, color:PRIMARY }}>{title}</p>
-  //     <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
-  //       <div style={{ gridColumn:'1/-1' }}><EField label="Entity Name"><input value={data.entity_name} onChange={e=>onChange('entity_name',e.target.value)} style={inputBase} /></EField></div>
-  //       <EField label="Country"><input value={data.country} onChange={e=>onChange('country',e.target.value)} style={inputBase} /></EField>
-  //       <EField label="State"><input value={data.state} onChange={e=>onChange('state',e.target.value)} style={inputBase} /></EField>
-  //       <EField label="City"><input value={data.city} onChange={e=>onChange('city',e.target.value)} style={inputBase} /></EField>
-  //       <div style={{ gridColumn:'1/-1' }}><EField label="Address"><textarea value={data.address_line} onChange={e=>onChange('address_line',e.target.value)} style={{ ...inputBase, height:64, resize:'vertical' }} /></EField></div>
-  //       <EField label="Contact Person"><input value={data.contact_person} onChange={e=>onChange('contact_person',e.target.value)} style={inputBase} /></EField>
-  //       <EField label="Contact Number"><input value={data.contact_number} onChange={e=>onChange('contact_number',e.target.value)} style={inputBase} /></EField>
-  //       <div style={{ gridColumn:'1/-1' }}><EField label="Email"><input value={data.contact_email} onChange={e=>onChange('contact_email',e.target.value)} style={inputBase} /></EField></div>
-  //     </div>
-  //   </div>
-  // )
-
   return (
     <div style={{ position:'fixed', inset:0, background:'rgba(15,23,42,.5)', display:'flex', alignItems:'flex-start', justifyContent:'center', zIndex:1000, backdropFilter:'blur(4px)', overflowY:'auto', padding:'28px 16px' }}>
       <div style={{ background:'#fff', borderRadius:16, width:'100%', maxWidth:860, boxShadow:'0 20px 56px rgba(0,0,0,.18)', marginBottom:30 }}>
@@ -215,7 +207,6 @@ function EditModal({ customer, onClose, onSaved }) {
           <div>
             <h2 style={{ margin:0, fontSize:19, fontWeight:700, color:PRIMARY }}>Edit Customer</h2>
             <p style={{ margin:'3px 0 0', fontSize:13, color:'#6b7280' }}>
-              {/* ID: <span style={{ fontFamily:'monospace', fontWeight:700, color:ACCENT }}>{customer.customer_code}</span> — read-only */}
               ID: <span style={{ fontFamily:'monospace', fontWeight:700, color:ACCENT }}>{customer.customer_code}</span>
             </p>
           </div>
@@ -262,10 +253,35 @@ function EditModal({ customer, onClose, onSaved }) {
             </div>
           </ESection>
 
+          {/* UPDATED Billing & Shipping Section with "Same as Billing" checkbox */}
           <ESection title="Billing & Shipping">
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
-              <AddrFields title="📍 Bill To" data={billing} onChange={(k,v)=>setBilling(p=>({...p,[k]:v}))} />
-              <AddrFields title="🚚 Ship To" data={shipping} onChange={(k,v)=>setShipping(p=>({...p,[k]:v}))} />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+              <div>
+                <AddrFields 
+                  title="📍 Bill To" 
+                  data={billing} 
+                  onChange={updateBilling} 
+                />
+              </div>
+              <div>
+                {/* "Same as Billing Address" checkbox */}
+                <div style={{ marginBottom: 12 }}>
+                  <Checkbox 
+                    checked={sameAsBilling} 
+                    onToggle={() => handleSameAsBilling(!sameAsBilling)} 
+                    label="Same as Billing Address" 
+                  />
+                </div>
+                <AddrFields 
+                  title="🚚 Ship To" 
+                  data={shipping} 
+                  onChange={(k, v) => {
+                    if (!sameAsBilling) {
+                      setShipping(p => ({ ...p, [k]: v }))
+                    }
+                  }} 
+                />
+              </div>
             </div>
           </ESection>
 
