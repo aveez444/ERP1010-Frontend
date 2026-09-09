@@ -22,6 +22,7 @@ const ic = {
   alertCircle: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 8v4M12 16h.01',
   package: 'M16.5 9.4l-9-5.19M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16zM3.27 6.96L12 12.01l8.73-5.05M12 22.08V12',
   building: 'M3 21h18M9 8h1M12 8h1M15 8h1M9 12h1M12 12h1M15 12h1M9 16h1M12 16h1M15 16h1',
+  x: 'M18 6L6 18M6 6l12 12',
 }
 
 const inputBase = {
@@ -54,7 +55,8 @@ const btnOutline = {
   display: 'inline-flex', alignItems: 'center', gap: 7,
 }
 
-export default function POCreate({ role = 'employee' }) {
+export default function POCreate({ role = 'employee', onClose = null, onSuccess = null }) {
+
   const navigate = useNavigate()
 
   const [form, setForm] = useState({
@@ -132,7 +134,13 @@ export default function POCreate({ role = 'employee' }) {
         notes: form.notes || '',
       }
       const res = await api.post('/purchase/purchase-orders/', payload)
-      navigate(`/${role}/purchase/purchase-orders/${res.data.id}`)
+      if (onSuccess) {
+        onSuccess(res.data)
+      } else if (onClose) {
+        onClose()
+      } else {
+        navigate(`/${role}/purchase/purchase-orders/${res.data.id}`)
+      }
     } catch (e) {
       console.error(e)
       const data = e.response?.data
@@ -145,48 +153,9 @@ export default function POCreate({ role = 'employee' }) {
 
   const items = quotationDetail?.items || []
 
-  return (
-    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-        * { box-sizing: border-box; }
-        @keyframes spin { to { transform: rotate(360deg); } }
-        input:focus, select:focus, textarea:focus { outline:none; border-color:${ACCENT} !important; box-shadow:0 0 0 3px ${ACCENT}18 !important; }
-        input, select, textarea { font-family:${FONT} !important; }
-        .btn-primary:hover { background:#1a3f5c !important; }
-        .btn-outline:hover { background:#f1f5f9 !important; }
+  const formContent = (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
-        thead th {
-          background: ${PRIMARY}; color: #e2e8f0; font-size: 11px; font-weight: 600;
-          text-transform: uppercase; letter-spacing: 0.04em; padding: 10px 14px;
-          text-align: left; white-space: nowrap;
-        }
-        thead th:first-child { border-radius: 8px 0 0 0; }
-        thead th:last-child { border-radius: 0 8px 0 0; }
-        tbody td { padding: 9px 14px; font-size: 13px; color: #374151; border-bottom: 1px solid #f1f5f9; }
-        tbody tr:last-child td { border-bottom: none; }
-      `}</style>
-
-      <div style={{ maxWidth: 1080, margin: '0 auto', padding: '24px 20px 60px' }}>
-
-        {/* HEADER */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 22 }}>
-          <button
-            onClick={() => navigate(`/${role}/purchase/purchase-orders`)}
-            className="btn-outline"
-            style={{ ...btnOutline, width: 34, height: 34, padding: 0, justifyContent: 'center' }}
-          >
-            <Icon d={ic.arrowLeft} size={16} color="#6b7280" />
-          </button>
-          <div>
-            <h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>New Purchase Order</h1>
-            <p style={{ margin: '2px 0 0', fontSize: 13, color: '#6b7280' }}>
-              Create a PO from a selected vendor quotation
-            </p>
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
           {/* QUOTATION + DETAILS */}
           <div style={card}>
@@ -356,7 +325,12 @@ export default function POCreate({ role = 'employee' }) {
 
           {/* Actions */}
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-            <button className="btn-outline" style={btnOutline} onClick={() => navigate(`/${role}/purchase/purchase-orders`)}>
+            <button
+              type="button"
+              className="btn-outline"
+              style={btnOutline}
+              onClick={() => (onClose ? onClose() : navigate(`/${role}/purchase/purchase-orders`))}
+            >
               Cancel
             </button>
             <button className="btn-primary" style={btnPrimary} disabled={saving} onClick={handleSubmit}>
@@ -368,7 +342,120 @@ export default function POCreate({ role = 'employee' }) {
             </button>
           </div>
         </div>
+  );
+
+  const styles = (
+    <style>{`
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+      * { box-sizing: border-box; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      input:focus, select:focus, textarea:focus { outline:none; border-color:${ACCENT} !important; box-shadow:0 0 0 3px ${ACCENT}18 !important; }
+      input, select, textarea { font-family:${FONT} !important; }
+      .btn-primary:hover { background:#1a3f5c !important; }
+      .btn-outline:hover { background:#f1f5f9 !important; }
+
+      thead th {
+        background: ${PRIMARY}; color: #e2e8f0; font-size: 11px; font-weight: 600;
+        text-transform: uppercase; letter-spacing: 0.04em; padding: 10px 14px;
+        text-align: left; white-space: nowrap;
+      }
+      thead th:first-child { border-radius: 8px 0 0 0; }
+      thead th:last-child { border-radius: 0 8px 0 0; }
+      tbody td { padding: 9px 14px; font-size: 13px; color: #374151; border-bottom: 1px solid #f1f5f9; }
+      tbody tr:last-child td { border-bottom: none; }
+    `}</style>
+  )
+
+  if (onClose) {
+    return (
+      <div style={{
+        position: 'fixed',
+        inset: 0,
+        backgroundColor: 'rgba(15, 23, 42, 0.65)',
+        backdropFilter: 'blur(4px)',
+        zIndex: 1000,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 20,
+      }}>
+        {styles}
+        <div style={{
+          background: '#fff',
+          borderRadius: 16,
+          width: '100%',
+          maxWidth: 960,
+          maxHeight: '90vh',
+          display: 'flex',
+          flexDirection: 'column',
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+          overflow: 'hidden',
+          fontFamily: FONT,
+        }}>
+          {/* Header */}
+          <div style={{
+            padding: '18px 24px',
+            borderBottom: `1px solid ${BORDER}`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            background: '#f8fafc',
+            flexShrink: 0,
+          }}>
+            <div>
+              <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: PRIMARY }}>New Purchase Order</h2>
+              <p style={{ margin: '2px 0 0', fontSize: 12.5, color: '#64748b' }}>
+                Create a PO from a selected vendor quotation
+              </p>
+            </div>
+            <button
+              onClick={onClose}
+              style={{
+                background: 'none',
+                border: 'none',
+                cursor: 'pointer',
+                color: '#64748b',
+                padding: 6,
+                display: 'flex',
+                borderRadius: 6,
+              }}
+            >
+              <Icon d={ic.x} size={20} />
+            </button>
+          </div>
+
+          {/* Body */}
+          <div style={{ padding: '24px', overflowY: 'auto', flex: 1 }}>
+            {formContent}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
+      {styles}
+      <div style={{ maxWidth: 1080, margin: '0 auto', padding: '24px 20px 60px' }}>
+        {/* HEADER */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 22 }}>
+          <button
+            onClick={() => navigate(`/${role}/purchase/purchase-orders`)}
+            className="btn-outline"
+            style={{ ...btnOutline, width: 34, height: 34, padding: 0, justifyContent: 'center' }}
+          >
+            <Icon d={ic.arrowLeft} size={16} color="#6b7280" />
+          </button>
+          <div>
+            <h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>New Purchase Order</h1>
+            <p style={{ margin: '2px 0 0', fontSize: 13, color: '#6b7280' }}>
+              Create a PO from a selected vendor quotation
+            </p>
+          </div>
+        </div>
+
+        {formContent}
       </div>
     </div>
   )
-}
+}

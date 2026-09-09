@@ -154,25 +154,6 @@ export default function NCRDetail({ role = 'employee' }) {
         >
           <Icon d={ic.arrowLeft} size={16} /> Back to NCRs
         </button>
-
-        <button
-          onClick={fetchNCR}
-          style={{
-            background: '#fff',
-            border: `1px solid ${BORDER}`,
-            color: '#334155',
-            padding: '7px 14px',
-            borderRadius: 7,
-            fontSize: 12.5,
-            fontWeight: 600,
-            cursor: 'pointer',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 5,
-          }}
-        >
-          <Icon d={ic.refresh} size={14} /> Refresh
-        </button>
       </div>
 
       {/* ── HEADER SUMMARY CARD ── */}

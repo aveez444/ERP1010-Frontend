@@ -3,6 +3,7 @@ import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
 import banner from '../../../assets/dashboard-banner.png'
+import ItemMasterCreate from './ItemMasterCreate'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -117,6 +118,7 @@ export default function StockList({ role = 'employee' }) {
   const [showBelowReorder, setShowBelowReorder] = useState(false)
   const [stockAlerts, setStockAlerts] = useState([])
   const [showAlertBanner, setShowAlertBanner] = useState(true)
+  const [showCreateModal, setShowCreateModal] = useState(false)
 
   // Pagination
   const [page, setPage] = useState(1)
@@ -288,26 +290,6 @@ export default function StockList({ role = 'employee' }) {
             </div>
             <div style={{ display: 'flex', gap: 10 }}>
               <button
-                onClick={fetchStock}
-                style={{
-                  background: 'rgba(255,255,255,0.15)',
-                  border: '1px solid rgba(255,255,255,0.3)',
-                  padding: '10px 18px',
-                  borderRadius: 9,
-                  fontWeight: 600,
-                  fontSize: 13,
-                  cursor: 'pointer',
-                  color: '#fff',
-                  fontFamily: FONT,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  backdropFilter: 'blur(4px)',
-                }}
-              >
-                <Icon d={ic.refresh} size={14} color="#fff" /> Refresh
-              </button>
-              <button
                 onClick={() => setShowBelowReorder(!showBelowReorder)}
                 style={{
                   background: showBelowReorder ? '#dc2626' : 'rgba(255,255,255,0.15)',
@@ -328,7 +310,7 @@ export default function StockList({ role = 'employee' }) {
                 <Icon d={ic.alertTriangle} size={14} color="#fff" /> {showBelowReorder ? 'Show All' : 'Below Reorder'}
               </button>
               <button
-                onClick={() => navigate(`/${role}/inventory/items/new`)}
+                onClick={() => setShowCreateModal(true)}
                 style={{
                   background: '#fff',
                   border: 'none',
@@ -749,6 +731,17 @@ export default function StockList({ role = 'employee' }) {
           )}
         </div>
       </div>
+
+      {showCreateModal && (
+        <ItemMasterCreate
+          role={role}
+          onClose={() => setShowCreateModal(false)}
+          onSuccess={() => {
+            setShowCreateModal(false)
+            fetchStock()
+          }}
+        />
+      )}
     </div>
   )
 }

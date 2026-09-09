@@ -316,48 +316,14 @@ const buildNavModules = (role) => {
     moduleLabel: 'Purchase',
     modulePath: `/${r}/purchase`,
     items: [
-      {
-        label: 'Indents',
-        icon: Icons.purchase,
-        children: [
-          { label: 'Indent List', path: `/${r}/purchase/indents` },
-          { label: 'Create Indent', path: `/${r}/purchase/indents/new` },
-        ],
-      },
-      {
-        label: 'RFQs',
-        icon: Icons.purchase,
-        children: [
-          { label: 'RFQ List', path: `/${r}/purchase/rfqs` },
-          { label: 'Create RFQ', path: `/${r}/purchase/rfqs/new` },
-        ],
-      },
-      {
-        label: 'Purchase Orders',
-        icon: Icons.purchase,
-        children: [
-          { label: 'PO List', path: `/${r}/purchase/purchase-orders` },
-          { label: 'Create PO', path: `/${r}/purchase/purchase-orders/new` },
-        ],
-      },
-      {
-        label: 'GRNs',
-        icon: Icons.purchase,
-        children: [
-          { label: 'GRN List', path: `/${r}/purchase/grns` },
-          { label: 'Create GRN', path: `/${r}/purchase/grns/new` },
-        ],
-      },
-      {
-        label: 'Invoices',
-        icon: Icons.purchase,
-        children: [
-          { label: 'Invoice List', path: `/${r}/purchase/invoices` },
-          { label: 'Record Invoice', path: `/${r}/purchase/invoices/new` },
-        ],
-      },
+      { label: 'Indents', path: `/${r}/purchase/indents`, icon: Icons.purchase },
+      { label: 'RFQs', path: `/${r}/purchase/rfqs`, icon: Icons.purchase },
+      { label: 'Purchase Orders', path: `/${r}/purchase/purchase-orders`, icon: Icons.purchase },
+      { label: 'GRNs', path: `/${r}/purchase/grns`, icon: Icons.purchase },
+      { label: 'Invoices', path: `/${r}/purchase/invoices`, icon: Icons.purchase },
     ],
   }
+
 
   // ── INVENTORY MODULE ──
   const inventory = {
@@ -368,22 +334,8 @@ const buildNavModules = (role) => {
       { label: 'Stock Ledger', path: `/${r}/inventory/ledger`, icon: Icons.inventory },
       { label: 'Warehouses', path: `/${r}/inventory/warehouses`, icon: Icons.inventory },
       { label: 'Items Master', path: `/${r}/inventory/items`, icon: Icons.inventory },
-      {
-        label: 'Issue Slips',
-        icon: Icons.inventory,
-        children: [
-          { label: 'Issue Slip List', path: `/${r}/inventory/issue-slips` },
-          { label: 'New Issue Slip', path: `/${r}/inventory/issue-slips/new` },
-        ],
-      },
-      {
-        label: 'Reservations',
-        icon: Icons.inventory,
-        children: [
-          { label: 'Reservation List', path: `/${r}/inventory/reservations` },
-          { label: 'New Reservation', path: `/${r}/inventory/reservations/new` },
-        ],
-      },
+      { label: 'Issue Slips', path: `/${r}/inventory/issue-slips`, icon: Icons.inventory },
+      { label: 'Reservations', path: `/${r}/inventory/reservations`, icon: Icons.inventory },
       { label: 'Barcodes & Labels', path: `/${r}/inventory/barcodes`, icon: Icons.barcode },
     ],
   }
@@ -512,8 +464,6 @@ export default function Sidebar({ role = 'employee' }) {
     'RFQs': true,
     'Purchase Orders': true,
     'GRNs': true,
-    'Issue Slips': true,
-    'Reservations': true,
     Inspections: true,
     NCRs: true,
     'Outbound Fulfilment': true,
