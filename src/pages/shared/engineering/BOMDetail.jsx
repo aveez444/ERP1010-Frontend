@@ -117,6 +117,7 @@ export default function BOMDetail({ role = 'employee' }) {
   const [engineeringItems, setEngineeringItems] = useState([])
 
   const loadBom = useCallback(() => {
+    if (!id || id === 'new') return
     setLoading(true)
     setError(null)
     api.get(`/engineering/boms/${id}/tree/`)

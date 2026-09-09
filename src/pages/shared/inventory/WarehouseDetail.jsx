@@ -213,7 +213,7 @@ export default function WarehouseDetail({ role = 'employee' }) {
     setSaving(true)
     try {
       const payload = { ...locationForm, warehouse: id }
-      const res = await api.post('/inventory/storage-locations/', payload)
+      const res = await api.post('/inventory/bins/', payload)
       setLocations([...locations, res.data])
       setShowLocationModal(false)
       setLocationForm({ zone: '', rack: '', shelf: '', capacity: '', is_active: true })
@@ -245,7 +245,7 @@ export default function WarehouseDetail({ role = 'employee' }) {
 
     setSaving(true)
     try {
-      await api.patch(`/inventory/storage-locations/${editingLocation.id}/`, locationForm)
+      await api.patch(`/inventory/bins/${editingLocation.id}/`, locationForm)
       await fetchWarehouse()
       setShowLocationModal(false)
       setEditingLocation(null)
@@ -262,7 +262,7 @@ export default function WarehouseDetail({ role = 'employee' }) {
     if (!window.confirm('Delete this storage location?')) return
     setSaving(true)
     try {
-      await api.delete(`/inventory/storage-locations/${locationId}/`)
+      await api.delete(`/inventory/bins/${locationId}/`)
       setLocations(locations.filter(l => l.id !== locationId))
     } catch (err) {
       console.error('Error deleting location:', err)

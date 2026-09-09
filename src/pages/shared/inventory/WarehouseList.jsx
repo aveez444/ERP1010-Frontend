@@ -2,6 +2,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
+import banner from '../../../assets/dashboard-banner.png'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -46,6 +47,18 @@ function StatusBadge({ active }) {
       }} />
       {active ? 'Active' : 'Inactive'}
     </span>
+  )
+}
+
+function StatCard({ label, value }) {
+  return (
+    <div style={{
+      background: '#fff', border: `1px solid ${BORDER}`, borderRadius: 12,
+      padding: '20px 22px', boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+    }}>
+      <p style={{ margin: 0, fontSize: 12.5, color: '#64748b', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.04em' }}>{label}</p>
+      <h2 style={{ margin: '6px 0 0', fontSize: 30, fontWeight: 700, color: PRIMARY, letterSpacing: '-0.5px' }}>{value}</h2>
+    </div>
   )
 }
 
@@ -208,25 +221,92 @@ export default function WarehouseList({ role = 'employee' }) {
         .row-hover:hover { background: #f8fafc; }
       `}</style>
 
-      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '24px 20px 60px' }}>
+      <div style={{ maxWidth: 1320, margin: '0 auto', padding: '24px 20px 60px' }}>
 
-        {/* ── HEADER ── */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-          <div>
-            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: PRIMARY }}>Warehouses</h1>
-            <p style={{ margin: '4px 0 0', fontSize: 14, color: '#6b7280' }}>
-              Manage physical warehouses and storage locations
-            </p>
-          </div>
-          <div style={{ display: 'flex', gap: 10 }}>
-            <button className="btn-outline" style={btnOutline} onClick={fetchWarehouses}>
-              <Icon d={ic.refresh} size={14} color="#374151" /> Refresh
-            </button>
-            {isManager && (
-              <button className="btn-primary" style={btnPrimary} onClick={() => navigate(`/${role}/inventory/warehouses/new`)}>
-                <Icon d={ic.plus} size={14} color="#fff" /> New Warehouse
+        {/* ── BANNER ── */}
+        <div style={{
+          backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          borderRadius: 16,
+          padding: '28px 32px 105px',
+          position: 'relative',
+          marginBottom: 72,
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'relative', zIndex: 2 }}>
+            <div>
+              <p style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1, color: 'rgba(255,255,255,.65)', margin: '0 0 6px', textTransform: 'uppercase' }}>
+                Inventory & Storage
+              </p>
+              <h1 style={{ color: '#fff', fontSize: 26, margin: 0, fontWeight: 700, letterSpacing: '-0.3px' }}>
+                Warehouses & Storage Locations
+              </h1>
+              <p style={{ color: 'rgba(255,255,255,.8)', fontSize: 14, margin: '6px 0 0' }}>
+                Manage physical warehouses, storage zones, aisles, and bin locations
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button
+                onClick={fetchWarehouses}
+                style={{
+                  background: 'rgba(255,255,255,0.15)',
+                  border: '1px solid rgba(255,255,255,0.3)',
+                  padding: '10px 18px',
+                  borderRadius: 9,
+                  fontWeight: 600,
+                  fontSize: 13,
+                  cursor: 'pointer',
+                  color: '#fff',
+                  fontFamily: FONT,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  backdropFilter: 'blur(4px)',
+                }}
+              >
+                <Icon d={ic.refresh} size={14} color="#fff" /> Refresh
               </button>
-            )}
+              <button
+                onClick={() => navigate(`/${role}/inventory/warehouses/new`)}
+                style={{
+                  background: '#fff',
+                  border: 'none',
+                  padding: '10px 22px',
+                  borderRadius: 9,
+                  fontWeight: 700,
+                  fontSize: 13.5,
+                  cursor: 'pointer',
+                  color: PRIMARY,
+                  fontFamily: FONT,
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                }}
+              >
+                <Icon d={ic.plus} size={15} color={PRIMARY} /> New Warehouse
+              </button>
+            </div>
+          </div>
+
+          {/* ── STAT CARDS ── */}
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(4, 1fr)',
+            gap: 16,
+            position: 'absolute',
+            bottom: -50,
+            left: 32,
+            right: 32,
+          }}>
+            {[
+              { label: 'Total Warehouses', value: warehouses.length },
+              { label: 'Active Facilities', value: warehouses.filter(w => w.is_active).length },
+              { label: 'Inactive', value: warehouses.filter(w => !w.is_active).length },
+              { label: 'Storage Status', value: warehouses.length > 0 ? 'Operational' : 'None' },
+            ].map((card, i) => (
+              <StatCard key={i} label={card.label} value={card.value} />
+            ))}
           </div>
         </div>
 

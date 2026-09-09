@@ -79,7 +79,7 @@ export default function POCreate({ role = 'employee' }) {
   useEffect(() => {
     setLoadingRefs(true)
     Promise.all([
-      api.get('/purchase/vendor-quotations/?is_selected=true').catch(() => ({ data: [] })),
+      api.get('/purchase/quotations/?status=SELECTED').catch(() => ({ data: [] })),
       api.get('/projects/').catch(() => ({ data: [] })),
     ])
       .then(([qRes, pRes]) => {
@@ -97,7 +97,7 @@ export default function POCreate({ role = 'employee' }) {
     }
     setLoadingQuotation(true)
     try {
-      const res = await api.get(`/purchase/vendor-quotations/${quotationId}/`)
+      const res = await api.get(`/purchase/quotations/${quotationId}/`)
       setQuotationDetail(res.data)
       if (res.data?.payment_terms) {
         setForm(f => ({ ...f, payment_terms: res.data.payment_terms }))

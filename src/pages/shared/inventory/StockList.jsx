@@ -2,6 +2,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
+import banner from '../../../assets/dashboard-banner.png'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -114,6 +115,8 @@ export default function StockList({ role = 'employee' }) {
   const [qcStatusFilter, setQcStatusFilter] = useState('')
   const [warehouses, setWarehouses] = useState([])
   const [showBelowReorder, setShowBelowReorder] = useState(false)
+  const [stockAlerts, setStockAlerts] = useState([])
+  const [showAlertBanner, setShowAlertBanner] = useState(true)
 
   // Pagination
   const [page, setPage] = useState(1)
@@ -129,6 +132,20 @@ export default function StockList({ role = 'employee' }) {
       })
       .catch(e => console.error('Error loading warehouses:', e))
   }, [])
+
+  // Fetch stock alerts
+  const fetchStockAlerts = useCallback(async () => {
+    try {
+      const res = await api.get('/inventory/stock-alerts/')
+      setStockAlerts(Array.isArray(res.data) ? res.data : [])
+    } catch (err) {
+      console.error('Error fetching stock alerts:', err)
+    }
+  }, [])
+
+  useEffect(() => {
+    fetchStockAlerts()
+  }, [fetchStockAlerts])
 
   const fetchStock = useCallback(async () => {
     setLoading(true)
@@ -247,42 +264,208 @@ export default function StockList({ role = 'employee' }) {
 
       <div style={{ maxWidth: 1320, margin: '0 auto', padding: '24px 20px 60px' }}>
 
-        {/* ── HEADER ── */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-          <div>
-            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: PRIMARY }}>Stock Inventory</h1>
-            <p style={{ margin: '4px 0 0', fontSize: 14, color: '#6b7280' }}>
-              Real-time stock availability across warehouses
-            </p>
+        {/* ── BANNER ── */}
+        <div style={{
+          backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          borderRadius: 16,
+          padding: '28px 32px 105px',
+          position: 'relative',
+          marginBottom: 72,
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'relative', zIndex: 2 }}>
+            <div>
+              <p style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1, color: 'rgba(255,255,255,.65)', margin: '0 0 6px', textTransform: 'uppercase' }}>
+                Inventory Management
+              </p>
+              <h1 style={{ color: '#fff', fontSize: 26, margin: 0, fontWeight: 700, letterSpacing: '-0.3px' }}>
+                Stock Inventory
+              </h1>
+              <p style={{ color: 'rgba(255,255,255,.8)', fontSize: 14, margin: '6px 0 0' }}>
+                Real-time stock availability, batch tracking, and buffer control across warehouses
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button
+                onClick={fetchStock}
+                style={{
+                  background: 'rgba(255,255,255,0.15)',
+                  border: '1px solid rgba(255,255,255,0.3)',
+                  padding: '10px 18px',
+                  borderRadius: 9,
+                  fontWeight: 600,
+                  fontSize: 13,
+                  cursor: 'pointer',
+                  color: '#fff',
+                  fontFamily: FONT,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  backdropFilter: 'blur(4px)',
+                }}
+              >
+                <Icon d={ic.refresh} size={14} color="#fff" /> Refresh
+              </button>
+              <button
+                onClick={() => setShowBelowReorder(!showBelowReorder)}
+                style={{
+                  background: showBelowReorder ? '#dc2626' : 'rgba(255,255,255,0.15)',
+                  border: `1px solid ${showBelowReorder ? '#dc2626' : 'rgba(255,255,255,0.3)'}`,
+                  padding: '10px 18px',
+                  borderRadius: 9,
+                  fontWeight: 600,
+                  fontSize: 13,
+                  cursor: 'pointer',
+                  color: '#fff',
+                  fontFamily: FONT,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  backdropFilter: 'blur(4px)',
+                }}
+              >
+                <Icon d={ic.alertTriangle} size={14} color="#fff" /> {showBelowReorder ? 'Show All' : 'Below Reorder'}
+              </button>
+              <button
+                onClick={() => navigate(`/${role}/inventory/items/new`)}
+                style={{
+                  background: '#fff',
+                  border: 'none',
+                  padding: '10px 22px',
+                  borderRadius: 9,
+                  fontWeight: 700,
+                  fontSize: 13.5,
+                  cursor: 'pointer',
+                  color: PRIMARY,
+                  fontFamily: FONT,
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                }}
+              >
+                <Icon d={ic.box} size={15} color={PRIMARY} /> New Item
+              </button>
+            </div>
           </div>
-          <div style={{ display: 'flex', gap: 10 }}>
-            <button className="btn-outline" style={btnOutline} onClick={fetchStock}>
-              <Icon d={ic.refresh} size={14} color="#374151" /> Refresh
-            </button>
-            <button
-              className="btn-outline"
-              style={{ ...btnOutline, background: showBelowReorder ? PRIMARY : '#fff', color: showBelowReorder ? '#fff' : '#374151' }}
-              onClick={() => setShowBelowReorder(!showBelowReorder)}
-            >
-              <Icon d={ic.alertTriangle} size={14} color={showBelowReorder ? '#fff' : '#c8860a'} /> Below Reorder
-            </button>
+
+          {/* ── STAT CARDS ── */}
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(4, 1fr)',
+            gap: 16,
+            position: 'absolute',
+            bottom: -50,
+            left: 32,
+            right: 32,
+          }}>
+            {[
+              ['Total Items', stockData.length, false],
+              ['Below Reorder', stockAlerts.length > 0 ? stockAlerts.length : stockData.filter(i => i.below_reorder).length, true],
+              ['Unique Items', new Set(stockData.map(i => i.item_id)).size, false],
+              ['Warehouses', warehouses.length, false],
+            ].map(([label, value, isAlert]) => (
+              <div key={label} style={{
+                background: '#fff', border: `1px solid ${BORDER}`, borderRadius: 12,
+                padding: '20px 22px', boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+              }}>
+                <p style={{ margin: 0, fontSize: 12.5, color: '#64748b', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.04em' }}>{label}</p>
+                <h2 style={{ margin: '6px 0 0', fontSize: 30, fontWeight: 700, color: isAlert && value > 0 ? '#dc2626' : PRIMARY, letterSpacing: '-0.5px' }}>{value}</h2>
+              </div>
+            ))}
           </div>
         </div>
 
-        {/* ── STATS ── */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 24 }}>
-          {[
-            ['Total Items', stockData.length],
-            ['Below Reorder', stockData.filter(i => i.below_reorder).length],
-            ['Unique Items', new Set(stockData.map(i => i.item_id)).size],
-            ['Warehouses', warehouses.length],
-          ].map(([label, value]) => (
-            <div key={label} style={card}>
-              <p style={{ margin: 0, fontSize: 12, color: '#64748b', fontWeight: 500 }}>{label}</p>
-              <h2 style={{ margin: '4px 0 0', fontSize: 28, fontWeight: 700, color: PRIMARY }}>{value}</h2>
+        {/* ── STOCK ALERTS BANNER ── */}
+        {stockAlerts.length > 0 && (
+          <div style={{
+            background: '#fff', border: '1.5px solid #fecaca', borderRadius: 14,
+            padding: '18px 22px', marginBottom: 24, boxShadow: '0 1px 6px rgba(220,38,38,0.08)',
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }}
+                 onClick={() => setShowAlertBanner(!showAlertBanner)}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div style={{
+                  background: '#fef2f2', width: 36, height: 36, borderRadius: '50%',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                }}>
+                  <Icon d={ic.alertTriangle} size={18} color="#dc2626" />
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#991b1b' }}>
+                    Stock Alerts: {stockAlerts.length} Item(s) Below Reorder Level
+                  </h3>
+                  <p style={{ margin: '2px 0 0', fontSize: 12.5, color: '#b91c1c' }}>
+                    These items have breached safe buffer thresholds and require procurement reorder.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                style={{
+                  background: 'none', border: 'none', cursor: 'pointer',
+                  color: '#991b1b', fontSize: 12.5, fontWeight: 600,
+                }}
+              >
+                {showAlertBanner ? 'Collapse ▲' : 'Expand Details ▼'}
+              </button>
             </div>
-          ))}
-        </div>
+
+            {showAlertBanner && (
+              <div style={{ marginTop: 16, overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
+                  <thead>
+                    <tr style={{ background: '#fef2f2', color: '#991b1b', textAlign: 'left' }}>
+                      <th style={{ padding: '8px 12px', borderRadius: '6px 0 0 6px' }}>Item</th>
+                      <th style={{ padding: '8px 12px' }}>Available</th>
+                      <th style={{ padding: '8px 12px' }}>Reorder Level</th>
+                      <th style={{ padding: '8px 12px' }}>Shortfall</th>
+                      <th style={{ padding: '8px 12px' }}>Recommended Reorder</th>
+                      <th style={{ padding: '8px 12px', textAlign: 'right', borderRadius: '0 6px 6px 0' }}>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {stockAlerts.map(alert => (
+                      <tr key={alert.item_id} style={{ borderBottom: '1px solid #fee2e2' }}>
+                        <td style={{ padding: '8px 12px', fontWeight: 600, color: '#111827' }}>
+                          {alert.item_code} — {alert.item_name}
+                        </td>
+                        <td style={{ padding: '8px 12px', color: '#dc2626', fontWeight: 700 }}>
+                          {fmt(alert.available_qty)} {alert.uom}
+                        </td>
+                        <td style={{ padding: '8px 12px', color: '#475569' }}>
+                          {fmt(alert.reorder_level)} {alert.uom}
+                        </td>
+                        <td style={{ padding: '8px 12px', color: '#dc2626', fontWeight: 600 }}>
+                          {fmt(alert.shortfall)} {alert.uom}
+                        </td>
+                        <td style={{ padding: '8px 12px', color: '#16a34a', fontWeight: 600 }}>
+                          {fmt(alert.reorder_qty)} {alert.uom}
+                        </td>
+                        <td style={{ padding: '8px 12px', textAlign: 'right' }}>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              navigate(`/${role}/purchase/indents/new`)
+                            }}
+                            style={{
+                              background: '#dc2626', color: '#fff', border: 'none',
+                              padding: '4px 10px', borderRadius: 6, fontSize: 11.5,
+                              fontWeight: 600, cursor: 'pointer',
+                            }}
+                          >
+                            Create Indent
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* ── TABLE CARD ── */}
         <div style={card}>

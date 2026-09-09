@@ -2,6 +2,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
+import banner from '../../../assets/dashboard-banner.png'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -27,6 +28,8 @@ const ic = {
   package: 'M16.5 9.4l-9-5.19M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16zM3.27 6.96L12 12.01l8.73-5.05M12 22.08V12',
   alertTriangle: 'M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01',
   eye: 'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  plus: 'M12 5v14M5 12h14',
+  play: 'M5 3l14 9-14 9V3z',
 }
 
 const STATUS_COLORS = {
@@ -65,17 +68,36 @@ const STAT_CARDS = [
   { label: 'Failed', key: 'failed' },
 ]
 
-function StatCard({ label, value }) {
+function StatCard({ label, value, subtext, highlight = false, alert = false }) {
   return (
-    <div style={{
-      background: '#fff', border: `1px solid ${BORDER}`, borderRadius: 12,
-      padding: '18px 20px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)',
-    }}>
-      <p style={{ margin: 0, fontSize: 12, color: '#64748b', fontWeight: 500 }}>{label}</p>
-      <h2 style={{ margin: '4px 0 0', fontSize: 28, fontWeight: 700, color: PRIMARY }}>{value}</h2>
+    <div
+      style={{
+        background: '#fff',
+        border: `1px solid ${alert ? '#fecaca' : highlight ? '#fed7aa' : BORDER}`,
+        borderRadius: 12,
+        padding: '16px 20px',
+        boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+      }}
+    >
+      <div style={{ fontSize: 12, color: '#64748b', fontWeight: 500, marginBottom: 4 }}>{label}</div>
+      <div
+        style={{
+          fontSize: 24,
+          fontWeight: 700,
+          color: alert ? '#dc2626' : highlight ? '#ea580c' : PRIMARY,
+          lineHeight: 1.2,
+        }}
+      >
+        {value}
+      </div>
+      {subtext && <div style={{ fontSize: 11.5, color: '#94a3b8', marginTop: 3 }}>{subtext}</div>}
     </div>
   )
 }
+
 
 const card = {
   background: '#fff', border: `1px solid ${BORDER}`, borderRadius: 14,
@@ -134,10 +156,36 @@ export default function MRPRuns() {
   const [statusFilter, setStatusFilter] = useState('')
   const [projects, setProjects] = useState([])
 
+  // New MRP Run Modal
+  const [showRunModal, setShowRunModal] = useState(false)
+  const [selectedProjectId, setSelectedProjectId] = useState('')
+  const [runningMrp, setRunningMrp] = useState(false)
+  const [runModalError, setRunModalError] = useState(null)
+
   // Pagination
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
   const PAGE_SIZE = 20
+
+  const handleStartMrp = async (e) => {
+    e.preventDefault()
+    if (!selectedProjectId) {
+      alert('Please select a project.')
+      return
+    }
+    setRunningMrp(true)
+    setRunModalError(null)
+    try {
+      const res = await api.post('/mrp/runs/run/', { project_id: selectedProjectId })
+      setShowRunModal(false)
+      navigate(`/manager/mrp/runs/${res.data.id}`)
+    } catch (err) {
+      console.error('Failed to trigger MRP run:', err)
+      setRunModalError(err.response?.data?.detail || 'Failed to start MRP run. Please ensure the project has an assigned BOM.')
+    } finally {
+      setRunningMrp(false)
+    }
+  }
 
   const fetchRuns = useCallback(async () => {
     setLoading(true)
@@ -274,29 +322,105 @@ export default function MRPRuns() {
 
       <div style={{ maxWidth: 1320, margin: '0 auto', padding: '24px 20px 60px' }}>
 
-        {/* ── HEADER ── */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-          <div>
-            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: PRIMARY }}>MRP Runs</h1>
-            <p style={{ margin: '4px 0 0', fontSize: 14, color: '#6b7280' }}>
-              Material Requirements Planning runs for all projects
-            </p>
+        {/* ── BANNER ── */}
+        <div style={{
+          backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          borderRadius: 16,
+          padding: '28px 32px 105px',
+          position: 'relative',
+          marginBottom: 72,
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'relative', zIndex: 2 }}>
+            <div>
+              <p style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1, color: 'rgba(255,255,255,.65)', margin: '0 0 6px', textTransform: 'uppercase' }}>
+                Material Requirements Planning
+              </p>
+              <h1 style={{ color: '#fff', fontSize: 26, margin: 0, fontWeight: 700, letterSpacing: '-0.3px' }}>
+                MRP Runs
+              </h1>
+              <p style={{ color: 'rgba(255,255,255,.8)', fontSize: 14, margin: '6px 0 0' }}>
+                Simulate gross-to-net material demand, detect BOM shortages, and generate automated purchase indents
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button
+                onClick={fetchRuns}
+                style={{
+                  background: 'rgba(255,255,255,0.15)',
+                  border: '1px solid rgba(255,255,255,0.3)',
+                  padding: '10px 18px',
+                  borderRadius: 9,
+                  fontWeight: 600,
+                  fontSize: 13,
+                  cursor: 'pointer',
+                  color: '#fff',
+                  fontFamily: FONT,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  backdropFilter: 'blur(4px)',
+                }}
+              >
+                <Icon d={ic.refresh} size={14} color="#fff" /> Refresh
+              </button>
+              <button
+                onClick={() => {
+                  setShowRunModal(true)
+                  if (projects.length > 0 && !selectedProjectId) {
+                    setSelectedProjectId(projects[0].id)
+                  }
+                }}
+                style={{
+                  background: '#fff',
+                  border: 'none',
+                  padding: '10px 20px',
+                  borderRadius: 9,
+                  fontWeight: 700,
+                  fontSize: 13.5,
+                  cursor: 'pointer',
+                  color: PRIMARY,
+                  fontFamily: FONT,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+                }}
+              >
+                <Icon d={ic.plus} size={14} color={PRIMARY} /> + Run MRP
+              </button>
+            </div>
           </div>
-          <button
-            className="btn-outline"
-            style={btnOutline}
-            onClick={fetchRuns}
-          >
-            <Icon d={ic.refresh} size={14} color="#374151" /> Refresh
-          </button>
+
+          {/* Floating Stat Cards */}
+          <div style={{
+            position: 'absolute',
+            bottom: -50,
+            left: 32,
+            right: 32,
+            display: 'grid',
+            gridTemplateColumns: 'repeat(4, 1fr)',
+            gap: 16,
+            zIndex: 3,
+          }}>
+            <StatCard label="Total Runs" value={stats.total} subtext="Historical MRP calculations" />
+            <StatCard label="Completed" value={stats.completed} subtext="Successfully executed" />
+            <StatCard
+              label="With Shortages"
+              value={stats.shortages}
+              subtext="Requiring procurement indents"
+              alert={stats.shortages > 0}
+            />
+            <StatCard
+              label="Failed Runs"
+              value={stats.failed}
+              subtext="Aborted or calculation errors"
+              alert={stats.failed > 0}
+            />
+          </div>
         </div>
 
-        {/* ── STATS ── */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 24 }}>
-          {STAT_CARDS.map((card, i) => (
-            <StatCard key={i} label={card.label} value={stats[card.key]} />
-          ))}
-        </div>
 
         {/* ── TABLE CARD ── */}
         <div style={card}>
@@ -533,6 +657,116 @@ export default function MRPRuns() {
           )}
         </div>
       </div>
+
+      {/* ── RUN MRP MODAL ── */}
+      {showRunModal && (
+        <div style={{
+          position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000,
+          backdropFilter: 'blur(3px)', padding: 20,
+        }}
+        onClick={() => setShowRunModal(false)}
+        >
+          <div
+            style={{
+              background: '#fff', borderRadius: 16, width: '100%', maxWidth: 520,
+              padding: '26px 28px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.15)',
+            }}
+            onClick={e => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
+              <div>
+                <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: PRIMARY }}>
+                  Trigger New MRP Run
+                </h2>
+                <p style={{ margin: '4px 0 0', fontSize: 13, color: '#64748b' }}>
+                  Calculate material requirements against warehouse stock for a project.
+                </p>
+              </div>
+              <button
+                onClick={() => setShowRunModal(false)}
+                style={{
+                  background: 'none', border: 'none', cursor: 'pointer',
+                  color: '#94a3b8', fontSize: 20, padding: 0,
+                }}
+              >
+                ✕
+              </button>
+            </div>
+
+            {runModalError && (
+              <div style={{
+                background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 8,
+                padding: '10px 14px', marginBottom: 16, color: '#991b1b', fontSize: 13,
+                display: 'flex', alignItems: 'center', gap: 8,
+              }}>
+                <Icon d={ic.alertTriangle} size={16} color="#dc2626" />
+                <div>{runModalError}</div>
+              </div>
+            )}
+
+            <form onSubmit={handleStartMrp}>
+              <div style={{ marginBottom: 20 }}>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#475569', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '.04em' }}>
+                  Select Project *
+                </label>
+                <select
+                  className="filter-input"
+                  value={selectedProjectId}
+                  onChange={e => setSelectedProjectId(e.target.value)}
+                  style={{ width: '100%', padding: '10px 14px', borderRadius: 8, border: `1.5px solid ${BORDER}` }}
+                >
+                  <option value="">-- Choose a Project --</option>
+                  {projects.map(p => (
+                    <option key={p.id} value={p.id}>
+                      {p.project_number} — {p.name}
+                    </option>
+                  ))}
+                </select>
+                <span style={{ fontSize: 12, color: '#64748b', marginTop: 6, display: 'block' }}>
+                  Note: The project must have an assigned, approved Bill of Materials (BOM).
+                </span>
+              </div>
+
+              <div style={{
+                background: '#f8fafc', border: `1px solid ${BORDER}`, borderRadius: 10,
+                padding: '12px 14px', marginBottom: 22, fontSize: 12.5, color: '#475569',
+              }}>
+                ⚙️ <strong>MRP will automatically:</strong>
+                <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+                  <li>Explode multi-level BOM components</li>
+                  <li>Compare requirements against real-time stock</li>
+                  <li>Calculate net shortages and generate stock reservations</li>
+                </ul>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+                <button
+                  type="button"
+                  className="btn-outline"
+                  style={btnOutline}
+                  onClick={() => setShowRunModal(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={runningMrp || !selectedProjectId}
+                  className="btn-primary"
+                  style={{
+                    ...btnPrimary,
+                    opacity: runningMrp || !selectedProjectId ? 0.65 : 1,
+                    cursor: runningMrp || !selectedProjectId ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  <Icon d={ic.play} size={14} color="#fff" />
+                  {runningMrp ? 'Calculating Requirements...' : 'Run MRP Now'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

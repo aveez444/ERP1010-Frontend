@@ -142,6 +142,11 @@ const Icons = {
       <path d="M8 8h8v8H8z" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   ),
+  barcode: (
+    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+      <path d="M3 5v14M7 5v14M11 5v14M15 5v14M17 5v14M21 5v14" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  ),
   // QC Icons
   quality: (
     <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
@@ -249,29 +254,36 @@ const buildNavModules = (role) => {
   }
 
   // ── ENGINEERING MODULE ──
+  const isManager = role === 'manager'
   const engineering = {
     moduleLabel: 'Engineering',
     modulePath: `/${r}/engineering`,
-    items: [
-      // Items section - dropdown
-      {
-        label: 'Items',
-        icon: Icons.engineering,
-        children: [
-          { label: 'Items List', path: `/${r}/engineering/items/list` },
-          { label: 'Create Item', path: `/${r}/engineering/items/new` },
+    items: isManager
+      ? [
+          // Items section - dropdown for Manager
+          {
+            label: 'Items',
+            icon: Icons.engineering,
+            children: [
+              { label: 'Items List', path: `/${r}/engineering/items/list` },
+              { label: 'Create Item', path: `/${r}/engineering/items/new` },
+            ],
+          },
+          // BOMs section - dropdown for Manager
+          {
+            label: 'BOMs',
+            icon: Icons.bom,
+            children: [
+              { label: 'BOM List', path: `/${r}/engineering/boms/list` },
+              { label: 'Create BOM', path: `/${r}/engineering/boms/new` },
+            ],
+          },
+        ]
+      : [
+          // View-only direct links for Employee
+          { label: 'Items', path: `/${r}/engineering/items/list`, icon: Icons.engineering },
+          { label: 'BOMs', path: `/${r}/engineering/boms/list`, icon: Icons.bom },
         ],
-      },
-      // BOMs section - dropdown
-      {
-        label: 'BOMs',
-        icon: Icons.bom,
-        children: [
-          { label: 'BOM List', path: `/${r}/engineering/boms/list` },
-          { label: 'Create BOM', path: `/${r}/engineering/boms/new` },
-        ],
-      },
-    ],
   }
 
   // ── PROJECTS MODULE (Manager Only) ──
@@ -296,7 +308,6 @@ const buildNavModules = (role) => {
     modulePath: `/${r}/mrp`,
     items: [
       { label: 'MRP Runs', path: `/${r}/mrp/runs`, icon: Icons.mrp },
-      { label: 'MRP Run Detail', path: `/${r}/mrp/runs/:id`, icon: Icons.mrp },
     ],
   }
 
@@ -337,6 +348,14 @@ const buildNavModules = (role) => {
           { label: 'Create GRN', path: `/${r}/purchase/grns/new` },
         ],
       },
+      {
+        label: 'Invoices',
+        icon: Icons.purchase,
+        children: [
+          { label: 'Invoice List', path: `/${r}/purchase/invoices` },
+          { label: 'Record Invoice', path: `/${r}/purchase/invoices/new` },
+        ],
+      },
     ],
   }
 
@@ -354,6 +373,7 @@ const buildNavModules = (role) => {
         icon: Icons.inventory,
         children: [
           { label: 'Issue Slip List', path: `/${r}/inventory/issue-slips` },
+          { label: 'New Issue Slip', path: `/${r}/inventory/issue-slips/new` },
         ],
       },
       {
@@ -361,8 +381,10 @@ const buildNavModules = (role) => {
         icon: Icons.inventory,
         children: [
           { label: 'Reservation List', path: `/${r}/inventory/reservations` },
+          { label: 'New Reservation', path: `/${r}/inventory/reservations/new` },
         ],
       },
+      { label: 'Barcodes & Labels', path: `/${r}/inventory/barcodes`, icon: Icons.barcode },
     ],
   }
 
@@ -370,7 +392,31 @@ const buildNavModules = (role) => {
   const quality = {
     moduleLabel: 'Quality Control',
     modulePath: `/${r}/qc`,
-    items: [
+    items: role === 'manager' ? [
+      {
+        label: 'Inspections',
+        icon: Icons.quality,
+        children: [
+          { label: 'Inspection List', path: `/${r}/qc/inspections` },
+        ],
+      },
+      {
+        label: 'NCRs',
+        icon: Icons.quality,
+        children: [
+          { label: 'NCR List', path: `/${r}/qc/ncrs` },
+        ],
+      },
+      {
+        label: 'Inspection Plans',
+        icon: Icons.engineering,
+        children: [
+          { label: 'Plan Templates', path: `/${r}/qc/plans` },
+          { label: 'Create Plan', path: `/${r}/qc/plans/new` },
+        ],
+      },
+      { label: 'QC Analytics', path: `/${r}/qc/analytics`, icon: Icons.reports },
+    ] : [
       {
         label: 'Inspections',
         icon: Icons.quality,

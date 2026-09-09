@@ -2,6 +2,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
+import banner from '../../../assets/dashboard-banner.png'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -72,10 +73,10 @@ function StatCard({ label, value }) {
   return (
     <div style={{
       background: '#fff', border: `1px solid ${BORDER}`, borderRadius: 12,
-      padding: '18px 20px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)',
+      padding: '20px 22px', boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
     }}>
-      <p style={{ margin: 0, fontSize: 12, color: '#64748b', fontWeight: 500 }}>{label}</p>
-      <h2 style={{ margin: '4px 0 0', fontSize: 28, fontWeight: 700, color: PRIMARY }}>{value}</h2>
+      <p style={{ margin: 0, fontSize: 12.5, color: '#64748b', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.04em' }}>{label}</p>
+      <h2 style={{ margin: '6px 0 0', fontSize: 30, fontWeight: 700, color: PRIMARY, letterSpacing: '-0.5px' }}>{value}</h2>
     </div>
   )
 }
@@ -281,31 +282,86 @@ export default function Reservations({ role = 'employee' }) {
 
       <div style={{ maxWidth: 1320, margin: '0 auto', padding: '24px 20px 60px' }}>
 
-        {/* ── HEADER ── */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-          <div>
-            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: PRIMARY }}>Stock Reservations</h1>
-            <p style={{ margin: '4px 0 0', fontSize: 14, color: '#6b7280' }}>
-              Soft-lock stock for projects (MRP auto-creates pending reservations)
-            </p>
-          </div>
-          <div style={{ display: 'flex', gap: 10 }}>
-            <button className="btn-outline" style={btnOutline} onClick={fetchReservations}>
-              <Icon d={ic.refresh} size={14} color="#374151" /> Refresh
-            </button>
-            {isManager && (
-              <button className="btn-primary" style={btnPrimary} onClick={() => navigate(`/${role}/inventory/reservations/new`)}>
-                <Icon d={ic.lock} size={14} color="#fff" /> New Reservation
+        {/* ── BANNER ── */}
+        <div style={{
+          backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          borderRadius: 16,
+          padding: '28px 32px 105px',
+          position: 'relative',
+          marginBottom: 72,
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'relative', zIndex: 2 }}>
+            <div>
+              <p style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1, color: 'rgba(255,255,255,.65)', margin: '0 0 6px', textTransform: 'uppercase' }}>
+                Inventory Allocation
+              </p>
+              <h1 style={{ color: '#fff', fontSize: 26, margin: 0, fontWeight: 700, letterSpacing: '-0.3px' }}>
+                Stock Reservations
+              </h1>
+              <p style={{ color: 'rgba(255,255,255,.8)', fontSize: 14, margin: '6px 0 0' }}>
+                Soft-lock inventory for projects, production orders, and MRP allocations
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button
+                onClick={fetchReservations}
+                style={{
+                  background: 'rgba(255,255,255,0.15)',
+                  border: '1px solid rgba(255,255,255,0.3)',
+                  padding: '10px 18px',
+                  borderRadius: 9,
+                  fontWeight: 600,
+                  fontSize: 13,
+                  cursor: 'pointer',
+                  color: '#fff',
+                  fontFamily: FONT,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  backdropFilter: 'blur(4px)',
+                }}
+              >
+                <Icon d={ic.refresh} size={14} color="#fff" /> Refresh
               </button>
-            )}
+              <button
+                onClick={() => navigate(`/${role}/inventory/reservations/new`)}
+                style={{
+                  background: '#fff',
+                  border: 'none',
+                  padding: '10px 22px',
+                  borderRadius: 9,
+                  fontWeight: 700,
+                  fontSize: 13.5,
+                  cursor: 'pointer',
+                  color: PRIMARY,
+                  fontFamily: FONT,
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                }}
+              >
+                <Icon d={ic.lock} size={15} color={PRIMARY} /> New Reservation
+              </button>
+            </div>
           </div>
-        </div>
 
-        {/* ── STATS ── */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 24 }}>
-          {STAT_CARDS.map((card, i) => (
-            <StatCard key={i} label={card.label} value={stats[card.key]} />
-          ))}
+          {/* ── STAT CARDS ── */}
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(4, 1fr)',
+            gap: 16,
+            position: 'absolute',
+            bottom: -50,
+            left: 32,
+            right: 32,
+          }}>
+            {STAT_CARDS.map((card, i) => (
+              <StatCard key={i} label={card.label} value={stats[card.key]} />
+            ))}
+          </div>
         </div>
 
         {/* ── TABLE CARD ── */}

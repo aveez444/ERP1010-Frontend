@@ -240,7 +240,7 @@ export default function GRNDetail({ role = 'employee' }) {
               <button
                 className="btn-outline"
                 style={btnOutline}
-                onClick={() => navigate(`/qc/inspections?reference_id=${grn.id}`)}
+                onClick={() => navigate(`/${role}/qc/inspections?reference_id=${grn.id}`)}
               >
                 <Icon d={ic.eye} size={14} color="#374151" /> View QC Inspections
               </button>

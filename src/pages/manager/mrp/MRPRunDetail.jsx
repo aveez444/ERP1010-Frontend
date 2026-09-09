@@ -3,6 +3,7 @@ import { useState, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from '../../../api/axios'
+import banner from '../../../assets/dashboard-banner.png'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -153,7 +154,7 @@ export default function MRPRunDetail({ role = 'manager' }) {
       setSelectedLines([])
       // Navigate to the created indent
       if (data.indent?.id) {
-        navigate(`/purchase/indents/${data.indent.id}`)
+        navigate(`/${role}/purchase/indents/${data.indent.id}`)
       } else {
         refetch()
       }
@@ -307,64 +308,143 @@ export default function MRPRunDetail({ role = 'manager' }) {
 
       <div style={{ maxWidth: 1320, margin: '0 auto', padding: '24px 20px 60px' }}>
 
-        {/* ── HEADER ── */}
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 18 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <button
-              onClick={() => navigate('/manager/mrp/runs')}
-              className="btn-outline"
-              style={{ ...btnOutline, width: 34, height: 34, padding: 0, justifyContent: 'center' }}
-            >
-              <Icon d={ic.arrowLeft} size={16} color="#6b7280" />
-            </button>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>
-                  {run.run_number}
-                </h1>
-                <StatusBadge status={run.status} />
-              </div>
-              <p style={{ margin: '4px 0 0', fontSize: 13, color: '#6b7280' }}>
-                {run.project_name} · BOM: {run.bom_name} (v{run.bom_version})
-                {run.run_by_name && <> · Run by: {run.run_by_name}</>}
-              </p>
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button className="btn-outline" style={btnOutline} onClick={handleExport}>
-              <Icon d={ic.download} size={14} color="#374151" /> Export
-            </button>
-            {isManager && run.status === 'COMPLETED' && hasShortages && (
-              <button className="btn-primary" style={btnPrimary} onClick={() => setShowConvertModal(true)}>
-                <Icon d={ic.package} size={14} color="#fff" /> Convert to Indent
+        {/* ── BANNER ── */}
+        <div style={{
+          backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          borderRadius: 16,
+          padding: '28px 32px 105px',
+          position: 'relative',
+          marginBottom: 72,
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'relative', zIndex: 2 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+              <button
+                onClick={() => navigate('/manager/mrp/runs')}
+                style={{
+                  background: 'rgba(255,255,255,0.15)',
+                  border: '1px solid rgba(255,255,255,0.3)',
+                  width: 38,
+                  height: 38,
+                  borderRadius: 9,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  color: '#fff',
+                  backdropFilter: 'blur(4px)',
+                }}
+                title="Back to MRP Runs"
+              >
+                <Icon d={ic.arrowLeft} size={18} color="#fff" />
               </button>
-            )}
-          </div>
-        </div>
+              <div>
+                <p style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1, color: 'rgba(255,255,255,.65)', margin: '0 0 6px', textTransform: 'uppercase' }}>
+                  Material Requirements Planning · Run Summary
+                </p>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <h1 style={{ color: '#fff', fontSize: 26, margin: 0, fontWeight: 700, letterSpacing: '-0.3px' }}>
+                    {run.run_number}
+                  </h1>
+                  <StatusBadge status={run.status} />
+                </div>
+                <p style={{ color: 'rgba(255,255,255,.8)', fontSize: 13.5, margin: '6px 0 0' }}>
+                  {run.project_name} · BOM: {run.bom_name} (v{run.bom_version})
+                  {run.run_by_name && <> · Run by: {run.run_by_name}</>}
+                </p>
+              </div>
+            </div>
 
-        {/* ── SUMMARY CARDS ── */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 18 }}>
-          <MetricCard label="Total Items" value={run.total_items} />
-          <MetricCard 
-            label="Items with Shortage" 
-            value={run.items_with_shortage} 
-            color={hasShortages ? '#dc2626' : '#16a34a'} 
-          />
-          <MetricCard 
-            label="Total Shortage Value" 
-            value={`₹${fmt(run.total_shortage_value)}`} 
-            color={hasShortages ? '#dc2626' : '#16a34a'} 
-          />
-          <div style={card}>
-            <p style={{ margin: '0 0 4px', fontSize: 12, color: '#6b7280', fontWeight: 500 }}>Run Details</p>
-            <div style={{ fontSize: 12.5, color: '#374151' }}>
-              <div>Run at: {fmtDate(run.run_at)}</div>
-              {run.completed_at && <div>Completed: {fmtDate(run.completed_at)}</div>}
-              {run.notes && <div style={{ color: '#9ca3af', marginTop: 4 }}>{run.notes}</div>}
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button
+                onClick={handleExport}
+                style={{
+                  background: 'rgba(255,255,255,0.15)',
+                  border: '1px solid rgba(255,255,255,0.3)',
+                  padding: '10px 18px',
+                  borderRadius: 9,
+                  fontWeight: 600,
+                  fontSize: 13,
+                  cursor: 'pointer',
+                  color: '#fff',
+                  fontFamily: FONT,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  backdropFilter: 'blur(4px)',
+                }}
+              >
+                <Icon d={ic.download} size={14} color="#fff" /> Export
+              </button>
+              {isManager && run.status === 'COMPLETED' && hasShortages && (
+                <button
+                  onClick={() => setShowConvertModal(true)}
+                  style={{
+                    background: '#fff',
+                    border: 'none',
+                    padding: '10px 20px',
+                    borderRadius: 9,
+                    fontWeight: 700,
+                    fontSize: 13.5,
+                    cursor: 'pointer',
+                    color: PRIMARY,
+                    fontFamily: FONT,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+                  }}
+                >
+                  <Icon d={ic.package} size={14} color={PRIMARY} /> Convert to Indent
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Floating Summary Cards */}
+          <div style={{
+            position: 'absolute',
+            bottom: -50,
+            left: 32,
+            right: 32,
+            display: 'grid',
+            gridTemplateColumns: 'repeat(4, 1fr)',
+            gap: 16,
+            zIndex: 3,
+          }}>
+            <MetricCard label="Total Items" value={run.total_items} subtext="Across BOM component tree" />
+            <MetricCard
+              label="Items with Shortage"
+              value={run.items_with_shortage}
+              color={hasShortages ? '#dc2626' : '#16a34a'}
+              subtext={hasShortages ? 'Requires procurement action' : 'All materials in stock'}
+            />
+            <MetricCard
+              label="Total Shortage Value"
+              value={`₹${fmt(run.total_shortage_value)}`}
+              color={hasShortages ? '#dc2626' : '#16a34a'}
+              subtext="Estimated purchase cost"
+            />
+            <div style={{
+              background: '#fff',
+              border: `1px solid ${BORDER}`,
+              borderRadius: 12,
+              padding: '16px 20px',
+              boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+            }}>
+              <div style={{ fontSize: 12, color: '#64748b', fontWeight: 500, marginBottom: 4 }}>Run Execution</div>
+              <div style={{ fontSize: 12.5, color: '#374151', lineHeight: 1.4 }}>
+                <div>Started: {fmtDate(run.run_at)}</div>
+                {run.completed_at && <div>Ended: {fmtDate(run.completed_at)}</div>}
+              </div>
             </div>
           </div>
         </div>
+
 
         {/* ── SHORTAGE WARNING ── */}
         {run.status === 'COMPLETED' && hasShortages && (
@@ -552,16 +632,29 @@ export default function MRPRunDetail({ role = 'manager' }) {
 // METRIC CARD
 // ──────────────────────────────────────────────────────────────────────────────
 
-function MetricCard({ label, value, color }) {
+function MetricCard({ label, value, color, subtext }) {
   return (
-    <div style={card}>
-      <p style={{ margin: '0 0 4px', fontSize: 12, color: '#6b7280', fontWeight: 500 }}>{label}</p>
-      <h2 style={{ margin: 0, fontSize: 26, fontWeight: 700, color: color || PRIMARY, letterSpacing: '-0.3px' }}>
+    <div
+      style={{
+        background: '#fff',
+        border: `1px solid ${color === '#dc2626' ? '#fecaca' : BORDER}`,
+        borderRadius: 12,
+        padding: '16px 20px',
+        boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+      }}
+    >
+      <div style={{ fontSize: 12, color: '#64748b', fontWeight: 500, marginBottom: 4 }}>{label}</div>
+      <div style={{ fontSize: 24, fontWeight: 700, color: color || PRIMARY, lineHeight: 1.2 }}>
         {value}
-      </h2>
+      </div>
+      {subtext && <div style={{ fontSize: 11.5, color: '#94a3b8', marginTop: 3 }}>{subtext}</div>}
     </div>
   )
 }
+
 
 // ──────────────────────────────────────────────────────────────────────────────
 // CONVERT MODAL

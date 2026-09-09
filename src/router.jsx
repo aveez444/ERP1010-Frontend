@@ -131,6 +131,9 @@ import POCreate from './pages/shared/purchase/POCreate'
 import GRNList from './pages/shared/purchase/GRNList'
 import GRNDetail from './pages/shared/purchase/GRNDetail'
 import GRNCreate from './pages/shared/purchase/GRNCreate'
+import PurchaseInvoiceList from './pages/shared/purchase/InvoiceList'
+import PurchaseInvoiceDetail from './pages/shared/purchase/InvoiceDetail'
+import PurchaseInvoiceCreate from './pages/shared/purchase/InvoiceCreate'
 
 // ============================================================
 // NEW: INVENTORY MODULE IMPORTS (Shared)
@@ -139,12 +142,17 @@ import StockList from './pages/shared/inventory/StockList'
 import StockLedger from './pages/shared/inventory/StockLedger'
 import IssueSlips from './pages/shared/inventory/IssueSlips'
 import IssueSlipDetail from './pages/shared/inventory/IssueSlipDetail'
+import IssueSlipCreate from './pages/shared/inventory/IssueSlipCreate'
 import Reservations from './pages/shared/inventory/Reservations'
 import ReservationDetail from './pages/shared/inventory/ReservationDetail'
+import ReservationCreate from './pages/shared/inventory/ReservationCreate'
 import WarehouseList from './pages/shared/inventory/WarehouseList'
 import WarehouseDetail from './pages/shared/inventory/WarehouseDetail'
+import WarehouseCreate from './pages/shared/inventory/WarehouseCreate'
 import ItemMasterList from './pages/shared/inventory/ItemMasterList'
 import ItemMasterDetail from './pages/shared/inventory/ItemMasterDetail'
+import ItemMasterCreate from './pages/shared/inventory/ItemMasterCreate'
+import BarcodeScanner from './pages/shared/inventory/BarcodeScanner'
 
 // ============================================================
 // NEW: PRODUCTION MODULE IMPORTS (Shared)
@@ -165,10 +173,13 @@ import DocumentFolderList from './pages/shared/documents/DocumentFolderList'
 // ============================================================
 // NEW: QC MODULE IMPORTS (Shared)
 // ============================================================
-// import Inspections from './pages/shared/qc/Inspections'
-// import InspectionDetail from './pages/shared/qc/InspectionDetail'
-// import NCRList from './pages/shared/qc/NCRList'
-// import NCRDetail from './pages/shared/qc/NCRDetail'
+import Inspections from './pages/shared/qc/Inspections'
+import InspectionDetail from './pages/shared/qc/InspectionDetail'
+import NCRList from './pages/shared/qc/NCRList'
+import NCRDetail from './pages/shared/qc/NCRDetail'
+import InspectionPlanList from './pages/shared/qc/InspectionPlanList'
+import InspectionPlanForm from './pages/shared/qc/InspectionPlanForm'
+import QCAnalytics from './pages/shared/qc/QCAnalytics'
 
 
 function ProtectedRoute({ children, allowedRole }) {
@@ -239,11 +250,13 @@ const router = createBrowserRouter([
 
 
       // ── Engineering (View Only) ──────────────────────────────────────
-      // { path: 'engineering/items', element: <EngineeringItems role="employee" /> },
+      { path: 'engineering/items', element: <Navigate to="list" replace /> },
       { path: 'engineering/items/list', element: <EngineeringItemList role="employee" /> },
+      { path: 'engineering/items/new', element: <Navigate to="../list" replace /> },
       { path: 'engineering/items/:id', element: <EngineeringItemDetail role="employee" /> },
-      // { path: 'engineering/boms', element: <BOMs role="employee" /> },
+      { path: 'engineering/boms', element: <Navigate to="list" replace /> },
       { path: 'engineering/boms/list', element: <BOMList role="employee" /> },
+      { path: 'engineering/boms/new', element: <Navigate to="../list" replace /> },
       { path: 'engineering/boms/:id', element: <BOMDetail role="employee" /> },
 
       // ── Logistics (Shared) ────────────────────────────────────────────
@@ -281,18 +294,26 @@ const router = createBrowserRouter([
       { path: 'purchase/grns', element: <GRNList role="employee" /> },
       { path: 'purchase/grns/:id', element: <GRNDetail role="employee" /> },
       { path: 'purchase/grns/new', element: <GRNCreate role="employee" /> },
+      { path: 'purchase/invoices', element: <PurchaseInvoiceList role="employee" /> },
+      { path: 'purchase/invoices/new', element: <PurchaseInvoiceCreate role="employee" /> },
+      { path: 'purchase/invoices/:id', element: <PurchaseInvoiceDetail role="employee" /> },
 
       // ── Inventory (Coming Soon) ───────────────────────────────────────
       { path: 'inventory/stock', element: <StockList role="employee" /> },
       { path: 'inventory/ledger', element: <StockLedger role="employee" /> },
       { path: 'inventory/issue-slips', element: <IssueSlips role="employee" /> },
+      { path: 'inventory/issue-slips/new', element: <IssueSlipCreate role="employee" /> },
       { path: 'inventory/issue-slips/:id', element: <IssueSlipDetail role="employee" /> },
       { path: 'inventory/reservations', element: <Reservations role="employee" /> },
+      { path: 'inventory/reservations/new', element: <ReservationCreate role="employee" /> },
       { path: 'inventory/reservations/:id', element: <ReservationDetail role="employee" /> },
       { path: 'inventory/warehouses', element: <WarehouseList role="employee" /> },
+      { path: 'inventory/warehouses/new', element: <WarehouseCreate role="employee" /> },
       { path: 'inventory/warehouses/:id', element: <WarehouseDetail role="employee" /> },
       { path: 'inventory/items', element: <ItemMasterList role="employee" /> },
+      { path: 'inventory/items/new', element: <ItemMasterCreate role="employee" /> },
       { path: 'inventory/items/:id', element: <ItemMasterDetail role="employee" /> },
+      { path: 'inventory/barcodes', element: <BarcodeScanner role="employee" /> },
 
       // ── Production ────────────────────────────────────────────────────
       { path: 'production/my-tasks', element: <MyTasks role="employee" /> },
@@ -304,11 +325,12 @@ const router = createBrowserRouter([
       { path: 'documents', element: <DocumentsLanding role="employee" /> },
       { path: 'documents/:folderSlug', element: <DocumentFolderList role="employee" /> },
 
-      // ── QC (Coming Soon) ──────────────────────────────────────────────
-      // { path: 'qc/inspections', element: <Inspections role="employee" /> },
-      // { path: 'qc/inspections/:id', element: <InspectionDetail role="employee" /> },
-      // { path: 'qc/ncrs', element: <NCRList role="employee" /> },
-      // { path: 'qc/ncrs/:id', element: <NCRDetail role="employee" /> },
+      // ── QC (Shared) ───────────────────────────────────────────────────
+      { path: 'qc', element: <Navigate to="inspections" replace /> },
+      { path: 'qc/inspections', element: <Inspections role="employee" /> },
+      { path: 'qc/inspections/:id', element: <InspectionDetail role="employee" /> },
+      { path: 'qc/ncrs', element: <NCRList role="employee" /> },
+      { path: 'qc/ncrs/:id', element: <NCRDetail role="employee" /> },
     ],
   },
 
@@ -371,17 +393,13 @@ const router = createBrowserRouter([
       { path: 'mrp/runs/:id', element: <MRPRunDetail /> },
 
       // ── Engineering (Full Access - Create/Approve) ────────────────────
-      // { path: 'engineering/items', element: <EngineeringItems role="manager" /> },
+      { path: 'engineering/items', element: <Navigate to="list" replace /> },
       { path: 'engineering/items/list', element: <EngineeringItemList role="manager" /> },
-      { path: 'engineering/items/:id', element: <EngineeringItemDetail role="manager" /> },
-
       { path: 'engineering/items/new', element: <EngineeringItemCreate role="manager" /> },
       { path: 'engineering/items/:id', element: <EngineeringItemDetail role="manager" /> },
 
-      // { path: 'engineering/boms', element: <BOMs role="manager" /> },
+      { path: 'engineering/boms', element: <Navigate to="list" replace /> },
       { path: 'engineering/boms/list', element: <BOMList role="manager" /> },
-      { path: 'engineering/boms/:id', element: <BOMDetail role="manager" /> },
-
       { path: 'engineering/boms/new', element: <BOMCreate role="manager" /> },
       { path: 'engineering/boms/:id', element: <BOMDetail role="manager" /> },
 
@@ -420,18 +438,26 @@ const router = createBrowserRouter([
       { path: 'purchase/grns', element: <GRNList role="manager" /> },
       { path: 'purchase/grns/:id', element: <GRNDetail role="manager" /> },
       { path: 'purchase/grns/new', element: <GRNCreate role="manager" /> },
+      { path: 'purchase/invoices', element: <PurchaseInvoiceList role="manager" /> },
+      { path: 'purchase/invoices/new', element: <PurchaseInvoiceCreate role="manager" /> },
+      { path: 'purchase/invoices/:id', element: <PurchaseInvoiceDetail role="manager" /> },
 
       // ── Inventory (Coming Soon) ───────────────────────────────────────
       { path: 'inventory/stock', element: <StockList role="manager" /> },
       { path: 'inventory/ledger', element: <StockLedger role="manager" /> },
       { path: 'inventory/issue-slips', element: <IssueSlips role="manager" /> },
+      { path: 'inventory/issue-slips/new', element: <IssueSlipCreate role="manager" /> },
       { path: 'inventory/issue-slips/:id', element: <IssueSlipDetail role="manager" /> },
       { path: 'inventory/reservations', element: <Reservations role="manager" /> },
+      { path: 'inventory/reservations/new', element: <ReservationCreate role="manager" /> },
       { path: 'inventory/reservations/:id', element: <ReservationDetail role="manager" /> },
       { path: 'inventory/warehouses', element: <WarehouseList role="manager" /> },
+      { path: 'inventory/warehouses/new', element: <WarehouseCreate role="manager" /> },
       { path: 'inventory/warehouses/:id', element: <WarehouseDetail role="manager" /> },
       { path: 'inventory/items', element: <ItemMasterList role="manager" /> },
+      { path: 'inventory/items/new', element: <ItemMasterCreate role="manager" /> },
       { path: 'inventory/items/:id', element: <ItemMasterDetail role="manager" /> },
+      { path: 'inventory/barcodes', element: <BarcodeScanner role="manager" /> },
 
       // ── Production (Full Access) ──────────────────────────────────────
       { path: 'production/dashboard', element: <ProductionDashboard role="manager" /> },
@@ -446,11 +472,16 @@ const router = createBrowserRouter([
       { path: 'documents', element: <DocumentsLanding role="manager" /> },
       { path: 'documents/:folderSlug', element: <DocumentFolderList role="manager" /> },
 
-      // ── QC (Coming Soon) ──────────────────────────────────────────────
-      // { path: 'qc/inspections', element: <Inspections role="manager" /> },
-      // { path: 'qc/inspections/:id', element: <InspectionDetail role="manager" /> },
-      // { path: 'qc/ncrs', element: <NCRList role="manager" /> },
-      // { path: 'qc/ncrs/:id', element: <NCRDetail role="manager" /> },
+      // ── QC (Full Access for Manager) ──────────────────────────────────
+      { path: 'qc', element: <Navigate to="inspections" replace /> },
+      { path: 'qc/inspections', element: <Inspections role="manager" /> },
+      { path: 'qc/inspections/:id', element: <InspectionDetail role="manager" /> },
+      { path: 'qc/ncrs', element: <NCRList role="manager" /> },
+      { path: 'qc/ncrs/:id', element: <NCRDetail role="manager" /> },
+      { path: 'qc/plans', element: <InspectionPlanList role="manager" /> },
+      { path: 'qc/plans/new', element: <InspectionPlanForm role="manager" /> },
+      { path: 'qc/plans/:id', element: <InspectionPlanForm role="manager" /> },
+      { path: 'qc/analytics', element: <QCAnalytics role="manager" /> },
     ],
   },
 

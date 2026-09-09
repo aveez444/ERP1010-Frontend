@@ -105,6 +105,108 @@ export default function RFQDetail({ role = 'employee' }) {
   const [comparativeData, setComparativeData] = useState(null)
   const [comparativeLoading, setComparativeLoading] = useState(false)
 
+  // Record Quotation Modal State
+  const [showQuoteModal, setShowQuoteModal] = useState(false)
+  const [quoteVendor, setQuoteVendor] = useState('')
+  const [quoteForm, setQuoteForm] = useState({
+    quote_number: '',
+    quote_date: new Date().toISOString().slice(0, 10),
+    valid_until: '',
+    delivery_days: 14,
+    payment_terms: '30 Days Net',
+    currency: 'INR',
+  })
+  const [quoteItems, setQuoteItems] = useState([])
+  const [quoteSubmitting, setQuoteSubmitting] = useState(false)
+  const [quoteError, setQuoteError] = useState(null)
+
+  const openRecordQuotation = (vendorId = '') => {
+    const defaultVendor = vendorId || (rfq.rfq_vendors?.[0]?.vendor || '')
+    setQuoteVendor(defaultVendor)
+    setQuoteForm({
+      quote_number: `Q-${Date.now().toString().slice(-6)}`,
+      quote_date: new Date().toISOString().slice(0, 10),
+      valid_until: '',
+      delivery_days: 14,
+      payment_terms: '30 Days Net',
+      currency: 'INR',
+    })
+    setQuoteItems((rfq.items || []).map(item => ({
+      rfq_item_id: item.id,
+      item_code: item.item_code || item.item,
+      item_name: item.item_name || '',
+      quantity: item.quantity || 1,
+      uom: item.uom || 'Nos',
+      unit_price: '',
+      discount_pct: 0,
+      tax_pct: 18,
+      delivery_days: 14,
+      brand: '',
+      make: '',
+    })))
+    setQuoteError(null)
+    setShowQuoteModal(true)
+  }
+
+  const handleSaveQuotation = async () => {
+    if (!quoteVendor) {
+      setQuoteError('Please select a vendor.')
+      return
+    }
+    if (!quoteForm.quote_number || !quoteForm.quote_date) {
+      setQuoteError('Quotation number and quote date are required.')
+      return
+    }
+    const hasInvalidPrice = quoteItems.some(it => !it.unit_price || parseFloat(it.unit_price) <= 0)
+    if (hasInvalidPrice) {
+      setQuoteError('Please enter a valid unit price (> 0) for all items.')
+      return
+    }
+
+    setQuoteSubmitting(true)
+    setQuoteError(null)
+    try {
+      const payload = {
+        rfq: rfq.id,
+        vendor: quoteVendor,
+        quote_number: quoteForm.quote_number,
+        quote_date: quoteForm.quote_date,
+        valid_until: quoteForm.valid_until || null,
+        delivery_days: parseInt(quoteForm.delivery_days) || 0,
+        payment_terms: quoteForm.payment_terms || '',
+        currency: quoteForm.currency || 'INR',
+        items: quoteItems.map(it => ({
+          rfq_item: it.rfq_item_id,
+          unit_price: parseFloat(it.unit_price) || 0,
+          qty: parseFloat(it.quantity) || 0,
+          discount_pct: parseFloat(it.discount_pct) || 0,
+          tax_pct: parseFloat(it.tax_pct) || 18,
+          delivery_days: parseInt(it.delivery_days) || 0,
+          brand: it.brand || '',
+          make: it.make || '',
+        })),
+      }
+
+      await api.post('/purchase/quotations/', payload)
+      setShowQuoteModal(false)
+      await fetchRFQ()
+      await fetchComparative()
+      setActiveTab('comparative')
+      alert('Quotation recorded successfully!')
+    } catch (err) {
+      console.error('Error saving quotation:', err)
+      const data = err.response?.data
+      let msg = 'Failed to record quotation.'
+      if (typeof data === 'string') msg = data
+      else if (data?.detail) msg = data.detail
+      else if (data?.non_field_errors) msg = data.non_field_errors.join(', ')
+      else if (typeof data === 'object') msg = Object.entries(data).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`).join(' | ')
+      setQuoteError(msg)
+    } finally {
+      setQuoteSubmitting(false)
+    }
+  }
+
   const fetchRFQ = useCallback(async () => {
     setLoading(true)
     setError(null)
@@ -156,19 +258,31 @@ export default function RFQDetail({ role = 'employee' }) {
   }
 
   const handleSelectVendor = async (quotationId) => {
-    const justification = window.prompt('Enter justification for selecting this vendor (required if not L1):')
-    if (justification === null) return // cancelled
+    const vendorQuote = comparativeData?.vendors?.find(v => v.quotation_id === quotationId)
+    const recommended = comparativeData?.recommended_vendor
+    const isL1 = recommended && vendorQuote && (recommended.quotation_id === quotationId || recommended.vendor_code === vendorQuote.vendor_code)
+
+    let justification = ''
+    if (!isL1) {
+      justification = window.prompt('Notice: This vendor is not L1 (lowest price). Enter mandatory selection justification:')
+      if (justification === null) return // cancelled
+      if (!justification.trim()) {
+        alert('Justification is required when selecting a non-L1 vendor.')
+        return
+      }
+    }
 
     setActionLoading(true)
     try {
-      await api.post(`/purchase/vendor-quotations/${quotationId}/select/`, {
-        selection_justification: justification || '',
+      await api.post(`/purchase/quotations/${quotationId}/select/`, {
+        selection_justification: justification.trim(),
       })
       await fetchRFQ()
       await fetchComparative()
+      alert('Vendor quotation selected successfully and RFQ closed.')
     } catch (err) {
       console.error('Error selecting vendor:', err)
-      alert(err.response?.data?.detail || 'Failed to select vendor.')
+      alert(err.response?.data?.detail || err.response?.data?.selection_justification || 'Failed to select vendor.')
     } finally {
       setActionLoading(false)
     }
@@ -252,6 +366,11 @@ export default function RFQDetail({ role = 'employee' }) {
 
           {/* ── ACTIONS ── */}
           <div style={{ display: 'flex', gap: 8 }}>
+            {(rfq.status === 'SENT' || rfq.status === 'QUOTED') && (
+              <button className="btn-primary" style={btnPrimary} onClick={() => openRecordQuotation()}>
+                <Icon d={ic.plus} size={14} color="#fff" /> Record Quotation
+              </button>
+            )}
             {canSend && (
               <button className="btn-success" style={btnSuccess} disabled={actionLoading} onClick={handleSend}>
                 <Icon d={ic.send} size={14} color="#fff" /> Send RFQ
@@ -309,7 +428,7 @@ export default function RFQDetail({ role = 'employee' }) {
 
         {/* ── TAB CONTENT ── */}
         {activeTab === 'details' && (
-          <DetailsTab rfq={rfq} />
+          <DetailsTab rfq={rfq} onRecordQuotation={openRecordQuotation} />
         )}
 
         {activeTab === 'comparative' && (
@@ -319,10 +438,249 @@ export default function RFQDetail({ role = 'employee' }) {
             loading={comparativeLoading}
             isManager={isManager}
             onSelectVendor={handleSelectVendor}
+            onRecordQuotation={openRecordQuotation}
             actionLoading={actionLoading}
           />
         )}
       </div>
+
+      {/* ── RECORD QUOTATION MODAL ── */}
+      {showQuoteModal && (
+        <div style={{
+          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 9999,
+          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20,
+          backdropFilter: 'blur(2px)', fontFamily: FONT,
+        }}>
+          <div style={{
+            background: '#fff', borderRadius: 14, maxWidth: 940, width: '100%',
+            maxHeight: '92vh', overflowY: 'auto', padding: 24, boxShadow: '0 20px 25px -5px rgba(0,0,0,0.15)',
+            display: 'flex', flexDirection: 'column', gap: 18,
+          }}>
+            {/* Header */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: `1px solid ${BORDER}`, paddingBottom: 14 }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: PRIMARY }}>Record Vendor Quotation</h3>
+                <p style={{ margin: '4px 0 0', fontSize: 13, color: '#6b7280' }}>
+                  RFQ: <span style={{ fontWeight: 600, color: PRIMARY }}>{rfq.rfq_number}</span>
+                </p>
+              </div>
+              <button
+                onClick={() => setShowQuoteModal(false)}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, color: '#9ca3af' }}
+              >
+                <Icon d={ic.x} size={20} />
+              </button>
+            </div>
+
+            {quoteError && (
+              <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', padding: '10px 14px', borderRadius: 8, fontSize: 13 }}>
+                {quoteError}
+              </div>
+            )}
+
+            {/* Form Grid */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14 }}>
+              <div>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 4 }}>Vendor *</label>
+                <select
+                  value={quoteVendor}
+                  onChange={e => setQuoteVendor(e.target.value)}
+                  style={{ width: '100%', padding: '9px 12px', border: `1.5px solid ${BORDER}`, borderRadius: 8, fontSize: 13, fontFamily: FONT }}
+                >
+                  <option value="">Select Invited Vendor</option>
+                  {(rfq.rfq_vendors || []).map(v => (
+                    <option key={v.vendor || v.id} value={v.vendor}>
+                      {v.vendor_name || v.vendor_code || v.vendor}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 4 }}>Quote Reference # *</label>
+                <input
+                  type="text"
+                  value={quoteForm.quote_number}
+                  onChange={e => setQuoteForm(f => ({ ...f, quote_number: e.target.value }))}
+                  placeholder="e.g. VQ-2026-001"
+                  style={{ width: '100%', padding: '9px 12px', border: `1.5px solid ${BORDER}`, borderRadius: 8, fontSize: 13, fontFamily: FONT, boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 4 }}>Quote Date *</label>
+                <input
+                  type="date"
+                  value={quoteForm.quote_date}
+                  onChange={e => setQuoteForm(f => ({ ...f, quote_date: e.target.value }))}
+                  style={{ width: '100%', padding: '9px 12px', border: `1.5px solid ${BORDER}`, borderRadius: 8, fontSize: 13, fontFamily: FONT, boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 4 }}>Valid Until</label>
+                <input
+                  type="date"
+                  value={quoteForm.valid_until}
+                  onChange={e => setQuoteForm(f => ({ ...f, valid_until: e.target.value }))}
+                  style={{ width: '100%', padding: '9px 12px', border: `1.5px solid ${BORDER}`, borderRadius: 8, fontSize: 13, fontFamily: FONT, boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 4 }}>Delivery Days</label>
+                <input
+                  type="number"
+                  value={quoteForm.delivery_days}
+                  onChange={e => setQuoteForm(f => ({ ...f, delivery_days: e.target.value }))}
+                  placeholder="e.g. 14"
+                  style={{ width: '100%', padding: '9px 12px', border: `1.5px solid ${BORDER}`, borderRadius: 8, fontSize: 13, fontFamily: FONT, boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 4 }}>Payment Terms</label>
+                <input
+                  type="text"
+                  value={quoteForm.payment_terms}
+                  onChange={e => setQuoteForm(f => ({ ...f, payment_terms: e.target.value }))}
+                  placeholder="e.g. 30 Days Net"
+                  style={{ width: '100%', padding: '9px 12px', border: `1.5px solid ${BORDER}`, borderRadius: 8, fontSize: 13, fontFamily: FONT, boxSizing: 'border-box' }}
+                />
+              </div>
+            </div>
+
+            {/* Line Items Table */}
+            <div>
+              <h4 style={{ margin: '8px 0 10px', fontSize: 14, fontWeight: 700, color: PRIMARY }}>Line Item Pricing</h4>
+              <div style={{ overflowX: 'auto', border: `1px solid ${BORDER}`, borderRadius: 8 }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
+                  <thead>
+                    <tr style={{ background: '#f8fafc', borderBottom: `1px solid ${BORDER}` }}>
+                      <th style={{ padding: '8px 12px', textAlign: 'left' }}>Item</th>
+                      <th style={{ padding: '8px 10px', textAlign: 'right', width: 80 }}>Qty</th>
+                      <th style={{ padding: '8px 10px', textAlign: 'left', width: 110 }}>Unit Price (₹) *</th>
+                      <th style={{ padding: '8px 10px', textAlign: 'left', width: 90 }}>Disc %</th>
+                      <th style={{ padding: '8px 10px', textAlign: 'left', width: 90 }}>Tax %</th>
+                      <th style={{ padding: '8px 10px', textAlign: 'left', width: 120 }}>Brand / Make</th>
+                      <th style={{ padding: '8px 12px', textAlign: 'right', width: 110 }}>Line Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {quoteItems.map((item, idx) => {
+                      const price = parseFloat(item.unit_price) || 0
+                      const qty = parseFloat(item.quantity) || 1
+                      const disc = parseFloat(item.discount_pct) || 0
+                      const tax = parseFloat(item.tax_pct) || 18
+                      const discounted = price * qty * (1 - disc / 100)
+                      const lineTotal = discounted * (1 + tax / 100)
+
+                      return (
+                        <tr key={idx} style={{ borderBottom: idx < quoteItems.length - 1 ? `1px solid #f1f5f9` : 'none' }}>
+                          <td style={{ padding: '8px 12px' }}>
+                            <div style={{ fontWeight: 600, color: PRIMARY }}>{item.item_code}</div>
+                            {item.item_name && <div style={{ fontSize: 11, color: '#6b7280' }}>{item.item_name}</div>}
+                          </td>
+                          <td style={{ padding: '8px 10px', textAlign: 'right' }}>
+                            {item.quantity} {item.uom}
+                          </td>
+                          <td style={{ padding: '8px 10px' }}>
+                            <input
+                              type="number"
+                              step="0.01"
+                              placeholder="0.00"
+                              value={item.unit_price}
+                              onChange={e => {
+                                const val = e.target.value
+                                setQuoteItems(its => its.map((it, i) => i === idx ? { ...it, unit_price: val } : it))
+                              }}
+                              style={{ width: '100%', padding: '6px 8px', border: `1px solid ${BORDER}`, borderRadius: 6, fontSize: 12, fontFamily: FONT, boxSizing: 'border-box' }}
+                            />
+                          </td>
+                          <td style={{ padding: '8px 10px' }}>
+                            <input
+                              type="number"
+                              step="0.1"
+                              value={item.discount_pct}
+                              onChange={e => {
+                                const val = e.target.value
+                                setQuoteItems(its => its.map((it, i) => i === idx ? { ...it, discount_pct: val } : it))
+                              }}
+                              style={{ width: '100%', padding: '6px 8px', border: `1px solid ${BORDER}`, borderRadius: 6, fontSize: 12, fontFamily: FONT, boxSizing: 'border-box' }}
+                            />
+                          </td>
+                          <td style={{ padding: '8px 10px' }}>
+                            <input
+                              type="number"
+                              step="1"
+                              value={item.tax_pct}
+                              onChange={e => {
+                                const val = e.target.value
+                                setQuoteItems(its => its.map((it, i) => i === idx ? { ...it, tax_pct: val } : it))
+                              }}
+                              style={{ width: '100%', padding: '6px 8px', border: `1px solid ${BORDER}`, borderRadius: 6, fontSize: 12, fontFamily: FONT, boxSizing: 'border-box' }}
+                            />
+                          </td>
+                          <td style={{ padding: '8px 10px' }}>
+                            <input
+                              type="text"
+                              placeholder="Brand/Model"
+                              value={item.brand}
+                              onChange={e => {
+                                const val = e.target.value
+                                setQuoteItems(its => its.map((it, i) => i === idx ? { ...it, brand: val } : it))
+                              }}
+                              style={{ width: '100%', padding: '6px 8px', border: `1px solid ${BORDER}`, borderRadius: 6, fontSize: 12, fontFamily: FONT, boxSizing: 'border-box' }}
+                            />
+                          </td>
+                          <td style={{ padding: '8px 12px', textAlign: 'right', fontWeight: 600, color: PRIMARY }}>
+                            ₹{lineTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Footer & Total */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 14, borderTop: `1px solid ${BORDER}` }}>
+              <div>
+                <span style={{ fontSize: 13, color: '#6b7280' }}>Estimated Total: </span>
+                <span style={{ fontSize: 18, fontWeight: 700, color: PRIMARY, marginLeft: 6 }}>
+                  ₹{quoteItems.reduce((acc, it) => {
+                    const p = parseFloat(it.unit_price) || 0
+                    const q = parseFloat(it.quantity) || 1
+                    const d = parseFloat(it.discount_pct) || 0
+                    const t = parseFloat(it.tax_pct) || 18
+                    return acc + (p * q * (1 - d / 100) * (1 + t / 100))
+                  }, 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
+              </div>
+              <div style={{ display: 'flex', gap: 10 }}>
+                <button
+                  className="btn-outline"
+                  style={btnOutline}
+                  onClick={() => setShowQuoteModal(false)}
+                  disabled={quoteSubmitting}
+                >
+                  Cancel
+                </button>
+                <button
+                  className="btn-primary"
+                  style={btnPrimary}
+                  onClick={handleSaveQuotation}
+                  disabled={quoteSubmitting}
+                >
+                  <Icon d={ic.check} size={15} color="#fff" />
+                  {quoteSubmitting ? 'Saving...' : 'Save Quotation'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -331,7 +689,7 @@ export default function RFQDetail({ role = 'employee' }) {
 // DETAILS TAB
 // ──────────────────────────────────────────────────────────────────────────────
 
-function DetailsTab({ rfq }) {
+function DetailsTab({ rfq, onRecordQuotation }) {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
       {/* Left Column - Basic Info */}
@@ -366,6 +724,15 @@ function DetailsTab({ rfq }) {
                     Sent {fmtDate(v.sent_at)}
                   </span>
                 )}
+                {rfq.status !== 'DRAFT' && rfq.status !== 'CLOSED' && v.status !== 'RESPONDED' && (
+                  <button
+                    className="btn-outline"
+                    style={{ ...btnOutline, padding: '4px 10px', fontSize: 11, marginLeft: 8 }}
+                    onClick={() => onRecordQuotation(v.vendor)}
+                  >
+                    + Record Quote
+                  </button>
+                )}
               </div>
             ))}
           </div>
@@ -394,7 +761,7 @@ function DetailsTab({ rfq }) {
 // COMPARATIVE STATEMENT TAB
 // ──────────────────────────────────────────────────────────────────────────────
 
-function ComparativeTab({ rfq, comparativeData, loading, isManager, onSelectVendor, actionLoading }) {
+function ComparativeTab({ rfq, comparativeData, loading, isManager, onSelectVendor, onRecordQuotation, actionLoading }) {
   if (loading) {
     return (
       <div style={{ ...card, textAlign: 'center', padding: 60 }}>
@@ -413,9 +780,18 @@ function ComparativeTab({ rfq, comparativeData, loading, isManager, onSelectVend
         <p style={{ marginTop: 12, color: '#9ca3af', fontSize: 14 }}>
           No quotations received yet.
         </p>
-        <p style={{ fontSize: 12, color: '#cbd5e1' }}>
-          Vendors will appear here once they respond to the RFQ.
+        <p style={{ fontSize: 12, color: '#cbd5e1', marginBottom: 16 }}>
+          Record quotations as vendors submit their bids.
         </p>
+        {rfq.status !== 'DRAFT' && rfq.status !== 'CLOSED' && (
+          <button
+            className="btn-primary"
+            style={btnPrimary}
+            onClick={() => onRecordQuotation()}
+          >
+            <Icon d={ic.plus} size={14} color="#fff" /> Record Vendor Quotation
+          </button>
+        )}
       </div>
     )
   }
@@ -429,11 +805,22 @@ function ComparativeTab({ rfq, comparativeData, loading, isManager, onSelectVend
       {/* ── Vendor Summary ── */}
       <div style={card}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: PRIMARY }}>Vendor Quotations</h3>
-          {recommended && (
-            <span style={{ background: '#f0fdf4', color: '#16a34a', padding: '6px 14px', borderRadius: 20, fontSize: 12, fontWeight: 600 }}>
-              <Icon d={ic.trophy} size={14} color="#16a34a" /> Recommended: {recommended.vendor_code}
-            </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: PRIMARY }}>Vendor Quotations</h3>
+            {recommended && (
+              <span style={{ background: '#f0fdf4', color: '#16a34a', padding: '4px 12px', borderRadius: 20, fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <Icon d={ic.trophy} size={13} color="#16a34a" /> Recommended: {recommended.vendor_code}
+              </span>
+            )}
+          </div>
+          {rfq.status !== 'DRAFT' && rfq.status !== 'CLOSED' && (
+            <button
+              className="btn-primary"
+              style={{ ...btnPrimary, padding: '7px 14px', fontSize: 12.5 }}
+              onClick={() => onRecordQuotation()}
+            >
+              <Icon d={ic.plus} size={14} color="#fff" /> + Record Quotation
+            </button>
           )}
         </div>
         <div style={{ overflowX: 'auto' }}>

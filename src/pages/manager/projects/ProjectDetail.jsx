@@ -694,7 +694,7 @@ function MrpTab({ project }) {
     setRunning(true)
     setRunError(null)
     try {
-      const res = await api.post('/mrp/run/', { project_id: project.id })
+      const res = await api.post('/mrp/runs/run/', { project_id: project.id })
       navigate(`/manager/mrp/runs/${res.data.id}`)
     } catch (e) {
       console.error(e)
