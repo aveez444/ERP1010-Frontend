@@ -219,7 +219,9 @@ export default function ManagerQuotations() {
         isExternal ? (CLIENT_COLORS[q.client_status]?.label || q.client_status) : (REVIEW_COLORS[q.review_status]?.label || q.review_status),
       ]
       if (isExternal) row.push(q.target_submission_date || '')
-      row.push(q.assigned_to_name || '', q.grand_total ? `₹${Number(q.grand_total).toLocaleString('en-IN')}` : '', q.quote_days != null ? `${q.quote_days} Days` : '', toPriorityKey(q.priority), q.phone_mobile || '')
+      const c = q.currency || 'INR'
+      const prefix = c === 'INR' ? '₹' : `${c} `
+      row.push(q.assigned_to_name || '', q.grand_total ? `${prefix}${Number(q.grand_total).toLocaleString('en-IN')}` : '', q.quote_days != null ? `${q.quote_days} Days` : '', toPriorityKey(q.priority), q.phone_mobile || '')
       if (isExternal) row.push(loc)
       return row.map(v => v || '')
     })
@@ -560,7 +562,7 @@ export default function ManagerQuotations() {
                       <td style={{ fontWeight: 600 }}>{companyName}</td>
                       <td><StatusBadge status={isExternal ? q.client_status : q.review_status} external={isExternal} /></td>
                       <td>{q.assigned_to_name || '—'}</td>
-                      <td style={{ fontWeight: 500 }}>{q.grand_total ? `₹${Number(q.grand_total).toLocaleString('en-IN')}` : '—'}</td>
+                      <td style={{ fontWeight: 500 }}>{q.grand_total ? `${(q.currency === 'INR' || !q.currency) ? '₹' : `${q.currency} `}${Number(q.grand_total).toLocaleString('en-IN')}` : '—'}</td>
                       <td style={{ textAlign: 'center' }} onClick={e => e.stopPropagation()}>
                         <PriorityFlags priority={q.enquiry_priority} />
                         {/* <PriorityFlags priority={q.priority} /> */}

@@ -11,7 +11,12 @@ const FONT    = "'Inter', 'Segoe UI', sans-serif"
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const cd  = q => q.customer_detail || {}
-const fmt = n => n ? `₹${Number(n).toLocaleString('en-IN')}` : '—'
+const fmt = (n, curr = 'INR') => {
+  if (!n) return '—'
+  const c = curr || 'INR'
+  const prefix = c === 'INR' ? '₹' : `${c} `
+  return `${prefix}${Number(n).toLocaleString('en-IN')}`
+}
 
 // ─── Status maps ──────────────────────────────────────────────────────────────
 const REVIEW_COLORS = {
@@ -569,7 +574,7 @@ export default function Quotations() {
                       <ContactCell phone={phone} email={email} name={poc.name || customer.company_name} />
                     </td>
                     <td>{loc || '—'}</td>
-                    <td style={{ fontWeight: 500 }}>{fmt(q.grand_total)}</td>
+                    <td style={{ fontWeight: 500 }}>{fmt(q.grand_total, q.currency)}</td>
                     {!isExternalCols && <td style={{ color: '#64748b' }}>{q.manager_remark || 'NIL'}</td>}
                     <td>
                       <StatusBadge status={isExternal ? q.client_status : q.review_status} external={isExternal} />

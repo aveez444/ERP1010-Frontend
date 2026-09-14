@@ -52,8 +52,11 @@ export const printQuotationDetail = (quotation) => {
     return styles[type][status] || 'background: #f3f4f6; color: #6b7280; border-color: #e5e7eb;'
   }
 
+  const curr = quotation.currency || quotation.enquiry_currency || 'INR'
+  const currSymbol = curr === 'INR' ? '₹' : `${curr} `
+
   const prospectiveValue = quotation.enquiry_prospective_value
-    ? `${quotation.enquiry_currency || 'INR'} ${fmt(quotation.enquiry_prospective_value)}`
+    ? `${curr} ${fmt(quotation.enquiry_prospective_value)}`
     : '—'
 
   const printContent = `
@@ -561,8 +564,14 @@ export const printQuotationDetail = (quotation) => {
               <div class="info-grid" style="margin-bottom: 16px;">
                 <div class="info-row">
                   <span class="info-label">Quotation Amount:</span>
-                  <span class="info-value">${quotation.grand_total ? `₹${fmt(quotation.grand_total)}` : '—'}</span>
+                  <span class="info-value">${quotation.grand_total ? `${curr} ${fmt(quotation.grand_total)}/-` : '—'}</span>
                 </div>
+                ${curr !== 'INR' && quotation.exchange_rate && Number(quotation.exchange_rate) !== 1 ? `
+                  <div class="info-row">
+                    <span class="info-label">Exchange Rate:</span>
+                    <span class="info-value">1 ${curr} = ₹${Number(quotation.exchange_rate).toFixed(2)}${quotation.grand_total ? ` (≈ ₹${fmt(Math.round(Number(quotation.grand_total) * Number(quotation.exchange_rate)))} INR)` : ''}</span>
+                  </div>
+                ` : ''}
                 <div class="info-row">
                   <span class="info-label">Quotation Number:</span>
                   <span class="info-value">${quotation.quotation_number || '—'}</span>
@@ -603,8 +612,8 @@ export const printQuotationDetail = (quotation) => {
                           <td>${item.hsn_snapshot || '—'}</td>
                           <td style="text-align: right;">${item.quantity || '—'}</td>
                           <td>${item.unit_snapshot || '—'}</td>
-                          <td style="text-align: right;">₹${fmt(item.unit_price)}</td>
-                          <td style="text-align: right; font-weight: 600; color: #1E88E5;">₹${fmt(item.line_total)}</td>
+                          <td style="text-align: right;">${currSymbol}${fmt(item.unit_price)}</td>
+                          <td style="text-align: right; font-weight: 600; color: #1E88E5;">${currSymbol}${fmt(item.line_total)}</td>
                           <td style="text-align: center;">${item.tax_percent}%</td>
                         </tr>
                       `).join('')}
@@ -612,9 +621,9 @@ export const printQuotationDetail = (quotation) => {
                   </table>
                 </div>
                 <div class="total-row">
-                  Subtotal: <strong>₹${fmt(quotation.total_amount)}</strong> &nbsp;|&nbsp;
-                  Tax: <strong>₹${fmt(quotation.tax_amount)}</strong> &nbsp;|&nbsp;
-                  <span class="total-amount">Grand Total: ₹${fmt(quotation.grand_total)}</span>
+                  Subtotal: <strong>${currSymbol}${fmt(quotation.total_amount)}</strong> &nbsp;|&nbsp;
+                  Tax: <strong>${currSymbol}${fmt(quotation.tax_amount)}</strong> &nbsp;|&nbsp;
+                  <span class="total-amount">Grand Total: ${currSymbol}${fmt(quotation.grand_total)}${curr !== 'INR' && quotation.exchange_rate && Number(quotation.exchange_rate) !== 1 ? ` &nbsp;(≈ ₹${fmt(Math.round(Number(quotation.grand_total) * Number(quotation.exchange_rate)))} INR)` : ''}</span>
                 </div>
               ` : ''}
             </div>

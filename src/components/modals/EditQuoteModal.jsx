@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import api from '../../api/axios'
 import AddProductsModal from "../../components/modals/AddProductsModal"
+import LiveExchangeRateWidget from '../LiveExchangeRateWidget'
 
 const FONT = 'Lato, sans-serif'
 const PRIMARY = '#122C41'
@@ -804,6 +805,7 @@ export default function EditQuoteModal({ open, onClose, quotation, onSuccess }) 
 
   const [cust, setCust] = useState({})
   const [currency, setCurrency] = useState('INR')
+  const [exchangeRate, setExchangeRate] = useState(1)
   const [quotationType, setQuotationType] = useState('Projects')
   const [lineItems, setLineItems] = useState([])
   const [terms, setTerms] = useState({})
@@ -935,6 +937,7 @@ ${billingAddress.city || shippingAddress.city || customerData.city || ''}${billi
     setActiveTab('documents')
     setFiles([])
     setCurrency(quotation.currency || 'INR')
+    setExchangeRate(Number(quotation.exchange_rate) || 1)
     setCoveringLetterTo(quotation.covering_letter_to || '')
     setCoveringLetterSubject(quotation.covering_letter_subject || 'Introduction of Steam Equipments Limited and Submission of Company Credentials')
     setCoveringLetterBody(quotation.covering_letter_body || defaultCoveringLetterBody(quotation.assigned_to_name))
@@ -1306,6 +1309,11 @@ ${billingAddress.city || shippingAddress.city || customerData.city || ''}${billi
       // Only include currency if it changed
       if (currency !== quotation.currency) {
         payload.currency = currency
+      }
+
+      // Include exchange_rate if available
+      if (exchangeRate && Number(exchangeRate) !== Number(quotation.exchange_rate)) {
+        payload.exchange_rate = exchangeRate
       }
 
       // Only include quotation_type if it changed
@@ -2539,16 +2547,27 @@ ${billingAddress.city || shippingAddress.city || customerData.city || ''}${billi
                 {/* Product Details tab */}
                 {activeTab === 'products' && (
                   <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
-                    <div style={{ display:'flex', alignItems:'center', gap:14 }}>
-                      <div style={{ width:160 }}>
+                    <div style={{ display:'flex', alignItems:'center', gap:14, flexWrap:'wrap' }}>
+                      <div style={{ width:150 }}>
                         <FL label="Currency">
                           <select style={selectStyle} value={currency} onChange={e=>setCurrency(e.target.value)}>
-                            <option value="INR">INR (₹)</option><option value="USD">USD ($)</option><option value="EUR">EUR (€)</option>
+                            <option value="INR">INR (₹)</option>
+                            <option value="USD">USD ($)</option>
+                            <option value="EUR">EUR (€)</option>
+                            <option value="GBP">GBP (£)</option>
                           </select>
                         </FL>
                       </div>
-                      <div style={{ width:200 }}>
+                      <div style={{ width:180 }}>
                         <FL label="Total Value"><input style={readonlyInput} readOnly value={grandTotal ? `${currency} ${formatINR(grandTotal)}` : `${currency} 0`} /></FL>
+                      </div>
+                      <div style={{ flex: 1, minWidth: 280 }}>
+                        <LiveExchangeRateWidget
+                          currency={currency}
+                          onSelectCurrency={setCurrency}
+                          grandTotal={grandTotal}
+                          onExchangeRateChange={setExchangeRate}
+                        />
                       </div>
                       <div style={{ marginLeft:'auto' }}>
                         <button onClick={() => setShowProductModal(true)} style={{ ...primaryBtn, gap:6 }}>
@@ -2577,8 +2596,8 @@ ${billingAddress.city || shippingAddress.city || customerData.city || ''}${billi
                                 <td style={tdS}>{item.hsn_snapshot||'—'}</td>
                                 <td style={tdS}>{item.quantity}</td>
                                 <td style={tdS}>{item.unit_snapshot}</td>
-                                <td style={tdS}>{currency === 'INR' ? '₹' : currency}{formatINR(item.unit_price)}</td>
-                                <td style={tdS}>{currency === 'INR' ? '₹' : currency}{formatINR(item.line_total)}</td>
+                                <td style={tdS}>{currency === 'INR' ? '₹' : `${currency} `}{formatINR(item.unit_price)}</td>
+                                <td style={tdS}>{currency === 'INR' ? '₹' : `${currency} `}{formatINR(item.line_total)}</td>
                                 <td style={tdS}>{item.tax_group_code}</td>
                                 <td style={{ padding:'8px 10px' }}>
                                   <button 

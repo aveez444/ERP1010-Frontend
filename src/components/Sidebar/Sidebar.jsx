@@ -291,14 +291,7 @@ const buildNavModules = (role) => {
     moduleLabel: 'Projects',
     modulePath: `/${r}/projects`,
     items: [
-      {
-        label: 'Projects',
-        icon: Icons.projects,
-        children: [
-          { label: 'Project List', path: `/${r}/projects/list` },
-          { label: 'Create Project', path: `/${r}/projects/new` },
-        ],
-      },
+      { label: 'Project List', path: `/${r}/projects/list`, icon: Icons.projects },
     ],
   }
 
@@ -481,7 +474,7 @@ export default function Sidebar({ role = 'employee' }) {
     let changed = false
 
     navModules.forEach((module) => {
-      const isActive = moduleIsActive(module.items)
+      const isActive = moduleIsActive(module.items) || (module.modulePath && location.pathname.startsWith(module.modulePath))
       if (isActive && !newOpenModules[module.moduleLabel]) {
         newOpenModules[module.moduleLabel] = true
         changed = true

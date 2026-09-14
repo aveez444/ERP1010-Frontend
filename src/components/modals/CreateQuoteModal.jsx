@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import api from '../../api/axios'
 import AddProductsModal from "../../components/modals/AddProductsModal"
+import LiveExchangeRateWidget from '../LiveExchangeRateWidget'
 
 const FONT = 'Lato, sans-serif'
 const PRIMARY = '#122C41'
@@ -652,6 +653,7 @@ export default function CreateQuoteModal({ open, onClose, enquiry, onSuccess }) 
 
   // Step 2
   const [currency, setCurrency] = useState('INR')
+  const [exchangeRate, setExchangeRate] = useState(1)
   const [quotationType, setQuotationType] = useState('Projects')
   const [lineItems, setLineItems] = useState([])
   const [terms, setTerms] = useState(defaultTerms())
@@ -1014,6 +1016,7 @@ ${billingAddress.city || shippingAddress.city || customerData.city || ''}${billi
       enquiry: enquiry.id,
       customer: enquiry.customer,
       currency,
+      exchange_rate: exchangeRate || 1,
       quotation_type: quotationType,
       line_items: lineItems.map(item => ({
         job_code: item.job_code || '',
@@ -2281,7 +2284,7 @@ ${billingAddress.city || shippingAddress.city || customerData.city || ''}${billi
                 {/* ── Product Details tab ── */}
                 {activeTab === 'products' && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
                       <div style={{ width: 150 }}>
                         <FL label="Currency">
                           <select style={selectStyle} value={currency} onChange={e => setCurrency(e.target.value)}>
@@ -2292,10 +2295,18 @@ ${billingAddress.city || shippingAddress.city || customerData.city || ''}${billi
                           </select>
                         </FL>
                       </div>
-                      <div style={{ width: 200 }}>
+                      <div style={{ width: 180 }}>
                         <FL label="Value" gray>
                           <input style={readonlyStyle} readOnly value={grandTotal ? `${currency} ${formatINR(grandTotal)}` : `${currency} 0`} />
                         </FL>
+                      </div>
+                      <div style={{ flex: 1, minWidth: 280 }}>
+                        <LiveExchangeRateWidget
+                          currency={currency}
+                          onSelectCurrency={setCurrency}
+                          grandTotal={grandTotal}
+                          onExchangeRateChange={setExchangeRate}
+                        />
                       </div>
                       <div style={{ marginLeft: 'auto' }}>
                         <button onClick={() => setShowProductModal(true)} style={primaryBtn}>
@@ -2330,8 +2341,8 @@ ${billingAddress.city || shippingAddress.city || customerData.city || ''}${billi
                                   <td style={tdS}>{item.hsn_snapshot || '—'}</td>
                                   <td style={tdS}>{item.quantity}</td>
                                   <td style={tdS}>{item.unit_snapshot}</td>
-                                  <td style={tdS}>{currency === 'INR' ? '₹' : currency}{formatINR(item.unit_price)}</td>
-                                  <td style={tdS}>{currency === 'INR' ? '₹' : currency}{formatINR(item.line_total)}</td>
+                                  <td style={tdS}>{currency === 'INR' ? '₹' : `${currency} `}{formatINR(item.unit_price)}</td>
+                                  <td style={tdS}>{currency === 'INR' ? '₹' : `${currency} `}{formatINR(item.line_total)}</td>
                                   <td style={tdS}>{item.tax_group_code}</td>
                                   <td style={{ padding: '8px 10px' }}>
                                     <button 

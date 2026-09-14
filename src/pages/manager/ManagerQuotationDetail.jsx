@@ -600,6 +600,9 @@ function WarrantySupportCard({ quotation }) {
   const hasSpares = spares.length > 0
   const hasSupport = Object.values(support).some(Boolean)
 
+  const curr = quotation.currency || quotation.enquiry_currency || 'INR'
+  const currSymbol = curr === 'INR' ? '₹' : `${curr} `
+
   if (!hasWarranty && !hasSpares && !hasSupport) return null
 
   return (
@@ -638,7 +641,7 @@ function WarrantySupportCard({ quotation }) {
                     <td style={{ padding: '12px 16px', fontSize: '13px', color: '#4b5563' }}>{s.part_no || '—'}</td>
                     <td style={{ padding: '12px 16px', fontSize: '13px', color: '#232323', textAlign: 'right', fontWeight: 600 }}>{s.qty || '—'}</td>
                     <td style={{ padding: '12px 16px', fontSize: '13px', color: '#232323', textAlign: 'right', fontWeight: 600 }}>
-                      {s.unit_price ? `₹${Number(s.unit_price).toLocaleString('en-IN')}` : '—'}
+                      {s.unit_price ? `${currSymbol}${Number(s.unit_price).toLocaleString('en-IN')}` : '—'}
                     </td>
                   </tr>
                 ))}
@@ -982,6 +985,9 @@ export default function ManagerQuotationDetail() {
   tabs.push(['terms', 'Commercial Terms'])
   tabs.push(['followups', 'Follow Ups'])
 
+  const curr = quotation.currency || quotation.enquiry_currency || 'INR'
+  const currSymbol = curr === 'INR' ? '₹' : `${curr} `
+
   return (
     <div style={{ display: 'flex', gap: 24, fontFamily: 'Lato, sans-serif', alignItems: 'flex-start' }}>
 
@@ -1100,7 +1106,7 @@ export default function ManagerQuotationDetail() {
             { label: 'Quotation Number', value: quotation.enquiry_number || quotation.quotation_number },
             { label: 'Product/Item', value: quotation.enquiry_product_name || quotation.product_name },
             { label: 'Prospective Value', value: quotation.enquiry_prospective_value || quotation.prospective_value 
-                ? `INR ${Number(quotation.enquiry_prospective_value || quotation.prospective_value).toLocaleString('en-IN')}` 
+                ? `${quotation.enquiry_currency || curr} ${Number(quotation.enquiry_prospective_value || quotation.prospective_value).toLocaleString('en-IN')}` 
                 : null },
           ]} />
           <InfoGrid items={[
@@ -1121,9 +1127,15 @@ export default function ManagerQuotationDetail() {
             {/* assigned_to_name = username from serializer */}
             <InfoItem label="Quote Created by" value={quotation.assigned_to_name} />
             <InfoItem label="Quote Days" value={quotation.quote_days != null ? `${quotation.quote_days} Days` : null} />
-            <InfoItem label="Quotation Amount" value={quotation.grand_total ? `INR ${Number(quotation.grand_total).toLocaleString('en-IN')}/-` : null} />
+            <InfoItem label="Quotation Amount" value={quotation.grand_total ? `${curr} ${Number(quotation.grand_total).toLocaleString('en-IN')}/-` : null} />
             <InfoItem label="Quotation Number" value={quotation.quotation_number} />
             <InfoItem label="Quotation Date" value={quotation.created_at?.slice(0, 10)} />
+            {curr !== 'INR' && quotation.exchange_rate && Number(quotation.exchange_rate) !== 1 && (
+              <InfoItem
+                label="Exchange Rate"
+                value={`1 ${curr} = ₹${Number(quotation.exchange_rate).toFixed(2)}${quotation.grand_total ? ` (≈ ₹${Math.round(Number(quotation.grand_total) * Number(quotation.exchange_rate)).toLocaleString('en-IN')} INR)` : ''}`}
+              />
+            )}
           </div>
           {quotation.line_items?.length > 0 && (
             <>
@@ -1142,7 +1154,7 @@ export default function ManagerQuotationDetail() {
                   <tbody>
                     {quotation.line_items.map((item, i) => (
                       <tr key={i} style={{ borderBottom: '1px solid #f0f0f0', background: i % 2 === 0 ? '#fafafa' : '#fff' }}>
-                        {[item.job_code, item.customer_part_no, item.part_no, item.product_name_snapshot, item.hsn_snapshot, item.quantity, item.unit_snapshot, `₹${Number(item.unit_price).toLocaleString('en-IN')}`, `₹${Number(item.line_total).toLocaleString('en-IN')}`, item.tax_group_code].map((v, j) => (
+                        {[item.job_code, item.customer_part_no, item.part_no, item.product_name_snapshot, item.hsn_snapshot, item.quantity, item.unit_snapshot, `${currSymbol}${Number(item.unit_price).toLocaleString('en-IN')}`, `${currSymbol}${Number(item.line_total).toLocaleString('en-IN')}`, item.tax_group_code].map((v, j) => (
                           <td key={j} style={{ padding: '9px 10px', fontSize: '12px', fontFamily: 'Lato, sans-serif', color: '#232323', whiteSpace: 'nowrap' }}>{v || '—'}</td>
                         ))}
                       </tr>
@@ -1152,7 +1164,12 @@ export default function ManagerQuotationDetail() {
               </div>
               <div style={{ marginTop: 10, padding: '10px 16px', background: '#f9fafb', borderRadius: 8, border: '1px solid #e5e7eb', textAlign: 'center' }}>
                 <span style={{ fontSize: '13px', fontWeight: 600, color: '#122C41', fontFamily: 'Lato, sans-serif' }}>
-                  Subtotal ₹{Number(quotation.total_amount).toLocaleString('en-IN')} + Tax ₹{Number(quotation.tax_amount).toLocaleString('en-IN')} = Grand Total ₹{Number(quotation.grand_total).toLocaleString('en-IN')}
+                  Subtotal {currSymbol}{Number(quotation.total_amount).toLocaleString('en-IN')} + Tax {currSymbol}{Number(quotation.tax_amount).toLocaleString('en-IN')} = Grand Total {currSymbol}{Number(quotation.grand_total).toLocaleString('en-IN')}
+                  {curr !== 'INR' && quotation.exchange_rate && Number(quotation.exchange_rate) !== 1 && (
+                    <span style={{ color: '#0369a1', marginLeft: 8 }}>
+                      (≈ ₹{Math.round(Number(quotation.grand_total) * Number(quotation.exchange_rate)).toLocaleString('en-IN')} INR)
+                    </span>
+                  )}
                 </span>
               </div>
             </>
@@ -1380,7 +1397,7 @@ export default function ManagerQuotationDetail() {
             <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 8, padding: '12px 16px', marginBottom: 20 }}>
               <div style={{ fontSize: '13px', fontWeight: 700, color: '#15803d', fontFamily: 'Lato, sans-serif' }}>{quotation.quotation_number}</div>
               <div style={{ fontSize: '12px', color: '#6b7280', fontFamily: 'Lato, sans-serif' }}>{customer.company_name || quotation.customer_name}</div>
-              {quotation.grand_total && <div style={{ fontSize: '13px', fontWeight: 600, color: '#122C41', marginTop: 4, fontFamily: 'Lato, sans-serif' }}>₹{Number(quotation.grand_total).toLocaleString('en-IN')}/-</div>}
+              {quotation.grand_total && <div style={{ fontSize: '13px', fontWeight: 600, color: '#122C41', marginTop: 4, fontFamily: 'Lato, sans-serif' }}>{curr} {Number(quotation.grand_total).toLocaleString('en-IN')}/-</div>}
             </div>
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
               <button onClick={() => setShowApproveConfirm(false)} style={outlineBtn}>Cancel</button>

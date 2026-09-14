@@ -455,6 +455,9 @@ function WarrantySupportCard({ quotation }) {
   const hasSupport = Object.values(support).some(Boolean)
   if (!hasWarranty && !hasSpares && !hasSupport) return null
 
+  const curr = quotation.currency || quotation.enquiry_currency || 'INR'
+  const currSymbol = curr === 'INR' ? '₹' : `${curr} `
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       {hasWarranty && (
@@ -489,7 +492,7 @@ function WarrantySupportCard({ quotation }) {
                     <td style={{ padding: '12px 16px', fontSize: '13px', color: '#232323', fontWeight: 500 }}>{s.item}</td>
                     <td style={{ padding: '12px 16px', fontSize: '13px', color: '#4b5563' }}>{s.part_no || '—'}</td>
                     <td style={{ padding: '12px 16px', fontSize: '13px', color: '#232323', textAlign: 'right', fontWeight: 600 }}>{s.qty || '—'}</td>
-                    <td style={{ padding: '12px 16px', fontSize: '13px', color: '#232323', textAlign: 'right', fontWeight: 600 }}>{s.unit_price ? `₹${Number(s.unit_price).toLocaleString('en-IN')}` : '—'}</td>
+                    <td style={{ padding: '12px 16px', fontSize: '13px', color: '#232323', textAlign: 'right', fontWeight: 600 }}>{s.unit_price ? `${currSymbol}${Number(s.unit_price).toLocaleString('en-IN')}` : '—'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -591,13 +594,16 @@ function FollowUpsCard({ followUps }) {
 
 // Replace the existing ProductsTable component with this enhanced version
 
-function ProductsTable({ items, totalAmount, taxAmount, grandTotal }) {
+function ProductsTable({ items, totalAmount, taxAmount, grandTotal, currency = 'INR' }) {
   if (!items?.length) return null
+
+  const curr = currency || 'INR'
+  const currSymbol = curr === 'INR' ? '₹' : `${curr} `
 
   // Format currency
   const formatCurrency = (value) => {
     if (!value && value !== 0) return '—'
-    return `₹${Number(value).toLocaleString('en-IN')}`
+    return `${currSymbol}${Number(value).toLocaleString('en-IN')}`
   }
 
   return (
@@ -1225,8 +1231,11 @@ export default function ManagerQuotationExternalDetail() {
   tabs.push(['terms', 'Commercial Terms'])
   tabs.push(['followups', 'Follow Ups'])
 
+  const curr = quotation.currency || quotation.enquiry_currency || 'INR'
+  const currSymbol = curr === 'INR' ? '₹' : `${curr} `
+
   const prospectiveValue = quotation.enquiry_prospective_value
-    ? `${quotation.enquiry_currency || 'INR'} ${Number(quotation.enquiry_prospective_value).toLocaleString('en-IN')}`
+    ? `${quotation.enquiry_currency || curr} ${Number(quotation.enquiry_prospective_value).toLocaleString('en-IN')}`
     : null
 
   const assignedName = empMap[assignTo] || quotation.assigned_to_name || '—'
@@ -1422,10 +1431,16 @@ export default function ManagerQuotationExternalDetail() {
               {/* Quotation Details - Remove ProductsTable from here */}
               <Card title="Quotation Details">
                 <TwoColumnGrid>
-                  <InfoRow label="Quotation Amount" value={quotation.grand_total ? `INR ${Number(quotation.grand_total).toLocaleString('en-IN')}/-` : null} />
+                  <InfoRow label="Quotation Amount" value={quotation.grand_total ? `${curr} ${Number(quotation.grand_total).toLocaleString('en-IN')}/-` : null} />
                   <InfoRow label="Quotation Number" value={quotation.quotation_number} />
                   <InfoRow label="Quotation Date" value={quotation.created_at?.slice(0, 10)} />
                   <InfoRow label="Valid Till" value={quotation.valid_till_date || quotation.expires_at || '—'} />
+                  {curr !== 'INR' && quotation.exchange_rate && Number(quotation.exchange_rate) !== 1 && (
+                    <InfoRow
+                      label="Exchange Rate"
+                      value={`1 ${curr} = ₹${Number(quotation.exchange_rate).toFixed(2)}${quotation.grand_total ? ` (≈ ₹${Math.round(Number(quotation.grand_total) * Number(quotation.exchange_rate)).toLocaleString('en-IN')} INR)` : ''}`}
+                    />
+                  )}
                 </TwoColumnGrid>
 
                 {/* PO Attachment Display */}
@@ -1433,29 +1448,39 @@ export default function ManagerQuotationExternalDetail() {
                   <div style={{ marginTop: 12, padding: '12px 16px', background: '#f0fdf4', borderRadius: 7, border: '1px solid #86efac' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#16a34a" strokeWidth={2}>
-                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                          <polyline points="14 2 14 8 20 8"/>
-                        </svg>
-                        <span style={{ fontSize: '13px', fontWeight: 500, color: '#14532d' }}>
-                          PO Attachment: {quotation.po_attachment?.split('/').pop() || 'PO File'}
-                        </span>
+                        <div style={{ width: 32, height: 32, borderRadius: 6, background: '#dcfce7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="#15803d" strokeWidth={2}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                        </div>
+                        <div>
+                          <div style={{ fontSize: '13px', fontWeight: 600, color: '#15803d' }}>
+                            Purchase Order Attached
+                          </div>
+                          <div style={{ fontSize: '11px', color: '#6b7280' }}>
+                            {quotation.po_number ? `PO #: ${quotation.po_number}` : 'PO document uploaded'}
+                          </div>
+                        </div>
                       </div>
-                      <div style={{ display: 'flex', gap: 12 }}>
-                        <a 
-                          href={quotation.po_attachment_url} 
-                          target="_blank" 
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <a
+                          href={quotation.po_attachment_url}
+                          target="_blank"
                           rel="noopener noreferrer"
-                          style={{ fontSize: '13px', color: '#16a34a', textDecoration: 'none' }}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            padding: '6px 12px',
+                            background: '#fff',
+                            border: '1px solid #86efac',
+                            borderRadius: 6,
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            color: '#15803d',
+                            textDecoration: 'none'
+                          }}
                         >
-                          View
-                        </a>
-                        <a 
-                          href={quotation.po_attachment_url} 
-                          download
-                          style={{ fontSize: '13px', color: '#16a34a', textDecoration: 'none' }}
-                        >
-                          Download
+                          <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                          View PO
                         </a>
                       </div>
                     </div>
@@ -1470,6 +1495,7 @@ export default function ManagerQuotationExternalDetail() {
                   totalAmount={quotation.total_amount}
                   taxAmount={quotation.tax_amount}
                   grandTotal={quotation.grand_total}
+                  currency={curr}
                 />
               </div>
               {/* Attachments */}
@@ -1694,7 +1720,7 @@ export default function ManagerQuotationExternalDetail() {
               <InfoRow label="Created By" value={quotation.enquiry_created_by || '—'} />
               <InfoRow label="Enquiry Date" value={quotation.enquiry_created_at ? new Date(quotation.enquiry_created_at).toLocaleDateString() : '—'} />
               <InfoRow label="Customer Tier" value={customer.tier || '—'} />
-              <InfoRow label="Currency" value={quotation.enquiry_currency || 'INR'} />
+              <InfoRow label="Currency" value={quotation.currency || quotation.enquiry_currency || 'INR'} />
               <InfoRow label="Valid Till" value={quotation.valid_till_date || quotation.expires_at || '—'} />
             </div>
           </div>
