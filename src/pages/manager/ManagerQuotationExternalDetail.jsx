@@ -591,13 +591,16 @@ function FollowUpsCard({ followUps }) {
 
 // Replace the existing ProductsTable component with this enhanced version
 
-function ProductsTable({ items, totalAmount, taxAmount, grandTotal }) {
+function ProductsTable({ items, totalAmount, taxAmount, grandTotal, currency = 'INR' }) {
   if (!items?.length) return null
+
+  const curr = currency || 'INR'
+  const sym = curr === 'EUR' ? '€' : (curr === 'USD' ? '$' : (curr === 'GBP' ? '£' : (curr === 'INR' ? '₹' : curr + ' ')))
 
   // Format currency
   const formatCurrency = (value) => {
     if (!value && value !== 0) return '—'
-    return `₹${Number(value).toLocaleString('en-IN')}`
+    return `${sym}${Number(value).toLocaleString('en-IN')}`
   }
 
   return (
@@ -1422,7 +1425,7 @@ export default function ManagerQuotationExternalDetail() {
               {/* Quotation Details - Remove ProductsTable from here */}
               <Card title="Quotation Details">
                 <TwoColumnGrid>
-                  <InfoRow label="Quotation Amount" value={quotation.grand_total ? `INR ${Number(quotation.grand_total).toLocaleString('en-IN')}/-` : null} />
+                  <InfoRow label="Quotation Amount" value={quotation.grand_total ? `${quotation.currency || 'INR'} ${Number(quotation.grand_total).toLocaleString('en-IN')}/-` : null} />
                   <InfoRow label="Quotation Number" value={quotation.quotation_number} />
                   <InfoRow label="Quotation Date" value={quotation.created_at?.slice(0, 10)} />
                   <InfoRow label="Valid Till" value={quotation.valid_till_date || quotation.expires_at || '—'} />
@@ -1470,6 +1473,7 @@ export default function ManagerQuotationExternalDetail() {
                   totalAmount={quotation.total_amount}
                   taxAmount={quotation.tax_amount}
                   grandTotal={quotation.grand_total}
+                  currency={quotation.currency || 'INR'}
                 />
               </div>
               {/* Attachments */}

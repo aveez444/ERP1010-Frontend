@@ -826,7 +826,7 @@ export default function QuotationExternalDetail() {
         {/* Quotation Details */}
         <Card title="Quotation Details">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: quotation.line_items?.length ? 16 : 0 }}>
-            <InfoItem label="Quotation Amount" value={quotation.grand_total ? `INR ${Number(quotation.grand_total).toLocaleString('en-IN')}/-` : null} />
+            <InfoItem label="Quotation Amount" value={quotation.grand_total ? `${quotation.currency || 'INR'} ${Number(quotation.grand_total).toLocaleString('en-IN')}/-` : null} />
             <InfoItem label="Quotation Number" value={quotation.quotation_number} />
             <InfoItem label="Quotation Date"   value={quotation.created_at?.slice(0, 10)} />
           </div>
@@ -985,7 +985,7 @@ export default function QuotationExternalDetail() {
                           verticalAlign: 'top',
                           whiteSpace: 'nowrap'
                         }}>
-                          ₹{Number(item.unit_price).toLocaleString('en-IN')}
+                          {quotation.currency === 'EUR' ? '€' : (quotation.currency === 'USD' ? '$' : (quotation.currency === 'GBP' ? '£' : (quotation.currency === 'INR' ? '₹' : (quotation.currency || '₹'))))}{Number(item.unit_price).toLocaleString('en-IN')}
                         </td>
                         <td style={{ 
                           padding: '12px 10px', 
@@ -997,7 +997,7 @@ export default function QuotationExternalDetail() {
                           verticalAlign: 'top',
                           whiteSpace: 'nowrap'
                         }}>
-                          ₹{Number(item.line_total).toLocaleString('en-IN')}
+                          {quotation.currency === 'EUR' ? '€' : (quotation.currency === 'USD' ? '$' : (quotation.currency === 'GBP' ? '£' : (quotation.currency === 'INR' ? '₹' : (quotation.currency || '₹'))))}{Number(item.line_total).toLocaleString('en-IN')}
                         </td>
                         <td style={{ 
                           padding: '12px 10px', 
@@ -1016,9 +1016,9 @@ export default function QuotationExternalDetail() {
               </div>
               <div style={{ marginTop: 12, padding: '12px 20px', background: '#f9fafb', borderRadius: 8, border: '1px solid #e5e7eb', textAlign: 'right' }}>
                 <span style={{ fontSize: '13px', fontWeight: 600, color: '#122C41', fontFamily: 'Lato, sans-serif' }}>
-                  Subtotal: <span style={{ fontWeight: 700 }}>₹{Number(quotation.total_amount).toLocaleString('en-IN')}</span> &nbsp;|&nbsp;
-                  Tax: <span style={{ fontWeight: 700 }}>₹{Number(quotation.tax_amount).toLocaleString('en-IN')}</span> &nbsp;|&nbsp;
-                  <span style={{ color: '#1E88E5', fontSize: '14px' }}>Grand Total: ₹{Number(quotation.grand_total).toLocaleString('en-IN')}</span>
+                  Subtotal: <span style={{ fontWeight: 700 }}>{quotation.currency || 'INR'} {Number(quotation.total_amount).toLocaleString('en-IN')}</span> &nbsp;|&nbsp;
+                  Tax: <span style={{ fontWeight: 700 }}>{quotation.currency || 'INR'} {Number(quotation.tax_amount).toLocaleString('en-IN')}</span> &nbsp;|&nbsp;
+                  <span style={{ color: '#1E88E5', fontSize: '14px' }}>Grand Total: {quotation.currency || 'INR'} {Number(quotation.grand_total).toLocaleString('en-IN')}</span>
                 </span>
               </div>
             </>

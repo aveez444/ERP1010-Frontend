@@ -1063,7 +1063,7 @@ export default function QuotationDetail() {
         {/* Quotation Details */}
         <Card title="Quotation Details">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: quotation.line_items?.length ? 16 : 0 }}>
-            <InfoItem label="Quotation Amount" value={quotation.grand_total ? `INR ${Number(quotation.grand_total).toLocaleString('en-IN')}/-` : null} />
+            <InfoItem label="Quotation Amount" value={quotation.grand_total ? `${quotation.currency || 'INR'} ${Number(quotation.grand_total).toLocaleString('en-IN')}/-` : null} />
             <InfoItem label="Quotation Number" value={quotation.quotation_number} />
             <InfoItem label="Quotation Date"   value={quotation.created_at?.slice(0, 10)} />
           </div>
@@ -1188,7 +1188,7 @@ export default function QuotationDetail() {
                           verticalAlign: 'top',
                           whiteSpace: 'nowrap'
                         }}>
-                          ₹{Number(item.unit_price).toLocaleString('en-IN')}
+                          {quotation.currency === 'EUR' ? '€' : (quotation.currency === 'USD' ? '$' : (quotation.currency === 'GBP' ? '£' : (quotation.currency === 'INR' ? '₹' : (quotation.currency || '₹'))))}{Number(item.unit_price).toLocaleString('en-IN')}
                         </td>
                         <td style={{ 
                           padding: '12px 10px', 
@@ -1200,7 +1200,7 @@ export default function QuotationDetail() {
                           verticalAlign: 'top',
                           whiteSpace: 'nowrap'
                         }}>
-                          ₹{Number(item.line_total).toLocaleString('en-IN')}
+                          {quotation.currency === 'EUR' ? '€' : (quotation.currency === 'USD' ? '$' : (quotation.currency === 'GBP' ? '£' : (quotation.currency === 'INR' ? '₹' : (quotation.currency || '₹'))))}{Number(item.line_total).toLocaleString('en-IN')}
                         </td>
                         <td style={{ 
                           padding: '12px 10px', 

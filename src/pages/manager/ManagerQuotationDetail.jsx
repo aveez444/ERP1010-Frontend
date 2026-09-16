@@ -1121,7 +1121,7 @@ export default function ManagerQuotationDetail() {
             {/* assigned_to_name = username from serializer */}
             <InfoItem label="Quote Created by" value={quotation.assigned_to_name} />
             <InfoItem label="Quote Days" value={quotation.quote_days != null ? `${quotation.quote_days} Days` : null} />
-            <InfoItem label="Quotation Amount" value={quotation.grand_total ? `INR ${Number(quotation.grand_total).toLocaleString('en-IN')}/-` : null} />
+            <InfoItem label="Quotation Amount" value={quotation.grand_total ? `${quotation.currency || 'INR'} ${Number(quotation.grand_total).toLocaleString('en-IN')}/-` : null} />
             <InfoItem label="Quotation Number" value={quotation.quotation_number} />
             <InfoItem label="Quotation Date" value={quotation.created_at?.slice(0, 10)} />
           </div>
@@ -1142,7 +1142,18 @@ export default function ManagerQuotationDetail() {
                   <tbody>
                     {quotation.line_items.map((item, i) => (
                       <tr key={i} style={{ borderBottom: '1px solid #f0f0f0', background: i % 2 === 0 ? '#fafafa' : '#fff' }}>
-                        {[item.job_code, item.customer_part_no, item.part_no, item.product_name_snapshot, item.hsn_snapshot, item.quantity, item.unit_snapshot, `₹${Number(item.unit_price).toLocaleString('en-IN')}`, `₹${Number(item.line_total).toLocaleString('en-IN')}`, item.tax_group_code].map((v, j) => (
+                        {[
+                          item.job_code, 
+                          item.customer_part_no, 
+                          item.part_no, 
+                          item.product_name_snapshot, 
+                          item.hsn_snapshot, 
+                          item.quantity, 
+                          item.unit_snapshot, 
+                          `${quotation.currency === 'EUR' ? '€' : (quotation.currency === 'USD' ? '$' : (quotation.currency === 'GBP' ? '£' : (quotation.currency === 'INR' ? '₹' : (quotation.currency || '₹'))))}${Number(item.unit_price).toLocaleString('en-IN')}`, 
+                          `${quotation.currency === 'EUR' ? '€' : (quotation.currency === 'USD' ? '$' : (quotation.currency === 'GBP' ? '£' : (quotation.currency === 'INR' ? '₹' : (quotation.currency || '₹'))))}${Number(item.line_total).toLocaleString('en-IN')}`, 
+                          item.tax_group_code
+                        ].map((v, j) => (
                           <td key={j} style={{ padding: '9px 10px', fontSize: '12px', fontFamily: 'Lato, sans-serif', color: '#232323', whiteSpace: 'nowrap' }}>{v || '—'}</td>
                         ))}
                       </tr>

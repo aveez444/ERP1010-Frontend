@@ -1,0 +1,156 @@
+/* src/documents/styles/documentPrint.css */
+
+/* ==========================================================================
+   A4 PRINT & PREVIEW STYLES FOR APOCORP DOCUMENT ENGINE
+   ========================================================================== */
+
+/* ── Screen Mode (A4 Desktop Simulation) ────────────────────────────────── */
+@media screen {
+  .document-preview-container {
+    background-color: #e2e8f0;
+    min-height: 100vh;
+    padding-bottom: 60px;
+  }
+
+  /* Distinct A4 Paper Sheets stacked on screen */
+  .document-page-sheet {
+    width: 210mm;
+    min-height: 297mm;
+    margin: 30px auto;
+    background: #ffffff;
+    padding: 18mm 18mm 18mm 18mm;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12), 0 4px 8px rgba(0, 0, 0, 0.06);
+    box-sizing: border-box;
+    position: relative;
+    border-radius: 2px;
+  }
+
+  .doc-section-card {
+    background: #ffffff;
+    margin-bottom: 24px;
+    padding-bottom: 12px;
+  }
+}
+
+/* ── Print Mode (@media print) — MULTI-PAGE FIX ────────────────────────── */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm 14mm 16mm 14mm;
+  }
+
+  /* Reset all parent containers so overflow and height don't clip pages */
+  html, body, #root, #app, main, .app-container, .main-content, 
+  .document-preview-container, .document-page-sheet,
+  div[style*="height: 100vh"], div[style*="height:100vh"],
+  div[style*="overflow: hidden"], div[style*="overflow:hidden"],
+  main[style*="overflowY: auto"], main[style*="overflow-y: auto"] {
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    display: block !important;
+    position: static !important;
+    float: none !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Hide app navigation, sidebars, buttons, and toolbars */
+  .no-print,
+  nav,
+  header,
+  aside,
+  button,
+  .document-toolbar {
+    display: none !important;
+  }
+
+  /* Page break rules for section blocks */
+  .doc-page-section {
+    break-before: page !important;
+    page-break-before: always !important;
+  }
+
+  /* Ensure table rows and signatures don't break awkwardly across pages */
+  tr, .avoid-page-break, .signature-block, .terms-block, .grand-total-box {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* Repeat table headers on every page */
+  thead {
+    display: table-header-group !important;
+  }
+
+  tfoot {
+    display: table-footer-group !important;
+  }
+}
+
+/* ── Matching Old Document Theme & Typography ───────────────────────────── */
+.doc-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+  margin-bottom: 14px;
+}
+
+.doc-table th {
+  background-color: #122C41 !important;
+  color: #ffffff !important;
+  font-weight: 700;
+  text-align: left;
+  text-transform: uppercase;
+  font-size: 8.5pt;
+  letter-spacing: 0.5px;
+  padding: 8px 10px;
+  border: 1px solid #122C41;
+}
+
+.doc-table td {
+  border: 1px solid #cbd5e1;
+  padding: 7px 10px;
+  font-size: 9pt;
+  vertical-align: top;
+  color: #0f172a;
+}
+
+.doc-table tr:nth-child(even) td {
+  background-color: #f8fafc;
+}
+
+/* Section Heading matching old proposal theme */
+.doc-section-heading {
+  background-color: #122C41;
+  color: #ffffff;
+  font-size: 11pt;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  padding: 8px 14px;
+  margin-top: 16px;
+  margin-bottom: 14px;
+  text-align: center;
+  border-radius: 2px;
+}
+
+/* Grand Total dark navy block matching old Price Schedule PDF */
+.grand-total-banner {
+  background-color: #122C41 !important;
+  color: #ffffff !important;
+  padding: 10px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 800;
+  font-size: 11pt;
+  border-radius: 3px;
+  margin-top: 12px;
+}
