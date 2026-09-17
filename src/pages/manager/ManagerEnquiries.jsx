@@ -708,7 +708,7 @@ export default function ManagerEnquiries() {
                   </td>
                 </tr>
               ) : (
-                filtered.map(enq => {
+                filtered.slice(0, 10).map(enq => {
                   const cs   = enq.customer_detail || enq.customer_snapshot || {}
                   const loc  = [cs.city, cs.state, cs.country].filter(Boolean).join(', ')
                   const days = daysSince(enq.last_activity_at)
@@ -738,6 +738,27 @@ export default function ManagerEnquiries() {
               )}
             </tbody>
            </table>
+        </div>
+
+        {/* Bottom Right Navigation Footer */}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', padding: '12px 18px', background: '#fafbfc', borderTop: '1px solid #e2e8f0' }}>
+          <button
+            onClick={() => navigate('/manager/enquiries/all')}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: PRIMARY,
+              fontSize: '13px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              fontFamily: FONT
+            }}
+          >
+            View All Enquiries →
+          </button>
         </div>
       </div>
 
