@@ -128,7 +128,7 @@ export default function ManagerEnquiryAllList() {
   const [users, setUsers] = useState({}) // Cache for user names
 
   const [currentUserId, setCurrentUserId] = useState(null)
-  const [filterAll,     setFilterAll]     = useState(false)
+  const [filterAll,     setFilterAll]     = useState(true)
   const [isOpen,        setIsOpen]        = useState(false)
 
   useEffect(() => {
@@ -207,8 +207,16 @@ export default function ManagerEnquiryAllList() {
       const matchDate = !date || e.enquiry_date === date
       const matchStatus = !filterStatus || e.status === filterStatus
       const matchCreatedBy = !filterCreatedBy || getCreatedByName(e, users) === filterCreatedBy
-      const matchRegionalManager = filterAll || (currentUserId !== null && e.regional_manager === currentUserId)
-      return matchSearch && matchLocation && matchDate && matchStatus && matchCreatedBy && matchRegionalManager
+      const isMyEnquiry = currentUserId !== null && (
+        e.regional_manager === currentUserId ||
+        e.assigned_to === currentUserId ||
+        e.created_by === currentUserId ||
+        (typeof e.assigned_to === 'object' && e.assigned_to?.id === currentUserId) ||
+        (typeof e.regional_manager === 'object' && e.regional_manager?.id === currentUserId) ||
+        (typeof e.created_by === 'object' && e.created_by?.id === currentUserId)
+      )
+      const matchScope = filterAll || isMyEnquiry
+      return matchSearch && matchLocation && matchDate && matchStatus && matchCreatedBy && matchScope
     })
     .sort((a, b) => {
       if (!a.created_at && !b.created_at) return 0
