@@ -1410,7 +1410,7 @@ export default function ManagerQuotationExternalDetail() {
                   <InfoRow label="Email Subject" value={quotation.enquiry_subject || '—'} />
                 </div>
                 <TwoColumnGrid>
-                  <InfoRow label="Quotation Number" value={enqNum} />
+                  <InfoRow label="Enquiry Number" value={enqNum} />
                   <InfoRow label="Product/Item" value={quotation.enquiry_product_name || '—'} />
                   <InfoRow label="Prospective Value" value={prospectiveValue || '—'} />
                   <InfoRow label="Enquiry Assigned to" value={assignedName} />
@@ -1426,7 +1426,7 @@ export default function ManagerQuotationExternalDetail() {
               <Card title="Quotation Details">
                 <TwoColumnGrid>
                   <InfoRow label="Quotation Amount" value={quotation.grand_total ? `${quotation.currency || 'INR'} ${Number(quotation.grand_total).toLocaleString('en-IN')}/-` : null} />
-                  <InfoRow label="Quotation Number" value={quotation.quotation_number} />
+                  <InfoRow label="Enquiry Number" value={quotation.quotation_number} />
                   <InfoRow label="Quotation Date" value={quotation.created_at?.slice(0, 10)} />
                   <InfoRow label="Valid Till" value={quotation.valid_till_date || quotation.expires_at || '—'} />
                 </TwoColumnGrid>

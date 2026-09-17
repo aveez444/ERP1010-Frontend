@@ -1097,7 +1097,7 @@ export default function ManagerQuotationDetail() {
             <span style={{ fontWeight: 600, color: '#232323' }}>{quotation.enquiry_subject || quotation.subject || '—'}</span>
           </div>
           <InfoGrid items={[
-            { label: 'Quotation Number', value: quotation.enquiry_number || quotation.quotation_number },
+            { label: 'Enquiry Number', value: quotation.enquiry_number || quotation.quotation_number },
             { label: 'Product/Item', value: quotation.enquiry_product_name || quotation.product_name },
             { label: 'Prospective Value', value: quotation.enquiry_prospective_value || quotation.prospective_value 
                 ? `INR ${Number(quotation.enquiry_prospective_value || quotation.prospective_value).toLocaleString('en-IN')}` 

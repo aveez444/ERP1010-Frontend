@@ -1039,7 +1039,7 @@ export default function QuotationDetail() {
               <span style={{ fontWeight: 600, color: '#232323' }}>{quotation.enquiry_subject || '—'}</span>
             </div>
             <InfoGrid items={[
-              { label: 'Quotation Number',  value: enqNum },
+              { label: 'Enquiry Number',  value: enqNum },
               { label: 'Product/Item',      value: quotation.enquiry_product_name || '—' },
               { label: 'Prospective Value', value: prospectiveValue || '—' },
             ]} />
