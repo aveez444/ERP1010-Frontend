@@ -7,6 +7,7 @@ import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword from './pages/ResetPassword'
 import EmployeeLayout from './components/EmployeeLayout'
 import ManagerLayout from './components/ManagerLayout'
+import financeRoutes from './pages/shared/finance/financeRoutes'
 
 // Sales & Marketing imports (employee)
 import Dashboard from './pages/employee/Dashboard'
@@ -335,6 +336,9 @@ const router = createBrowserRouter([
       { path: 'qc/inspections/:id', element: <InspectionDetail role="employee" /> },
       { path: 'qc/ncrs', element: <NCRList role="employee" /> },
       { path: 'qc/ncrs/:id', element: <NCRDetail role="employee" /> },
+
+      // ── Finance & Accounts (Shared) ──────────────────────────────────
+      ...financeRoutes('employee'),
     ],
   },
 
@@ -487,6 +491,9 @@ const router = createBrowserRouter([
       { path: 'qc/plans/new', element: <InspectionPlanForm role="manager" /> },
       { path: 'qc/plans/:id', element: <InspectionPlanForm role="manager" /> },
       { path: 'qc/analytics', element: <QCAnalytics role="manager" /> },
+
+      // ── Finance & Accounts (Shared) ──────────────────────────────────
+      ...financeRoutes('manager'),
     ],
   },
 
