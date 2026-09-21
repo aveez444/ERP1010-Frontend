@@ -72,62 +72,73 @@ export default function Login() {
           pointerEvents: 'none'
         }} />
 
-        {/* Top-Left: ApoCorp Logo ONLY */}
-        <div style={{ position: 'relative', zIndex: 10 }}>
+        {/* Top-Left: ApoCorp Logo (Absolute to prevent pushing layout content) */}
+        <div style={{ position: 'absolute', top: '48px', left: '64px', zIndex: 10 }}>
           <img
             src={logoImg}
             alt="ApoCorp Logo"
             style={{
               height: LOGO_HEIGHT,
               width: 'auto',
-              maxHeight: '110px',
               objectFit: 'contain',
               display: 'block'
             }}
           />
         </div>
 
-        {/* Center Hero Content (Executive & Professional) */}
-        <div style={{ position: 'relative', zIndex: 10, maxWidth: '480px', margin: '40px 0' }}>
-          <div style={{
-            display: 'inline-block',
-            padding: '4px 12px',
-            borderRadius: '20px',
-            backgroundColor: 'rgba(255, 255, 255, 0.12)',
-            border: '1px solid rgba(255, 255, 255, 0.2)',
-            color: '#e2e8f0',
-            fontSize: '11px',
-            fontWeight: 700,
-            letterSpacing: '1.2px',
-            textTransform: 'uppercase',
-            marginBottom: '18px',
-            backdropFilter: 'blur(6px)'
-          }}>
-            ENTERPRISE PLATFORM
+        {/* Center Hero Content (Perfectly Vertically Centered) */}
+        <div style={{
+          position: 'relative',
+          zIndex: 10,
+          maxWidth: '480px',
+          flex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
+          paddingTop: '60px',
+          paddingBottom: '20px'
+        }}>
+          <div>
+            <div style={{
+              display: 'inline-block',
+              padding: '4px 12px',
+              borderRadius: '20px',
+              backgroundColor: 'rgba(255, 255, 255, 0.12)',
+              border: '1px solid rgba(255, 255, 255, 0.2)',
+              color: '#e2e8f0',
+              fontSize: '11px',
+              fontWeight: 700,
+              letterSpacing: '1.2px',
+              textTransform: 'uppercase',
+              marginBottom: '18px',
+              backdropFilter: 'blur(6px)'
+            }}>
+              ENTERPRISE PLATFORM
+            </div>
+
+            <h1 style={{
+              fontSize: '34px',
+              fontWeight: 800,
+              lineHeight: '1.25',
+              letterSpacing: '-0.02em',
+              color: '#ffffff',
+              margin: '0 0 16px 0',
+              textShadow: '0 2px 10px rgba(0,0,0,0.3)'
+            }}>
+              Powering Industrial<br />Operations.
+            </h1>
+
+            <p style={{
+              fontSize: '14.5px',
+              lineHeight: '1.6',
+              color: '#cbd5e1',
+              margin: 0,
+              fontWeight: 400,
+              textShadow: '0 1px 4px rgba(0,0,0,0.3)'
+            }}>
+              A unified suite for Enquiries, Quotations, Engineering, Procurement, Finance and Logistics.
+            </p>
           </div>
-
-          <h1 style={{
-            fontSize: '34px',
-            fontWeight: 800,
-            lineHeight: '1.25',
-            letterSpacing: '-0.02em',
-            color: '#ffffff',
-            margin: '0 0 16px 0',
-            textShadow: '0 2px 10px rgba(0,0,0,0.3)'
-          }}>
-            Powering Industrial<br />Operations.
-          </h1>
-
-          <p style={{
-            fontSize: '14.5px',
-            lineHeight: '1.6',
-            color: '#cbd5e1',
-            margin: 0,
-            fontWeight: 400,
-            textShadow: '0 1px 4px rgba(0,0,0,0.3)'
-          }}>
-            A unified suite for Enquiries, Quotations, Engineering, Procurement, and Logistics.
-          </p>
         </div>
 
         {/* Bottom Feature Tags */}
@@ -140,7 +151,7 @@ export default function Login() {
           paddingTop: '20px',
           borderTop: '1px solid rgba(255, 255, 255, 0.15)'
         }}>
-          Sales &amp; Quotations &nbsp;•&nbsp; Engineering &nbsp;•&nbsp; Procurement &nbsp;•&nbsp; Quality &nbsp;•&nbsp; Logistics
+          Sales &amp; Quotations &nbsp;•&nbsp; Engineering &nbsp;•&nbsp; Procurement &nbsp;•&nbsp; Finance &nbsp;•&nbsp; Quality &nbsp;•&nbsp; Logistics
         </div>
       </div>
 
@@ -154,57 +165,51 @@ export default function Login() {
         padding: '48px 56px',
         boxSizing: 'border-box'
       }}>
-        {/* Top-Right: Dark Executive ERP44 Brand Chip */}
+        {/* Top-Right: Lowercase erp44 Dark Brand Badge */}
         <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center' }}>
           <div style={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: '10px',
+            gap: '8px',
             padding: '7px 16px',
-            borderRadius: '10px',
+            borderRadius: '20px',
             backgroundColor: '#0F172A',
             border: '1px solid #1E293B',
-            boxShadow: '0 4px 14px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.08)',
+            boxShadow: '0 4px 14px rgba(15, 23, 42, 0.15)',
             userSelect: 'none'
           }}>
             {/* Dark Mode Glowing Pulse Dot */}
             <span style={{
-              width: '8px',
-              height: '8px',
+              width: '7px',
+              height: '7px',
               borderRadius: '50%',
               backgroundColor: '#38BDF8',
-              boxShadow: '0 0 10px #38BDF8, 0 0 4px #38BDF8',
+              boxShadow: '0 0 8px #38BDF8',
               display: 'inline-block'
             }} />
-
-            {/* ERP44 Text */}
-            <div style={{
-              display: 'flex',
-              alignItems: 'baseline',
-              gap: '3px',
-              lineHeight: 1
+            
+            {/* Lowercase erp44 Typography */}
+            <span style={{
+              fontSize: '15px',
+              fontWeight: 800,
+              letterSpacing: '1px',
+              fontFamily: "'Inter', system-ui, sans-serif",
+              display: 'inline-flex',
+              alignItems: 'center'
             }}>
-              <span style={{
-                fontSize: '14px',
-                fontWeight: 900,
-                letterSpacing: '2px',
-                color: '#FFFFFF',
-                textTransform: 'uppercase'
-              }}>
-                ERP
+              <span style={{ color: '#F8FAFC', fontWeight: 800 }}>
+                erp
               </span>
               <span style={{
-                fontSize: '15px',
-                fontWeight: 900,
-                letterSpacing: '1px',
                 background: 'linear-gradient(135deg, #38BDF8 0%, #818CF8 100%)',
                 WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent'
+                WebkitTextFillColor: 'transparent',
+                fontWeight: 900,
+                marginLeft: '1px'
               }}>
                 44
               </span>
-            </div>
-
+            </span>
           </div>
         </div>
 
