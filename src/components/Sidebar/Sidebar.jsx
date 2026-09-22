@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
 import apoCorpLogo from '../../assets/apoCorp-logo.png'
+import { buildFinanceNav } from '../../pages/shared/finance/financeNav'
 
 /* ─────────────────────────────────────────────
    SVG ICONS
@@ -405,10 +406,13 @@ const buildNavModules = (role) => {
     ],
   }
 
+  const finance = buildFinanceNav(r)
+
   // Build the modules array based on role
   const modules = [
     salesAndMarketing,
     logistics,
+    finance,
     vendors,
     engineering,
     purchase,
@@ -420,8 +424,8 @@ const buildNavModules = (role) => {
 
   // Manager-only modules
   if (role === 'manager') {
-    modules.splice(4, 0, projects) // Insert after engineering
-    modules.splice(5, 0, mrp) // Insert after projects
+    modules.splice(5, 0, projects) // Insert after engineering
+    modules.splice(6, 0, mrp) // Insert after projects
   }
 
   return modules
@@ -460,6 +464,8 @@ export default function Sidebar({ role = 'employee' }) {
     Inspections: true,
     NCRs: true,
     'Outbound Fulfilment': true,
+    Vouchers: true,
+    'Finance Reports': true,
   })
 
   const { logout } = useAuth()

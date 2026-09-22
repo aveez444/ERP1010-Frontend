@@ -1045,7 +1045,7 @@ export default function QuotationDetail() {
               <span style={{ fontWeight: 600, color: '#232323' }}>{quotation.enquiry_subject || '—'}</span>
             </div>
             <InfoGrid items={[
-              { label: 'Quotation Number',  value: enqNum },
+              { label: 'Enquiry Number',  value: enqNum },
               { label: 'Product/Item',      value: quotation.enquiry_product_name || '—' },
               { label: 'Prospective Value', value: prospectiveValue || '—' },
             ]} />
@@ -1069,7 +1069,7 @@ export default function QuotationDetail() {
         {/* Quotation Details */}
         <Card title="Quotation Details">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: quotation.line_items?.length ? 16 : 0 }}>
-            <InfoItem label="Quotation Amount" value={quotation.grand_total ? `${curr} ${Number(quotation.grand_total).toLocaleString('en-IN')}/-` : null} />
+            <InfoItem label="Quotation Amount" value={quotation.grand_total ? `${quotation.currency || 'INR'} ${Number(quotation.grand_total).toLocaleString('en-IN')}/-` : null} />
             <InfoItem label="Quotation Number" value={quotation.quotation_number} />
             <InfoItem label="Quotation Date"   value={quotation.created_at?.slice(0, 10)} />
             {curr !== 'INR' && quotation.exchange_rate && Number(quotation.exchange_rate) !== 1 && (
@@ -1200,7 +1200,7 @@ export default function QuotationDetail() {
                           verticalAlign: 'top',
                           whiteSpace: 'nowrap'
                         }}>
-                          {currSymbol}{Number(item.unit_price).toLocaleString('en-IN')}
+                          {quotation.currency === 'EUR' ? '€' : (quotation.currency === 'USD' ? '$' : (quotation.currency === 'GBP' ? '£' : (quotation.currency === 'INR' ? '₹' : (quotation.currency || '₹'))))}{Number(item.unit_price).toLocaleString('en-IN')}
                         </td>
                         <td style={{ 
                           padding: '12px 10px', 
@@ -1212,7 +1212,7 @@ export default function QuotationDetail() {
                           verticalAlign: 'top',
                           whiteSpace: 'nowrap'
                         }}>
-                          {currSymbol}{Number(item.line_total).toLocaleString('en-IN')}
+                          {quotation.currency === 'EUR' ? '€' : (quotation.currency === 'USD' ? '$' : (quotation.currency === 'GBP' ? '£' : (quotation.currency === 'INR' ? '₹' : (quotation.currency || '₹'))))}{Number(item.line_total).toLocaleString('en-IN')}
                         </td>
                         <td style={{ 
                           padding: '12px 10px', 

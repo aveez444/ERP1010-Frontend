@@ -210,9 +210,9 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
     })
   }, [enquiries, search, location, date, status])
 
-  // Preview first 8 filtered enquiries
+  // Preview top 10 most recent filtered enquiries
   const preview = useMemo(() => {
-    return filteredEnquiries.slice(0, 8)
+    return filteredEnquiries.slice(0, 10)
   }, [filteredEnquiries])
 
   // Clear all filters
@@ -689,6 +689,25 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
           </table>
         </div>
 
+        {/* Bottom Right Navigation Footer */}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', padding: '12px 18px', background: '#fafbfc', borderTop: '1px solid #e2e8f0', marginTop: 12, borderRadius: '0 0 10px 10px' }}>
+          <button
+            onClick={() => navigate('/employee/enquiries/list')}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: PRIMARY,
+              fontSize: '13px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px'
+            }}
+          >
+            View All Enquiries →
+          </button>
+        </div>
       </div>
 
       {modalOpen && (

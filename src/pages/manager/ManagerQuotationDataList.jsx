@@ -265,7 +265,7 @@ export default function ManagerQuotationDataList() {
       customer.company_name || '',
       isExternal ? `${phone}${email ? ` (${email})` : ''}` : phone,
       loc || '',
-      q.grand_total ? `${(q.currency === 'INR' || !q.currency) ? '₹' : `${q.currency} `}${Number(q.grand_total).toLocaleString('en-IN')}` : '',
+      q.grand_total ? `${q.currency || 'INR'} ${Number(q.grand_total).toLocaleString('en-IN')}` : '',
       isExternal ? (CLIENT_COLORS[q.client_status]?.label || q.client_status) : (REVIEW_COLORS[q.review_status]?.label || q.review_status),
     ]
 
@@ -508,7 +508,7 @@ export default function ManagerQuotationDataList() {
                       </td>
                       <td style={tdStyle}>{loc || '—'}</td>
                       <td style={{ ...tdStyle, fontWeight: 500 }}>
-                        {q.grand_total ? `${(q.currency === 'INR' || !q.currency) ? '₹' : `${q.currency} `}${Number(q.grand_total).toLocaleString('en-IN')}` : '—'}
+                        {q.grand_total ? `${q.currency === 'EUR' ? '€' : (q.currency === 'USD' ? '$' : (q.currency === 'GBP' ? '£' : (q.currency === 'INR' ? '₹' : (q.currency || '₹'))))}${Number(q.grand_total).toLocaleString('en-IN')}` : '—'}
                       </td>
                       <td style={tdStyle}>
                         <StatusBadge status={isExternal ? q.client_status : q.review_status} external={isExternal} />

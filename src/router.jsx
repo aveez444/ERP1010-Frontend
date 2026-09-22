@@ -7,6 +7,7 @@ import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword from './pages/ResetPassword'
 import EmployeeLayout from './components/EmployeeLayout'
 import ManagerLayout from './components/ManagerLayout'
+import financeRoutes from './pages/shared/finance/financeRoutes'
 
 // Sales & Marketing imports (employee)
 import Dashboard from './pages/employee/Dashboard'
@@ -98,6 +99,9 @@ import EngineeringItemList from './pages/shared/engineering/EngineeringItemList'
 import EngineeringItemCreate from './pages/shared/engineering/EngineeringItemCreate'
 import EngineeringItemDetail from './pages/shared/engineering/EngineeringItemDetail'
 // import BOMs from './pages/shared/engineering/BOMs'
+
+// Document Preview Engine import
+import DocumentPreviewPage from './pages/documents/DocumentPreviewPage'
 import BOMList from './pages/shared/engineering/BOMList'
 import BOMCreate from './pages/shared/engineering/BOMCreate'
 import BOMDetail from './pages/shared/engineering/BOMDetail'
@@ -228,6 +232,7 @@ const router = createBrowserRouter([
       { path: 'quotations', element: <Quotations /> },
       { path: 'quotations/:id', element: <QuotationDetail /> },
       { path: 'quotations/:id/external', element: <QuotationExternalDetail /> },
+      { path: 'print-preview/:type/:id', element: <DocumentPreviewPage /> },
       { path: 'quotation-data', element: <QuotationDataList /> },
       { path: 'order-acknowledgements', element: <OAList /> },
       { path: 'order-acknowledgements/new', element: <OADetail /> },
@@ -331,6 +336,9 @@ const router = createBrowserRouter([
       { path: 'qc/inspections/:id', element: <InspectionDetail role="employee" /> },
       { path: 'qc/ncrs', element: <NCRList role="employee" /> },
       { path: 'qc/ncrs/:id', element: <NCRDetail role="employee" /> },
+
+      // ── Finance & Accounts (Shared) ──────────────────────────────────
+      ...financeRoutes('employee'),
     ],
   },
 
@@ -355,6 +363,7 @@ const router = createBrowserRouter([
       { path: 'quotation-data', element: <ManagerQuotationDataList /> },
       { path: 'quotations/:id', element: <ManagerQuotationDetail /> },
       { path: 'quotations/:id/external', element: <ManagerQuotationExternalDetail /> },
+      { path: 'print-preview/:type/:id', element: <DocumentPreviewPage /> },
       { path: 'customers', element: <ManagerCustomers /> },
       { path: 'customers/list', element: <ManagerCustomerList /> },
       { path: 'customers/new', element: <ManagerAddCustomer /> },
@@ -482,6 +491,9 @@ const router = createBrowserRouter([
       { path: 'qc/plans/new', element: <InspectionPlanForm role="manager" /> },
       { path: 'qc/plans/:id', element: <InspectionPlanForm role="manager" /> },
       { path: 'qc/analytics', element: <QCAnalytics role="manager" /> },
+
+      // ── Finance & Accounts (Shared) ──────────────────────────────────
+      ...financeRoutes('manager'),
     ],
   },
 

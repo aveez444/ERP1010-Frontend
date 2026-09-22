@@ -1,36 +1,12 @@
+// src/pages/Login.jsx
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
-import { Link } from 'react-router-dom'  // Add this import at the top
+import logoImg from '../assets/apoCorp-logo.png'
+import bannerImg from '../assets/dashboard-banner.png'
 
-const inputStyle = {
-  width: '100%',
-  height: '44px', // Reduced from 48px
-  padding: '0 14px',
-  border: '1px solid #122C41',
-  borderRadius: 4,
-  fontSize: '15px', // Slightly reduced
-  fontFamily: 'Lato, sans-serif',
-  fontWeight: 400,
-  color: '#384048',
-  outline: 'none',
-  background: '#FFFFFF',
-  boxSizing: 'border-box',
-  transition: 'border-color 0.15s',
-}
-
-const labelStyle = {
-  position: 'absolute',
-  left: '12px',
-  top: '-8px',
-  background: '#FFFFFF',
-  padding: '0 4px',
-  fontFamily: 'Lato, sans-serif',
-  fontSize: '11px', // Slightly reduced
-  fontWeight: 400,
-  lineHeight: '16px',
-  color: '#122C41',
-}
+// 💡 LOGO SIZE: Adjust this value to make the logo larger or smaller (e.g. '65px', '75px', '85px')
+const LOGO_HEIGHT = '120px'
 
 export default function Login() {
   const { login } = useAuth()
@@ -55,7 +31,7 @@ export default function Login() {
       if (role === 'manager') navigate('/manager/dashboard')
       else navigate('/employee/dashboard')
     } catch (err) {
-      setError(err?.response?.data?.error || 'Invalid credentials. Please try again.')
+      setError(err?.response?.data?.error || 'Invalid credentials. Please verify your details.')
     } finally {
       setLoading(false)
     }
@@ -65,250 +41,438 @@ export default function Login() {
     <div style={{
       minHeight: '100vh',
       width: '100%',
-      background: '#122C41',
       display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      position: 'relative',
-      overflow: 'hidden',
+      fontFamily: "'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif",
+      backgroundColor: '#ffffff',
+      overflow: 'hidden'
     }}>
-      {/* Right side geometric shape */}
+      {/* ── LEFT HERO PANEL ── */}
       <div style={{
-        position: 'absolute',
-        width: '650px', // Slightly reduced
-        height: '520px', // Slightly reduced
-        right: 0,
-        bottom: 0,
-        background: '#1B3850',
-        clipPath: 'polygon(100% 0, 100% 100%, 0 100%)',
-      }} />
-
-      {/* Logo apoCorp */}
-      <div style={{
-        position: 'absolute',
-        left: '60px', // Reduced from 80px
-        top: '60px', // Reduced from 80px
-        display: 'flex',
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: '8px',
-        width: '260px', // Reduced
-        height: '70px', // Reduced
-      }}>
-        {/* Vector shape/logo placeholder */}
-        <div style={{
-         
-          height: '56px', // Reduced
-          background: '#1B3850',
-        }} />
-        <span style={{
-          fontFamily: 'Alata, sans-serif',
-          fontWeight: 400,
-          fontSize: '46px', // Reduced from 55.1724px
-          lineHeight: '150%',
-          letterSpacing: '-0.011em',
-          color: '#1B3850',
-          whiteSpace: 'nowrap',
-        }}>
-          ApoCorp
-        </span>
-      </div>
-
-      {/* Login Card */}
-      <div style={{
-        background: '#FFFFFF',
-        borderRadius: 16,
-        padding: '40px 50px', // Reduced padding
-        width: '480px', // Reduced from 557px
+        flex: '1 1 52%',
         position: 'relative',
-        boxShadow: '0 24px 64px rgba(0,0,0,0.35)',
+        backgroundImage: `url(${bannerImg})`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundRepeat: 'no-repeat',
         display: 'flex',
         flexDirection: 'column',
-        gap: '40px', // Reduced from 60px
+        justifyContent: 'space-between',
+        padding: '52px 64px',
+        color: '#ffffff',
+        overflow: 'hidden'
       }}>
-        {/* Welcome Text */}
+        {/* Subtle Dark Overlay for Legibility */}
         <div style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '16px', // Reduced from 24px
-          width: '100%',
-        }}>
-          <h1 style={{
-            fontFamily: 'Lato, sans-serif',
-            fontWeight: 700,
-            fontSize: '28px', // Reduced from 32px
-            lineHeight: '135%', // Slightly tighter
-            letterSpacing: '-0.011em',
-            color: '#122C41',
-            margin: 0,
-          }}>
-            ApoCorp welcomes you!
-          </h1>
-          <p style={{
-            fontFamily: 'Lato, sans-serif',
-            fontWeight: 400,
-            fontSize: '18px', // Reduced from 20px
-            lineHeight: '140%', // Slightly tighter
-            letterSpacing: '-0.011em',
-            color: '#122C41',
-            margin: 0,
-          }}>
-            Enter your credentials and streamline your process
-          </p>
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: 'rgba(6, 15, 26, 0.40)',
+          pointerEvents: 'none'
+        }} />
+
+        {/* Top-Left: ApoCorp Logo (Absolute to prevent pushing layout content) */}
+        <div style={{ position: 'absolute', top: '48px', left: '64px', zIndex: 10 }}>
+          <img
+            src={logoImg}
+            alt="ApoCorp Logo"
+            style={{
+              height: LOGO_HEIGHT,
+              width: 'auto',
+              objectFit: 'contain',
+              display: 'block'
+            }}
+          />
         </div>
 
-        {/* Error */}
-        {error && (
-          <div style={{
-            background: '#fef2f2',
-            border: '1px solid #fecaca',
-            borderRadius: 8,
-            padding: '8px 12px', // Reduced padding
-            color: '#dc2626',
-            fontSize: '0.8rem',
-            marginBottom: 8,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-          }}>
-            <svg width="14" height="14" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd"/>
-            </svg>
-            {error}
-          </div>
-        )}
-
-        {/* Form */}
-        <form onSubmit={handleSubmit} style={{
+        {/* Center Hero Content (Perfectly Vertically Centered) */}
+        <div style={{
+          position: 'relative',
+          zIndex: 10,
+          maxWidth: '480px',
+          flex: 1,
           display: 'flex',
           flexDirection: 'column',
-          gap: '14px', // Reduced from 16px
-          width: '100%',
+          justifyContent: 'center',
+          paddingTop: '60px',
+          paddingBottom: '20px'
         }}>
-          {/* Company Code Field */}
-          <div style={{ position: 'relative', width: '100%', height: '66px' }}> {/* Reduced height */}
-            <div style={labelStyle}>Company Code</div>
-            <input
-              type="text"
-              name="company_code"
-              value={form.company_code}
-              onChange={handleChange}
-              required
-              style={inputStyle}
-              onFocus={e => e.target.style.borderColor = '#122C41'}
-              onBlur={e => e.target.style.borderColor = '#122C41'}
-            />
-          </div>
+          <div>
+            <div style={{
+              display: 'inline-block',
+              padding: '4px 12px',
+              borderRadius: '20px',
+              backgroundColor: 'rgba(255, 255, 255, 0.12)',
+              border: '1px solid rgba(255, 255, 255, 0.2)',
+              color: '#e2e8f0',
+              fontSize: '11px',
+              fontWeight: 700,
+              letterSpacing: '1.2px',
+              textTransform: 'uppercase',
+              marginBottom: '18px',
+              backdropFilter: 'blur(6px)'
+            }}>
+              ENTERPRISE PLATFORM
+            </div>
 
-          {/* User ID Field */}
-          <div style={{ position: 'relative', width: '100%', height: '66px' }}> {/* Reduced height */}
-            <div style={labelStyle}>User ID</div>
-            <input
-              type="text"
-              name="username"
-              value={form.username}
-              onChange={handleChange}
-              required
-              style={inputStyle}
-              onFocus={e => e.target.style.borderColor = '#122C41'}
-              onBlur={e => e.target.style.borderColor = '#122C41'}
-            />
-          </div>
+            <h1 style={{
+              fontSize: '34px',
+              fontWeight: 800,
+              lineHeight: '1.25',
+              letterSpacing: '-0.02em',
+              color: '#ffffff',
+              margin: '0 0 16px 0',
+              textShadow: '0 2px 10px rgba(0,0,0,0.3)'
+            }}>
+              Powering Industrial<br />Operations.
+            </h1>
 
-          {/* Password Field */}
-          <div style={{ position: 'relative', width: '100%', height: '66px' }}> {/* Reduced height */}
-            <div style={labelStyle}>Password</div>
-            <input
-              type={showPassword ? 'text' : 'password'}
-              name="password"
-              value={form.password}
-              onChange={handleChange}
-              required
-              style={{ ...inputStyle, paddingRight: '40px' }}
-              onFocus={e => e.target.style.borderColor = '#122C41'}
-              onBlur={e => e.target.style.borderColor = '#122C41'}
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              style={{
-                position: 'absolute',
-                right: '12px',
-                top: '16px', // Adjusted for smaller input
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                padding: 0,
-                display: 'flex',
-                zIndex: 10,
-              }}
-            >
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"> {/* Slightly smaller icon */}
-                {showPassword ? (
-                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22" 
-                    stroke="#787878" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                ) : (
-                  <>
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" 
-                      stroke="#787878" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    <circle cx="12" cy="12" r="3" stroke="#787878" strokeWidth="2"/>
-                  </>
-                )}
-              </svg>
-            </button>
+            <p style={{
+              fontSize: '14.5px',
+              lineHeight: '1.6',
+              color: '#cbd5e1',
+              margin: 0,
+              fontWeight: 400,
+              textShadow: '0 1px 4px rgba(0,0,0,0.3)'
+            }}>
+              A unified suite for Enquiries, Quotations, Engineering, Procurement, Finance and Logistics.
+            </p>
           </div>
+        </div>
 
-          {/* Login Button and Forgot Password */}
+        {/* Bottom Feature Tags */}
+        <div style={{
+          position: 'relative',
+          zIndex: 10,
+          fontSize: '11.5px',
+          color: '#94a3b8',
+          letterSpacing: '0.5px',
+          paddingTop: '20px',
+          borderTop: '1px solid rgba(255, 255, 255, 0.15)'
+        }}>
+          Sales &amp; Quotations &nbsp;•&nbsp; Engineering &nbsp;•&nbsp; Procurement &nbsp;•&nbsp; Finance &nbsp;•&nbsp; Quality &nbsp;•&nbsp; Logistics
+        </div>
+      </div>
+
+      {/* ── RIGHT SIGN IN FORM PANEL ── */}
+      <div style={{
+        flex: '1 1 48%',
+        backgroundColor: '#ffffff',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        padding: '48px 56px',
+        boxSizing: 'border-box'
+      }}>
+        {/* Top-Right: Lowercase erp44 Dark Brand Badge */}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center' }}>
           <div style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '16px', // Reduced from 24px
-            width: '100%',
-            marginTop: '16px', // Reduced from 24px
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '8px',
+            padding: '7px 16px',
+            borderRadius: '20px',
+            backgroundColor: '#0F172A',
+            border: '1px solid #1E293B',
+            boxShadow: '0 4px 14px rgba(15, 23, 42, 0.15)',
+            userSelect: 'none'
           }}>
+            {/* Dark Mode Glowing Pulse Dot */}
+            <span style={{
+              width: '7px',
+              height: '7px',
+              borderRadius: '50%',
+              backgroundColor: '#38BDF8',
+              boxShadow: '0 0 8px #38BDF8',
+              display: 'inline-block'
+            }} />
+            
+            {/* Lowercase erp44 Typography */}
+            <span style={{
+              fontSize: '15px',
+              fontWeight: 800,
+              letterSpacing: '1px',
+              fontFamily: "'Inter', system-ui, sans-serif",
+              display: 'inline-flex',
+              alignItems: 'center'
+            }}>
+              <span style={{ color: '#F8FAFC', fontWeight: 800 }}>
+                erp
+              </span>
+              <span style={{
+                background: 'linear-gradient(135deg, #38BDF8 0%, #818CF8 100%)',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                fontWeight: 900,
+                marginLeft: '1px'
+              }}>
+                44
+              </span>
+            </span>
+          </div>
+        </div>
+
+        {/* Form Container */}
+        <div style={{
+          width: '100%',
+          maxWidth: '380px',
+          margin: '0 auto',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '26px'
+        }}>
+          {/* Header */}
+          <div>
+            <h2 style={{
+              fontSize: '28px',
+              fontWeight: 800,
+              color: '#0f172a',
+              margin: '0 0 6px 0',
+              letterSpacing: '-0.02em'
+            }}>
+              Sign in
+            </h2>
+            <p style={{
+              fontSize: '13.5px',
+              color: '#64748b',
+              margin: 0,
+              lineHeight: '1.4'
+            }}>
+              Use the company code your administrator gave you.
+            </p>
+          </div>
+
+          {/* Error Alert */}
+          {error && (
+            <div style={{
+              backgroundColor: '#fef2f2',
+              border: '1px solid #fecaca',
+              borderRadius: '8px',
+              padding: '12px 14px',
+              color: '#dc2626',
+              fontSize: '13px',
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: '10px'
+            }}>
+              <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} style={{ flexShrink: 0, marginTop: '1px' }}>
+                <path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+              <span>{error}</span>
+            </div>
+          )}
+
+          {/* Form */}
+          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+            {/* Company Code */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <label style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>
+                Company code
+              </label>
+              <input
+                type="text"
+                name="company_code"
+                value={form.company_code}
+                onChange={handleChange}
+                placeholder="e.g. apocorp"
+                required
+                style={{
+                  width: '100%',
+                  height: '44px',
+                  padding: '0 14px',
+                  border: '1px solid #cbd5e1',
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  color: '#0f172a',
+                  backgroundColor: '#ffffff',
+                  outline: 'none',
+                  boxSizing: 'border-box',
+                  transition: 'border-color 0.2s, box-shadow 0.2s'
+                }}
+                onFocus={(e) => {
+                  e.target.style.borderColor = '#122C41'
+                  e.target.style.boxShadow = '0 0 0 3px rgba(18, 44, 65, 0.1)'
+                }}
+                onBlur={(e) => {
+                  e.target.style.borderColor = '#cbd5e1'
+                  e.target.style.boxShadow = 'none'
+                }}
+              />
+            </div>
+
+            {/* Username */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <label style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>
+                Username
+              </label>
+              <input
+                type="text"
+                name="username"
+                value={form.username}
+                onChange={handleChange}
+                placeholder="e.g. manager1 or admin"
+                required
+                style={{
+                  width: '100%',
+                  height: '44px',
+                  padding: '0 14px',
+                  border: '1px solid #cbd5e1',
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  color: '#0f172a',
+                  backgroundColor: '#f8fafc',
+                  outline: 'none',
+                  boxSizing: 'border-box',
+                  transition: 'border-color 0.2s, box-shadow 0.2s'
+                }}
+                onFocus={(e) => {
+                  e.target.style.borderColor = '#122C41'
+                  e.target.style.boxShadow = '0 0 0 3px rgba(18, 44, 65, 0.1)'
+                }}
+                onBlur={(e) => {
+                  e.target.style.borderColor = '#cbd5e1'
+                  e.target.style.boxShadow = 'none'
+                }}
+              />
+            </div>
+
+            {/* Password */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <label style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>
+                Password
+              </label>
+              <div style={{ position: 'relative', width: '100%' }}>
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  name="password"
+                  value={form.password}
+                  onChange={handleChange}
+                  placeholder="••••••••••••"
+                  required
+                  style={{
+                    width: '100%',
+                    height: '44px',
+                    padding: '0 40px 0 14px',
+                    border: '1px solid #cbd5e1',
+                    borderRadius: '8px',
+                    fontSize: '14px',
+                    color: '#0f172a',
+                    backgroundColor: '#f8fafc',
+                    outline: 'none',
+                    boxSizing: 'border-box',
+                    transition: 'border-color 0.2s, box-shadow 0.2s'
+                  }}
+                  onFocus={(e) => {
+                    e.target.style.borderColor = '#122C41'
+                    e.target.style.boxShadow = '0 0 0 3px rgba(18, 44, 65, 0.1)'
+                  }}
+                  onBlur={(e) => {
+                    e.target.style.borderColor = '#cbd5e1'
+                    e.target.style.boxShadow = 'none'
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  style={{
+                    position: 'absolute',
+                    right: '12px',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    background: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                    color: '#64748b',
+                    padding: 0,
+                    display: 'flex',
+                    alignItems: 'center'
+                  }}
+                  title={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    {showPassword ? (
+                      <path d="M13.875 18.825A10.05 10.05 0 0112 19c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19M1 1l22 22" strokeLinecap="round" strokeLinejoin="round" />
+                    ) : (
+                      <>
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" strokeLinecap="round" strokeLinejoin="round" />
+                        <circle cx="12" cy="12" r="3" />
+                      </>
+                    )}
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            {/* Submit Button */}
             <button
               type="submit"
               disabled={loading}
               style={{
                 width: '100%',
-                height: '54px', // Reduced from 64px
-                padding: '16px', // Reduced padding
-                background: loading ? '#94a3b8' : '#122C41',
-                color: '#FFFFFF',
+                height: '46px',
+                marginTop: '6px',
+                backgroundColor: loading ? '#64748b' : '#122C41',
+                color: '#ffffff',
                 border: 'none',
-                borderRadius: 10, // Slightly reduced from 12px
-                fontSize: '18px', // Reduced from 20px
-                fontFamily: 'Lato, sans-serif',
+                borderRadius: '8px',
+                fontSize: '15px',
                 fontWeight: 700,
-                lineHeight: '22px',
                 cursor: loading ? 'not-allowed' : 'pointer',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
+                gap: '8px',
+                boxShadow: '0 4px 12px rgba(18, 44, 65, 0.2)',
+                transition: 'all 0.2s'
+              }}
+              onMouseOver={(e) => {
+                if (!loading) e.currentTarget.style.backgroundColor = '#1e3a5f'
+              }}
+              onMouseOut={(e) => {
+                if (!loading) e.currentTarget.style.backgroundColor = '#122C41'
               }}
             >
-              {loading ? 'Logging in...' : 'Login'}
+              {loading ? (
+                <>
+                  <div style={{
+                    width: '16px',
+                    height: '16px',
+                    border: '2px solid #ffffff',
+                    borderTopColor: 'transparent',
+                    borderRadius: '50%',
+                    animation: 'spin 0.8s linear infinite'
+                  }} />
+                  <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+                  Signing in...
+                </>
+              ) : (
+                'Sign in'
+              )}
             </button>
 
-          <Link 
-            to="/forgot-password" 
-            style={{
-              fontFamily: 'Lato, sans-serif',
-              fontWeight: 400,
-              fontSize: '17px',
-              lineHeight: '140%',
-              letterSpacing: '-0.011em',
-              textAlign: 'center',
-              color: '#122C41',
-              textDecoration: 'none',
-              width: '100%',
-              display: 'inline-block',
-            }}
-          >
-            Forgot Password?
-          </Link>
-          </div>
-        </form>
+            {/* Forgot Password Link */}
+            <div style={{ textAlign: 'center', marginTop: '2px' }}>
+              <Link
+                to="/forgot-password"
+                style={{
+                  fontSize: '13px',
+                  fontWeight: 500,
+                  color: '#64748b',
+                  textDecoration: 'none',
+                  transition: 'color 0.2s'
+                }}
+                onMouseOver={(e) => e.currentTarget.style.color = '#122C41'}
+                onMouseOut={(e) => e.currentTarget.style.color = '#64748b'}
+              >
+                Forgot password?
+              </Link>
+            </div>
+          </form>
+        </div>
+
+        {/* Bottom Spacer */}
+        <div style={{ height: '20px' }} />
       </div>
     </div>
   )

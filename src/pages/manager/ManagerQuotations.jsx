@@ -563,7 +563,9 @@ export default function ManagerQuotations() {
                       <td style={{ fontWeight: 600 }}>{companyName}</td>
                       <td><StatusBadge status={isExternal ? q.client_status : q.review_status} external={isExternal} /></td>
                       <td>{q.assigned_to_name || '—'}</td>
-                      <td style={{ fontWeight: 500 }}>{q.grand_total ? `${(q.currency === 'INR' || !q.currency) ? '₹' : `${q.currency} `}${Number(q.grand_total).toLocaleString('en-IN')}` : '—'}</td>
+                      <td style={{ fontWeight: 500 }}>
+                        {q.grand_total ? `${q.currency === 'EUR' ? '€' : (q.currency === 'USD' ? '$' : (q.currency === 'GBP' ? '£' : (q.currency === 'INR' ? '₹' : (q.currency || '₹'))))}${Number(q.grand_total).toLocaleString('en-IN')}` : '—'}
+                      </td>
                       <td style={{ textAlign: 'center' }} onClick={e => e.stopPropagation()}>
                         <PriorityFlags priority={q.enquiry_priority} />
                         {/* <PriorityFlags priority={q.priority} /> */}
@@ -577,6 +579,27 @@ export default function ManagerQuotations() {
                 })}
             </tbody>
           </table>
+        </div>
+
+        {/* Bottom Right Navigation Footer */}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', padding: '12px 18px', background: '#fafbfc', borderTop: '1px solid #e2e8f0' }}>
+          <button
+            onClick={() => navigate(`/manager/quotation-data${isExternal ? '?tab=external' : ''}`)}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: PRIMARY,
+              fontSize: '13px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              fontFamily: FONT
+            }}
+          >
+            View Full Quotation Data List →
+          </button>
         </div>
       </div>
     </div>

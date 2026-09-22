@@ -1178,7 +1178,7 @@ export default function QuotationExternalDetail() {
               <span style={{ fontWeight: 600, color: '#232323' }}>{quotation.enquiry_subject || '—'}</span>
             </div>
             <InfoGrid items={[
-              { label: 'Quotation Number',  value: enqNum },
+              { label: 'Enquiry Number',  value: enqNum },
               { label: 'Product/Item',      value: quotation.enquiry_product_name || '—' },
               { label: 'Prospective Value', value: prospectiveValue || '—' },
             ]} />
@@ -1197,7 +1197,7 @@ export default function QuotationExternalDetail() {
         {/* Quotation Details */}
         <Card title="Quotation Details">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: quotation.line_items?.length ? 16 : 0 }}>
-            <InfoItem label="Quotation Amount" value={quotation.grand_total ? `${curr} ${Number(quotation.grand_total).toLocaleString('en-IN')}/-` : null} />
+            <InfoItem label="Quotation Amount" value={quotation.grand_total ? `${quotation.currency || 'INR'} ${Number(quotation.grand_total).toLocaleString('en-IN')}/-` : null} />
             <InfoItem label="Quotation Number" value={quotation.quotation_number} />
             <InfoItem label="Quotation Date"   value={quotation.created_at?.slice(0, 10)} />
             {curr !== 'INR' && quotation.exchange_rate && Number(quotation.exchange_rate) !== 1 && (
@@ -1362,7 +1362,7 @@ export default function QuotationExternalDetail() {
                           verticalAlign: 'top',
                           whiteSpace: 'nowrap'
                         }}>
-                          {currSymbol}{Number(item.unit_price).toLocaleString('en-IN')}
+                          {quotation.currency === 'EUR' ? '€' : (quotation.currency === 'USD' ? '$' : (quotation.currency === 'GBP' ? '£' : (quotation.currency === 'INR' ? '₹' : (quotation.currency || '₹'))))}{Number(item.unit_price).toLocaleString('en-IN')}
                         </td>
                         <td style={{ 
                           padding: '12px 10px', 
@@ -1374,7 +1374,7 @@ export default function QuotationExternalDetail() {
                           verticalAlign: 'top',
                           whiteSpace: 'nowrap'
                         }}>
-                          {currSymbol}{Number(item.line_total).toLocaleString('en-IN')}
+                          {quotation.currency === 'EUR' ? '€' : (quotation.currency === 'USD' ? '$' : (quotation.currency === 'GBP' ? '£' : (quotation.currency === 'INR' ? '₹' : (quotation.currency || '₹'))))}{Number(item.line_total).toLocaleString('en-IN')}
                         </td>
                         <td style={{ 
                           padding: '12px 10px', 
@@ -1393,14 +1393,9 @@ export default function QuotationExternalDetail() {
               </div>
               <div style={{ marginTop: 12, padding: '12px 20px', background: '#f9fafb', borderRadius: 8, border: '1px solid #e5e7eb', textAlign: 'right' }}>
                 <span style={{ fontSize: '13px', fontWeight: 600, color: '#122C41', fontFamily: 'Lato, sans-serif' }}>
-                  Subtotal: <span style={{ fontWeight: 700 }}>{currSymbol}{Number(quotation.total_amount).toLocaleString('en-IN')}</span> &nbsp;|&nbsp;
-                  Tax: <span style={{ fontWeight: 700 }}>{currSymbol}{Number(quotation.tax_amount).toLocaleString('en-IN')}</span> &nbsp;|&nbsp;
-                  <span style={{ color: '#1E88E5', fontSize: '14px' }}>Grand Total: {currSymbol}{Number(quotation.grand_total).toLocaleString('en-IN')}</span>
-                  {curr !== 'INR' && quotation.exchange_rate && Number(quotation.exchange_rate) !== 1 && (
-                    <span style={{ color: '#0369a1', fontSize: '13px', fontWeight: 600, marginLeft: 10 }}>
-                      (≈ ₹{Math.round(Number(quotation.grand_total) * Number(quotation.exchange_rate)).toLocaleString('en-IN')} INR)
-                    </span>
-                  )}
+                  Subtotal: <span style={{ fontWeight: 700 }}>{quotation.currency || 'INR'} {Number(quotation.total_amount).toLocaleString('en-IN')}</span> &nbsp;|&nbsp;
+                  Tax: <span style={{ fontWeight: 700 }}>{quotation.currency || 'INR'} {Number(quotation.tax_amount).toLocaleString('en-IN')}</span> &nbsp;|&nbsp;
+                  <span style={{ color: '#1E88E5', fontSize: '14px' }}>Grand Total: {quotation.currency || 'INR'} {Number(quotation.grand_total).toLocaleString('en-IN')}</span>
                 </span>
               </div>
             </>
