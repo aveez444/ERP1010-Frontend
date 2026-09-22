@@ -187,14 +187,15 @@ export default function ManagerQuotationDataList() {
     
     api.get('/quotations/')
       .then(r => {
-        
         const data = r.data?.results || r.data || []
         setQuotations(data)
       })
-      .catch(console.error)
-      console.error('STEP 7: API error', err)
+      .catch(err => {
+        console.error('API error', err)
+      })
       .finally(() => {
-        setLoading(false)})
+        setLoading(false)
+      })
   }, [])
 
   useEffect(() => {
@@ -489,7 +490,7 @@ export default function ManagerQuotationDataList() {
                   const phone = poc.phone || customer.telephone_primary || ''
                   const email = poc.email || customer.email || ''
                   const loc = [customer.city, customer.state, customer.country].filter(Boolean).join(', ')
-                  const path = `/manager/quotations/${q.id}/external`
+                  const path = isExternal ? `/manager/quotations/${q.id}/external` : `/manager/quotations/${q.id}`
 
                   return (
                     <tr

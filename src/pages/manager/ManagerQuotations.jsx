@@ -403,7 +403,7 @@ export default function ManagerQuotations() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: PRIMARY }}>Quotation Data</h3>
               <button
-                onClick={() => navigate('/manager/quotation-data')}
+                onClick={() => navigate(isExternal ? '/manager/quotation-data?tab=external' : '/manager/quotation-data')}
                 style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex', color: '#94a3b8' }}
               >
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -554,9 +554,10 @@ export default function ManagerQuotations() {
                   const phone = poc.phone || customer.telephone_primary || ''
                   const email = poc.email || customer.email || ''
                   const loc = [customer.city, customer.state, customer.country].filter(Boolean).join(', ') || '—'
+                  const path = isExternal ? `/manager/quotations/${q.id}/external` : `/manager/quotations/${q.id}`
                   
                   return (
-                    <tr key={q.id} className="q-row" onClick={() => navigate(`/manager/quotations/${q.id}/external`)}>
+                    <tr key={q.id} className="q-row" onClick={() => navigate(path)}>
                       <td style={{ fontWeight: 700, color: PRIMARY }}>{q.quotation_number}</td>
                       <td>{q.created_at?.slice(0, 10) || '—'}</td>
                       <td style={{ fontWeight: 600 }}>{companyName}</td>
