@@ -151,8 +151,16 @@ export default function RFQCreate({ role = 'employee', onClose = null, onSuccess
     } catch (e) {
       console.error(e)
       const data = e.response?.data
-      const msg = data?.detail || data?.indent || data?.vendors || 'Something went wrong.'
-      setError(Array.isArray(msg) ? msg[0] : (typeof msg === 'object' ? JSON.stringify(msg) : msg))
+      let msg = 'Something went wrong.'
+      if (typeof data === 'string') {
+        msg = data
+      } else if (data?.detail) {
+        msg = data.detail
+      } else if (typeof data === 'object') {
+        const errs = Object.entries(data).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`)
+        if (errs.length > 0) msg = errs.join(' | ')
+      }
+      setError(msg)
     } finally {
       setSaving(false)
     }

@@ -144,8 +144,12 @@ export default function POCreate({ role = 'employee', onClose = null, onSuccess 
     } catch (e) {
       console.error(e)
       const data = e.response?.data
-      const msg = data?.detail || data?.quotation || data?.delivery_date || 'Something went wrong.'
-      setError(Array.isArray(msg) ? msg[0] : (typeof msg === 'object' ? JSON.stringify(msg) : msg))
+      if (typeof data === 'object' && data !== null) {
+        const messages = Object.entries(data).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : (typeof v === 'object' ? JSON.stringify(v) : v)}`)
+        setError(messages.join(' | ') || 'Something went wrong.')
+      } else {
+        setError(data?.detail || 'Something went wrong.')
+      }
     } finally {
       setSaving(false)
     }
@@ -295,10 +299,10 @@ export default function POCreate({ role = 'employee', onClose = null, onSuccess 
                           {item.item_code || '—'}
                         </td>
                         <td>{item.item_name || item.item_description || '—'}</td>
-                        <td style={{ textAlign: 'right', fontWeight: 600 }}>{fmt(item.quantity)}</td>
-                        <td>{item.uom}</td>
+                        <td style={{ textAlign: 'right', fontWeight: 600 }}>{fmt(item.quantity ?? item.qty)}</td>
+                        <td>{item.uom || item.rfq_item_uom || '—'}</td>
                         <td style={{ textAlign: 'right' }}>{fmt(item.unit_price)}</td>
-                        <td style={{ textAlign: 'right', fontWeight: 700 }}>{fmt(item.total_price ?? item.quantity * item.unit_price)}</td>
+                        <td style={{ textAlign: 'right', fontWeight: 700 }}>{fmt(item.total_price ?? (item.quantity ?? item.qty) * item.unit_price)}</td>
                       </tr>
                     ))}
                   </tbody>
