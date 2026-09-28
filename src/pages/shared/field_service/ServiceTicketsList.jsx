@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import api from '../../../api/axios'
 import banner from '../../../assets/dashboard-banner.png'
+import CustomerSearchSelect from './CustomerSearchSelect'
 import {
   PRIMARY,
   BORDER,
@@ -33,7 +34,6 @@ export default function ServiceTicketsList({ role = 'manager' }) {
   const [showAssignModal, setShowAssignModal] = useState(false)
   const [selectedTicketForAssign, setSelectedTicketForAssign] = useState(null)
   const [engineers, setEngineers] = useState([])
-  const [customers, setCustomers] = useState([])
   const [contracts, setContracts] = useState([])
 
   // Form states
@@ -56,7 +56,6 @@ export default function ServiceTicketsList({ role = 'manager' }) {
   useEffect(() => {
     fetchTickets()
     fetchEngineers()
-    fetchCustomers()
   }, [activeTab, selectedRegion, selectedPriority])
 
   useEffect(() => {
@@ -112,17 +111,13 @@ export default function ServiceTicketsList({ role = 'manager' }) {
     }
   }
 
-  const fetchCustomers = async () => {
-    try {
-      const res = await api.get('/customers/')
-      setCustomers(res.data?.results || res.data || [])
-    } catch (err) {
-      console.error('Error fetching customers:', err)
-    }
-  }
-
-  const handleCustomerChange = async (customerId) => {
-    setCreateForm(prev => ({ ...prev, customer: customerId }))
+  const handleCustomerChange = async (customerId, customerObj) => {
+    setCreateForm(prev => ({
+      ...prev,
+      customer: customerId,
+      ...(customerObj?.region ? { region: customerObj.region } : {}),
+      ...(customerObj?.city ? { site_location: customerObj.city } : {}),
+    }))
     if (!customerId) {
       setContracts([])
       return
@@ -473,23 +468,12 @@ export default function ServiceTicketsList({ role = 'manager' }) {
               Raise New Service Ticket
             </h2>
             <form onSubmit={handleCreateTicket}>
-              {/* Customer */}
-              <div style={{ marginBottom: 12 }}>
-                <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', display: 'block', marginBottom: 4 }}>
-                  Customer *
-                </label>
-                <select
-                  value={createForm.customer}
-                  onChange={e => handleCustomerChange(e.target.value)}
-                  required
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: `1px solid ${BORDER}`, fontSize: 13 }}
-                >
-                  <option value="">Select customer...</option>
-                  {customers.map(c => (
-                    <option key={c.id} value={c.id}>{c.company_name} ({c.customer_code})</option>
-                  ))}
-                </select>
-              </div>
+              {/* Searchable Customer Autocomplete */}
+              <CustomerSearchSelect
+                value={createForm.customer}
+                onChange={handleCustomerChange}
+                required
+              />
 
               {/* Linked Service Contract */}
               <div style={{ marginBottom: 12 }}>

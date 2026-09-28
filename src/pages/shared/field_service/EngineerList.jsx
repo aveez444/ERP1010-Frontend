@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
 import banner from '../../../assets/dashboard-banner.png'
+import EngineerEditModal from './EngineerEditModal'
 import {
   PRIMARY,
   BORDER,
@@ -10,6 +11,7 @@ import {
   fmtAmt,
   REGIONS,
   REGION_COLORS,
+  SKILL_LEVELS,
 } from './fieldServiceConstants'
 
 export default function EngineerList({ role = 'manager' }) {
@@ -20,6 +22,8 @@ export default function EngineerList({ role = 'manager' }) {
   const [loading, setLoading] = useState(true)
   const [selectedRegion, setSelectedRegion] = useState('')
   const [search, setSearch] = useState('')
+  const [editingEngineer, setEditingEngineer] = useState(null)
+  const [successToast, setSuccessToast] = useState('')
 
   useEffect(() => {
     fetchEngineers()
@@ -67,6 +71,13 @@ export default function EngineerList({ role = 'manager' }) {
     }
   }
 
+  const handleSaveSuccess = (updated) => {
+    setEngineers(prev => prev.map(e => e.id === updated.id ? { ...e, ...updated } : e))
+    setSuccessToast(`Updated profile for ${updated.employee_code || 'engineer'}`)
+    setTimeout(() => setSuccessToast(''), 4000)
+    fetchEngineers()
+  }
+
   const filtered = engineers.filter(eng => {
     if (!search) return true
     const q = search.toLowerCase()
@@ -77,6 +88,27 @@ export default function EngineerList({ role = 'manager' }) {
 
   return (
     <div style={{ fontFamily: FONT, color: '#1e293b' }}>
+      {/* Toast Notification */}
+      {successToast && (
+        <div
+          style={{
+            position: 'fixed',
+            top: 20,
+            right: 24,
+            background: '#0a9e6e',
+            color: '#fff',
+            padding: '12px 20px',
+            borderRadius: 8,
+            boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+            zIndex: 1100,
+            fontSize: 13,
+            fontWeight: 700,
+          }}
+        >
+          ✓ {successToast}
+        </div>
+      )}
+
       {/* Banner */}
       <div
         style={{
@@ -105,7 +137,7 @@ export default function EngineerList({ role = 'manager' }) {
       <div style={{ background: '#fff', borderRadius: 14, border: `1px solid ${BORDER}`, padding: '20px 24px' }}>
         {/* Controls */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14, marginBottom: 20 }}>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             <span style={{ fontSize: 12, fontWeight: 700, color: '#64748b' }}>FILTER REGION:</span>
             <button
               onClick={() => setSelectedRegion('')}
@@ -178,7 +210,8 @@ export default function EngineerList({ role = 'manager' }) {
                   <th style={{ padding: '12px 14px' }}>Skill Level Tier</th>
                   <th style={{ padding: '12px 14px' }}>Effective Daily Cost Rate</th>
                   <th style={{ padding: '12px 14px' }}>Active Workload</th>
-                  <th style={{ padding: '12px 14px', borderRadius: '0 8px 8px 0' }}>Availability</th>
+                  <th style={{ padding: '12px 14px' }}>Availability</th>
+                  <th style={{ padding: '12px 14px', borderRadius: '0 8px 8px 0', textAlign: 'right' }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -186,15 +219,27 @@ export default function EngineerList({ role = 'manager' }) {
                   const rc = REGION_COLORS[eng.primary_region] || { bg: '#f1f5f9', color: '#475569' }
                   const rate = eng.effective_daily_rate || (parseFloat(eng.base_daily_rate || 0) + parseFloat(eng.region_allowance || 0))
                   const count = eng.active_ticket_count || 0
+                  const skillCfg = SKILL_LEVELS[eng.skill_level] || { label: eng.skill_level, color: '#334155', bg: '#f1f5f9' }
 
                   return (
-                    <tr key={eng.id} style={{ borderBottom: `1px solid ${BORDER}` }}>
+                    <tr
+                      key={eng.id}
+                      onClick={() => navigate(`${basePath}/engineers/${eng.id}`)}
+                      style={{
+                        borderBottom: `1px solid ${BORDER}`,
+                        cursor: 'pointer',
+                        transition: 'background 0.15s ease',
+                      }}
+                      onMouseEnter={e => (e.currentTarget.style.background = '#f8fafc')}
+                      onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
+                    >
                       <td style={{ padding: '14px' }}>
-                        <div style={{ fontWeight: 700, color: PRIMARY }}>
-                          {eng.user_detail?.full_name || eng.username}
+                        <div style={{ fontWeight: 700, color: PRIMARY, display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <span>{eng.user_detail?.full_name || eng.username}</span>
+                          <span style={{ fontSize: 11, color: '#2563eb' }}>↗</span>
                         </div>
                         <div style={{ fontSize: 11, color: '#64748b' }}>
-                          Code: {eng.employee_code} | {eng.user_detail?.email || ''}
+                          Code: <strong style={{ color: '#334155' }}>{eng.employee_code}</strong> {eng.user_detail?.email ? `| ${eng.user_detail.email}` : ''}
                         </div>
                       </td>
                       <td style={{ padding: '14px' }}>
@@ -206,8 +251,8 @@ export default function EngineerList({ role = 'manager' }) {
                         {(eng.secondary_regions || []).join(', ') || 'None'}
                       </td>
                       <td style={{ padding: '14px' }}>
-                        <span style={{ background: '#f1f5f9', color: '#334155', padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 600 }}>
-                          {eng.skill_level}
+                        <span style={{ background: skillCfg.bg, color: skillCfg.color, padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 700 }}>
+                          {skillCfg.label}
                         </span>
                       </td>
                       <td style={{ padding: '14px' }}>
@@ -235,6 +280,50 @@ export default function EngineerList({ role = 'manager' }) {
                           {eng.is_active_field_engineer ? '● In Field' : '○ Inactive / Leave'}
                         </span>
                       </td>
+                      <td style={{ padding: '14px', textAlign: 'right' }}>
+                        <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+                          {role === 'manager' && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setEditingEngineer(eng)
+                              }}
+                              style={{
+                                background: '#f1f5f9',
+                                color: PRIMARY,
+                                border: `1px solid ${BORDER}`,
+                                borderRadius: 6,
+                                padding: '5px 10px',
+                                fontSize: 11,
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              ✏️ Quick Edit
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              navigate(`${basePath}/engineers/${eng.id}`)
+                            }}
+                            style={{
+                              background: PRIMARY,
+                              color: '#fff',
+                              border: 'none',
+                              borderRadius: 6,
+                              padding: '5px 10px',
+                              fontSize: 11,
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            View & Manage →
+                          </button>
+                        </div>
+                      </td>
                     </tr>
                   )
                 })}
@@ -243,6 +332,14 @@ export default function EngineerList({ role = 'manager' }) {
           </div>
         )}
       </div>
+
+      {/* Quick Edit Modal */}
+      <EngineerEditModal
+        isOpen={Boolean(editingEngineer)}
+        onClose={() => setEditingEngineer(null)}
+        engineer={editingEngineer}
+        onSaveSuccess={handleSaveSuccess}
+      />
     </div>
   )
 }

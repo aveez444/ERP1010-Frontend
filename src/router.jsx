@@ -197,6 +197,7 @@ import ServiceVisitsList from './pages/shared/field_service/ServiceVisitsList'
 import ServiceVisitDetail from './pages/shared/field_service/ServiceVisitDetail'
 import ServiceVisitCreate from './pages/shared/field_service/ServiceVisitCreate'
 import EngineerList from './pages/shared/field_service/EngineerList'
+import EngineerDetail from './pages/shared/field_service/EngineerDetail'
 import ServiceProfitability from './pages/shared/field_service/ServiceProfitability'
 import ServiceDocsControl from './pages/shared/field_service/ServiceDocsControl'
 
@@ -360,6 +361,7 @@ const router = createBrowserRouter([
       { path: 'field-service/visits/:id', element: <ServiceVisitDetail role="employee" /> },
       { path: 'field-service/contracts', element: <ServiceContractsList role="employee" /> },
       { path: 'field-service/contracts/:id', element: <ServiceContractDetail role="employee" /> },
+      { path: 'field-service/engineers/:id', element: <EngineerDetail role="employee" /> },
       { path: 'field-service/documents', element: <ServiceDocsControl role="employee" /> },
 
       // ── Finance & Accounts (Shared) ──────────────────────────────────
@@ -527,6 +529,7 @@ const router = createBrowserRouter([
       { path: 'field-service/contracts', element: <ServiceContractsList role="manager" /> },
       { path: 'field-service/contracts/:id', element: <ServiceContractDetail role="manager" /> },
       { path: 'field-service/engineers', element: <EngineerList role="manager" /> },
+      { path: 'field-service/engineers/:id', element: <EngineerDetail role="manager" /> },
       { path: 'field-service/profitability', element: <ServiceProfitability role="manager" /> },
       { path: 'field-service/documents', element: <ServiceDocsControl role="manager" /> },
 

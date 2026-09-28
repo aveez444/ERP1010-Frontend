@@ -108,3 +108,11 @@ export const DOC_TYPES = {
   SOP: 'Standard Operating Procedure',
   OTHER: 'Other',
 }
+
+export const SKILL_LEVELS = {
+  JUNIOR: { label: 'Junior Engineer', color: '#0369a1', bg: '#e0f2fe' },
+  MID: { label: 'Mid-Level Engineer', color: '#15803d', bg: '#dcfce7' },
+  SENIOR: { label: 'Senior Engineer', color: '#7e22ce', bg: '#f3e8ff' },
+  SPECIALIST: { label: 'Domain Specialist', color: '#c2410c', bg: '#ffedd5' },
+  LEAD: { label: 'Team Lead', color: '#b45309', bg: '#fef3c7' },
+}
