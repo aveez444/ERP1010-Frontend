@@ -183,6 +183,11 @@ const Icons = {
       <path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   ),
+  fieldService: (
+    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+      <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  ),
 }
 
 /* ─────────────────────────────────────────────
@@ -406,12 +411,33 @@ const buildNavModules = (role) => {
     ],
   }
 
+  // ── CUSTOMER SUPPORT MODULE ──
+  const customerSupport = {
+    moduleLabel: 'Customer Support',
+    modulePath: `/${r}/field-service`,
+    items: role === 'manager' ? [
+      { label: 'Control Center', path: `/${r}/field-service/dashboard`, icon: Icons.dashboard },
+      { label: 'Service Contracts', path: `/${r}/field-service/contracts`, icon: Icons.quotations },
+      { label: 'Dispatch & Tickets', path: `/${r}/field-service/tickets`, icon: Icons.orderTracking },
+      { label: 'Visit Logs & Approvals', path: `/${r}/field-service/visits`, icon: Icons.reports },
+      { label: 'Engineer Load & Regions', path: `/${r}/field-service/engineers`, icon: Icons.customers },
+      { label: 'Profitability Analysis', path: `/${r}/field-service/profitability`, icon: Icons.orderAck || Icons.reports },
+      { label: 'Documentation Control', path: `/${r}/field-service/documents`, icon: Icons.documents },
+    ] : [
+      { label: 'My Assigned Tickets', path: `/${r}/field-service/tickets`, icon: Icons.orderTracking },
+      { label: 'Log Service Visit', path: `/${r}/field-service/visits`, icon: Icons.reports },
+      { label: 'Service Contracts', path: `/${r}/field-service/contracts`, icon: Icons.quotations },
+      { label: 'Service Documents', path: `/${r}/field-service/documents`, icon: Icons.documents },
+    ],
+  }
+
   const finance = buildFinanceNav(r)
 
   // Build the modules array based on role
   const modules = [
     salesAndMarketing,
     logistics,
+    customerSupport,
     finance,
     vendors,
     engineering,
