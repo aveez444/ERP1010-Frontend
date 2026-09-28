@@ -466,9 +466,9 @@ const buildNavModules = (role) => {
     ],
   }
 
-  // ── FIELD SERVICE MODULE ──
-  const fieldService = {
-    moduleLabel: 'Field Service',
+  // ── CUSTOMER SUPPORT MODULE ──
+  const customerSupport = {
+    moduleLabel: 'Customer Support',
     modulePath: `/${r}/field-service`,
     items: role === 'manager' ? [
       { label: 'Control Center', path: `/${r}/field-service/dashboard`, icon: Icons.dashboard },
@@ -492,7 +492,7 @@ const buildNavModules = (role) => {
   const modules = [
     salesAndMarketing,
     logistics,
-    fieldService,
+    customerSupport,
     finance,
     vendors,
     engineering,
