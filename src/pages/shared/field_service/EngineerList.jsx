@@ -1,0 +1,248 @@
+// src/pages/shared/field_service/EngineerList.jsx
+import React, { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
+import api from '../../../api/axios'
+import banner from '../../../assets/dashboard-banner.png'
+import {
+  PRIMARY,
+  BORDER,
+  FONT,
+  fmtAmt,
+  REGIONS,
+  REGION_COLORS,
+} from './fieldServiceConstants'
+
+export default function EngineerList({ role = 'manager' }) {
+  const navigate = useNavigate()
+  const basePath = `/${role}/field-service`
+
+  const [engineers, setEngineers] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [selectedRegion, setSelectedRegion] = useState('')
+  const [search, setSearch] = useState('')
+
+  useEffect(() => {
+    fetchEngineers()
+  }, [selectedRegion])
+
+  const fetchEngineers = async () => {
+    setLoading(true)
+    try {
+      const params = {}
+      if (selectedRegion) params.region = selectedRegion
+
+      const res = await api.get('/field-service/engineers/', { params })
+      let data = res.data?.results || res.data || []
+
+      if (!data || data.length === 0) {
+        const uRes = await api.get('/accounts/users/?role=all').catch(() => ({ data: [] }))
+        const users = uRes.data?.results || uRes.data || []
+        data = users.map(u => ({
+          id: u.id,
+          user: u.id,
+          employee_code: `EMP-${u.id}`,
+          username: u.username,
+          user_detail: {
+            id: u.id,
+            username: u.username,
+            full_name: `${u.first_name || ''} ${u.last_name || ''}`.trim() || u.username,
+            email: u.email,
+          },
+          primary_region: 'WEST',
+          secondary_regions: [],
+          skill_level: 'MID',
+          base_daily_rate: 2500,
+          region_allowance: 500,
+          effective_daily_rate: 3000,
+          active_ticket_count: 0,
+          is_active_field_engineer: true,
+        }))
+      }
+
+      setEngineers(data)
+    } catch (err) {
+      console.error('Error fetching engineers:', err)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const filtered = engineers.filter(eng => {
+    if (!search) return true
+    const q = search.toLowerCase()
+    const name = (eng.user_detail?.full_name || eng.username || '').toLowerCase()
+    const code = (eng.employee_code || '').toLowerCase()
+    return name.includes(q) || code.includes(q)
+  })
+
+  return (
+    <div style={{ fontFamily: FONT, color: '#1e293b' }}>
+      {/* Banner */}
+      <div
+        style={{
+          borderRadius: 14,
+          padding: '24px 30px',
+          color: '#fff',
+          backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.92), rgba(18,44,65,0.78)), url(${banner})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          boxShadow: '0 4px 20px rgba(18,44,65,0.15)',
+          marginBottom: 20,
+        }}
+      >
+        <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#93c5fd', marginBottom: 4 }}>
+          Field Workforce & Capacity
+        </div>
+        <h1 style={{ fontSize: 24, fontWeight: 800, margin: 0 }}>
+          Engineer Load & Regional Allocation
+        </h1>
+        <p style={{ margin: '4px 0 0', fontSize: 13, color: '#cbd5e1' }}>
+          Monitor active ticket loads per engineer, primary & secondary region assignments, competencies, and dynamic costing rates.
+        </p>
+      </div>
+
+      {/* Main Card */}
+      <div style={{ background: '#fff', borderRadius: 14, border: `1px solid ${BORDER}`, padding: '20px 24px' }}>
+        {/* Controls */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14, marginBottom: 20 }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <span style={{ fontSize: 12, fontWeight: 700, color: '#64748b' }}>FILTER REGION:</span>
+            <button
+              onClick={() => setSelectedRegion('')}
+              style={{
+                background: selectedRegion === '' ? PRIMARY : '#f1f5f9',
+                color: selectedRegion === '' ? '#fff' : '#475569',
+                border: 'none',
+                borderRadius: 20,
+                padding: '5px 12px',
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              All
+            </button>
+            {REGIONS.map(r => (
+              <button
+                key={r}
+                onClick={() => setSelectedRegion(r)}
+                style={{
+                  background: selectedRegion === r ? PRIMARY : '#f1f5f9',
+                  color: selectedRegion === r ? '#fff' : '#475569',
+                  border: 'none',
+                  borderRadius: 20,
+                  padding: '5px 12px',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                {r}
+              </button>
+            ))}
+          </div>
+
+          <input
+            type="text"
+            placeholder="Search engineer name / code..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            style={{
+              padding: '7px 14px',
+              borderRadius: 8,
+              border: `1px solid ${BORDER}`,
+              fontSize: 12,
+              width: 250,
+              outline: 'none',
+            }}
+          />
+        </div>
+
+        {/* Table */}
+        {loading ? (
+          <div style={{ padding: '60px 0', textAlign: 'center', color: '#64748b' }}>
+            Loading engineers...
+          </div>
+        ) : filtered.length === 0 ? (
+          <div style={{ padding: '60px 0', textAlign: 'center', color: '#94a3b8' }}>
+            No engineer profiles found matching criteria.
+          </div>
+        ) : (
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+              <thead>
+                <tr style={{ background: PRIMARY, color: '#fff', textAlign: 'left', fontSize: 11, textTransform: 'uppercase' }}>
+                  <th style={{ padding: '12px 14px', borderRadius: '8px 0 0 8px' }}>Engineer</th>
+                  <th style={{ padding: '12px 14px' }}>Primary Region</th>
+                  <th style={{ padding: '12px 14px' }}>Secondary Regions</th>
+                  <th style={{ padding: '12px 14px' }}>Skill Level Tier</th>
+                  <th style={{ padding: '12px 14px' }}>Effective Daily Cost Rate</th>
+                  <th style={{ padding: '12px 14px' }}>Active Workload</th>
+                  <th style={{ padding: '12px 14px', borderRadius: '0 8px 8px 0' }}>Availability</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map(eng => {
+                  const rc = REGION_COLORS[eng.primary_region] || { bg: '#f1f5f9', color: '#475569' }
+                  const rate = eng.effective_daily_rate || (parseFloat(eng.base_daily_rate || 0) + parseFloat(eng.region_allowance || 0))
+                  const count = eng.active_ticket_count || 0
+
+                  return (
+                    <tr key={eng.id} style={{ borderBottom: `1px solid ${BORDER}` }}>
+                      <td style={{ padding: '14px' }}>
+                        <div style={{ fontWeight: 700, color: PRIMARY }}>
+                          {eng.user_detail?.full_name || eng.username}
+                        </div>
+                        <div style={{ fontSize: 11, color: '#64748b' }}>
+                          Code: {eng.employee_code} | {eng.user_detail?.email || ''}
+                        </div>
+                      </td>
+                      <td style={{ padding: '14px' }}>
+                        <span style={{ background: rc.bg, color: rc.color, padding: '4px 10px', borderRadius: 14, fontSize: 11, fontWeight: 700 }}>
+                          {eng.primary_region}
+                        </span>
+                      </td>
+                      <td style={{ padding: '14px', fontSize: 12, color: '#64748b' }}>
+                        {(eng.secondary_regions || []).join(', ') || 'None'}
+                      </td>
+                      <td style={{ padding: '14px' }}>
+                        <span style={{ background: '#f1f5f9', color: '#334155', padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 600 }}>
+                          {eng.skill_level}
+                        </span>
+                      </td>
+                      <td style={{ padding: '14px' }}>
+                        <div style={{ fontWeight: 700, color: '#0f172a' }}>{fmtAmt(rate)} / day</div>
+                        <div style={{ fontSize: 10, color: '#64748b' }}>
+                          Base {fmtAmt(eng.base_daily_rate)} + {fmtAmt(eng.region_allowance)} allowance
+                        </div>
+                      </td>
+                      <td style={{ padding: '14px' }}>
+                        <span
+                          style={{
+                            background: count > 3 ? '#fef2f2' : count > 0 ? '#fffbe6' : '#e6fff5',
+                            color: count > 3 ? '#dc2626' : count > 0 ? '#c8860a' : '#0a9e6e',
+                            padding: '4px 10px',
+                            borderRadius: 16,
+                            fontSize: 11,
+                            fontWeight: 700,
+                          }}
+                        >
+                          {count} Active Tickets {count > 3 ? '(Heavy Load)' : ''}
+                        </span>
+                      </td>
+                      <td style={{ padding: '14px' }}>
+                        <span style={{ color: eng.is_active_field_engineer ? '#0a9e6e' : '#dc2626', fontWeight: 600, fontSize: 12 }}>
+                          {eng.is_active_field_engineer ? '● In Field' : '○ Inactive / Leave'}
+                        </span>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

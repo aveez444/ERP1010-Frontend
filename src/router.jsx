@@ -185,6 +185,21 @@ import InspectionPlanList from './pages/shared/qc/InspectionPlanList'
 import InspectionPlanForm from './pages/shared/qc/InspectionPlanForm'
 import QCAnalytics from './pages/shared/qc/QCAnalytics'
 
+// ============================================================
+// NEW: FIELD SERVICE MODULE IMPORTS (Shared)
+// ============================================================
+import ServiceDashboard from './pages/shared/field_service/ServiceDashboard'
+import ServiceContractsList from './pages/shared/field_service/ServiceContractsList'
+import ServiceContractDetail from './pages/shared/field_service/ServiceContractDetail'
+import ServiceTicketsList from './pages/shared/field_service/ServiceTicketsList'
+import ServiceTicketDetail from './pages/shared/field_service/ServiceTicketDetail'
+import ServiceVisitsList from './pages/shared/field_service/ServiceVisitsList'
+import ServiceVisitDetail from './pages/shared/field_service/ServiceVisitDetail'
+import ServiceVisitCreate from './pages/shared/field_service/ServiceVisitCreate'
+import EngineerList from './pages/shared/field_service/EngineerList'
+import ServiceProfitability from './pages/shared/field_service/ServiceProfitability'
+import ServiceDocsControl from './pages/shared/field_service/ServiceDocsControl'
+
 
 function ProtectedRoute({ children, allowedRole }) {
   const { user } = useAuth()
@@ -336,6 +351,16 @@ const router = createBrowserRouter([
       { path: 'qc/inspections/:id', element: <InspectionDetail role="employee" /> },
       { path: 'qc/ncrs', element: <NCRList role="employee" /> },
       { path: 'qc/ncrs/:id', element: <NCRDetail role="employee" /> },
+
+      // ── Field Service (Employee) ─────────────────────────────────────
+      { path: 'field-service/tickets', element: <ServiceTicketsList role="employee" /> },
+      { path: 'field-service/tickets/:id', element: <ServiceTicketDetail role="employee" /> },
+      { path: 'field-service/visits', element: <ServiceVisitsList role="employee" /> },
+      { path: 'field-service/visits/new', element: <ServiceVisitCreate role="employee" /> },
+      { path: 'field-service/visits/:id', element: <ServiceVisitDetail role="employee" /> },
+      { path: 'field-service/contracts', element: <ServiceContractsList role="employee" /> },
+      { path: 'field-service/contracts/:id', element: <ServiceContractDetail role="employee" /> },
+      { path: 'field-service/documents', element: <ServiceDocsControl role="employee" /> },
 
       // ── Finance & Accounts (Shared) ──────────────────────────────────
       ...financeRoutes('employee'),
@@ -491,6 +516,19 @@ const router = createBrowserRouter([
       { path: 'qc/plans/new', element: <InspectionPlanForm role="manager" /> },
       { path: 'qc/plans/:id', element: <InspectionPlanForm role="manager" /> },
       { path: 'qc/analytics', element: <QCAnalytics role="manager" /> },
+
+      // ── Field Service (Manager) ──────────────────────────────────────
+      { path: 'field-service/dashboard', element: <ServiceDashboard role="manager" /> },
+      { path: 'field-service/tickets', element: <ServiceTicketsList role="manager" /> },
+      { path: 'field-service/tickets/:id', element: <ServiceTicketDetail role="manager" /> },
+      { path: 'field-service/visits', element: <ServiceVisitsList role="manager" /> },
+      { path: 'field-service/visits/new', element: <ServiceVisitCreate role="manager" /> },
+      { path: 'field-service/visits/:id', element: <ServiceVisitDetail role="manager" /> },
+      { path: 'field-service/contracts', element: <ServiceContractsList role="manager" /> },
+      { path: 'field-service/contracts/:id', element: <ServiceContractDetail role="manager" /> },
+      { path: 'field-service/engineers', element: <EngineerList role="manager" /> },
+      { path: 'field-service/profitability', element: <ServiceProfitability role="manager" /> },
+      { path: 'field-service/documents', element: <ServiceDocsControl role="manager" /> },
 
       // ── Finance & Accounts (Shared) ──────────────────────────────────
       ...financeRoutes('manager'),
