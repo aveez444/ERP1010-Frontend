@@ -230,8 +230,10 @@ export default function QuotationDocument({ data }) {
             <span style={{ fontWeight: 600, color: '#0f172a' }}>{quotation.covering_letter_subject || quotation.subject || 'Commercial Quotation Proposal'}</span>
           </div>
 
+          {/* Covering letter body */}
           <div style={{ fontSize: '9pt', color: '#1e293b', lineHeight: '1.6', whiteSpace: 'pre-line', marginBottom: '24px' }}>
-            {quotation.covering_letter_body || `Dear Sir/Madam,
+            {(() => {
+              let body = quotation.covering_letter_body || `Dear Sir/Madam,
 
 Greetings from ${companyName}.
 
@@ -242,12 +244,28 @@ We assure you of our commitment to high quality engineering standards, competiti
 Thank you for your valuable time and consideration. We look forward to receiving your valued order.
 
 Yours faithfully,
-For ${companyName}`}
+For ${companyName}
+
+Authorized Signatory
+
+Name: ${data.prepared_by || 'Sales Representative'}
+Designation: Sales Representative
+Mobile: _________
+Email: _________
+Website: www.steamequipments.com`
+
+              if (data.prepared_by && body) {
+                body = body.replace(/(Name:\s*)([^\r\n]+)/g, `$1${data.prepared_by}`)
+              }
+              return body
+            })()}
           </div>
 
-          <div style={{ textAlign: 'right', fontSize: '9pt', fontWeight: 700, color: '#0f172a' }}>
-            Authorized Signatory
-          </div>
+          {!(quotation.covering_letter_body || '').includes('Authorized Signatory') && (
+            <div style={{ textAlign: 'right', fontSize: '9pt', fontWeight: 700, color: '#0f172a' }}>
+              Authorized Signatory
+            </div>
+          )}
         </div>
       )}
 

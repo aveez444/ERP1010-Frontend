@@ -707,7 +707,7 @@ function ProductsTable({ items, totalAmount, taxAmount, grandTotal, currency = '
 function resolveEmpName(emp) {
   if (!emp) return null
   const full = [emp.first_name, emp.last_name].filter(Boolean).join(' ').trim()
-  return full || emp.username || null
+  return full || emp.full_name || emp.username || null
 }
 
 function resolveEmpId(emp) {
