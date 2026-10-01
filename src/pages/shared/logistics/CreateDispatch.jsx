@@ -21,7 +21,26 @@ export default function CreateDispatch({ role = "manager" }) {
   const [expectedDispatchDate, setExpectedDispatchDate] = useState("")
   const [error, setError] = useState(null)
 
-  // Fetch order with dispatch summary
+  // ── Thread 2: Short Supply Tracking State ──
+  const [existingPendingShortages, setExistingPendingShortages] = useState([])
+  const [fulfillingShortSupplyIds, setFulfillingShortSupplyIds] = useState(new Set())
+  const [shortSupplies, setShortSupplies] = useState([])
+
+  // ── Thread 2: Open Site Tracking State ──
+  const [requiresSiteVisit, setRequiresSiteVisit] = useState(false)
+  const [siteDetails, setSiteDetails] = useState({
+    site_name: "",
+    site_address: "",
+    site_city: "",
+    region: "WEST",
+    contact_person: "",
+    contact_phone: "",
+    contact_email: "",
+    target_visit_date: "",
+    notes: "",
+  })
+
+  // Fetch order with dispatch summary and pending short supplies
   const fetchOrder = useCallback(async () => {
     if (!orderId || orderId === "undefined") {
       setError("Invalid order ID. Please go back and try again.")
@@ -31,13 +50,30 @@ export default function CreateDispatch({ role = "manager" }) {
 
     try {
       setLoading(true)
-      console.log("Fetching dispatch summary for order:", orderId)
-      const res = await api.get(`/logistics/back-orders/dispatch_summary/?order_id=${orderId}`)
-      const data = res.data
+      const [resSummary, resShortages] = await Promise.all([
+        api.get(`/logistics/back-orders/dispatch_summary/?order_id=${orderId}`),
+        api.get(`/logistics/short-supplies/?order=${orderId}&status=PENDING`).catch(() => ({ data: [] }))
+      ])
+
+      const data = resSummary.data
       setOrder(data)
+      setExistingPendingShortages(Array.isArray(resShortages.data) ? resShortages.data : (resShortages.data?.results || []))
       
+      // Auto-populate site details from shipping snapshot and customer info
+      const ship = data.shipping_snapshot || {}
+      setSiteDetails(prev => ({
+        ...prev,
+        site_name: prev.site_name || (data.customer_name ? `${data.customer_name} Plant Site` : ""),
+        site_address: prev.site_address || ship.address_line || ship.address || "",
+        site_city: prev.site_city || ship.city || data.customer_city || "",
+        region: prev.region || data.customer_region || "WEST",
+        contact_person: prev.contact_person || ship.contact_name || "",
+        contact_phone: prev.contact_phone || ship.contact_number || "",
+        contact_email: prev.contact_email || ship.contact_email || "",
+      }))
+
       // Initialize dispatch items with ALL fields from OA line items
-      const items = data.line_items.map(item => ({
+      const items = (data.line_items || []).map(item => ({
         oa_line_item_id: item.oa_line_item_id,
         description: item.description,
         part_no: item.part_no,
@@ -45,7 +81,7 @@ export default function CreateDispatch({ role = "manager" }) {
         shipped_quantity: item.shipped_quantity,
         remaining_quantity: item.remaining_quantity,
         quantity_dispatching: 0,
-        unit: item.unit,
+        unit: item.unit || "NOS",
         unit_price: item.unit_price,
         hsn_code: item.hsn_code,
         tax_percent: item.tax_percent,
@@ -101,6 +137,49 @@ export default function CreateDispatch({ role = "manager" }) {
     setDispatchItems(updated)
   }
 
+  // ── Short Supply Helpers ──
+  const handleAddShortSupply = () => {
+    setShortSupplies(prev => [
+      ...prev,
+      {
+        oa_line_item: dispatchItems[0]?.oa_line_item_id || "",
+        item_name: "",
+        short_quantity: 1,
+        unit: "NOS",
+        expected_fulfillment_date: "",
+        notes: "",
+      }
+    ])
+  }
+
+  const handleRemoveShortSupply = (idx) => {
+    setShortSupplies(prev => prev.filter((_, i) => i !== idx))
+  }
+
+  const handleUpdateShortSupply = (idx, field, value) => {
+    setShortSupplies(prev => {
+      const copy = [...prev]
+      copy[idx] = { ...copy[idx], [field]: value }
+      if (field === "oa_line_item" && value) {
+        const matched = dispatchItems.find(it => String(it.oa_line_item_id) === String(value))
+        if (matched) {
+          copy[idx].item_name = matched.description || matched.part_no || ""
+          copy[idx].unit = matched.unit || "NOS"
+        }
+      }
+      return copy
+    })
+  }
+
+  const toggleFulfillShortage = (shortageId) => {
+    setFulfillingShortSupplyIds(prev => {
+      const next = new Set(prev)
+      if (next.has(shortageId)) next.delete(shortageId)
+      else next.add(shortageId)
+      return next
+    })
+  }
+
   const getTotalQuantity = () => {
     return dispatchItems.reduce((sum, item) => sum + (item.quantity_dispatching || 0), 0)
   }
@@ -120,6 +199,26 @@ export default function CreateDispatch({ role = "manager" }) {
       alert("Please select at least one item to dispatch")
       return
     }
+
+    // Validate short supply entries
+    for (let i = 0; i < shortSupplies.length; i++) {
+      if (!shortSupplies[i].item_name.trim()) {
+        alert(`Please specify the item name for shortage #${i + 1}`)
+        return
+      }
+      if (!shortSupplies[i].short_quantity || shortSupplies[i].short_quantity <= 0) {
+        alert(`Please enter a valid shortage quantity for "${shortSupplies[i].item_name}"`)
+        return
+      }
+    }
+
+    // Validate open site details if enabled
+    if (requiresSiteVisit) {
+      if (!siteDetails.site_address.trim()) {
+        alert("Please provide the plant/site delivery address for open site tracking.")
+        return
+      }
+    }
     
     const payload = {
       order: orderId,
@@ -128,7 +227,6 @@ export default function CreateDispatch({ role = "manager" }) {
       line_items: selectedItems.map(item => ({
         oa_line_item: item.oa_line_item_id,
         quantity_dispatching: item.quantity_dispatching,
-        // Include all fields for snapshot
         unit_price: item.unit_price || 0,
         description: item.description || '',
         part_no: item.part_no || '',
@@ -138,13 +236,31 @@ export default function CreateDispatch({ role = "manager" }) {
         tax_group_code: item.tax_group_code || '',
         job_code: item.job_code || '',
         customer_part_no: item.customer_part_no || '',
-      }))
+      })),
+      short_supplies: shortSupplies.map(ss => ({
+        oa_line_item: ss.oa_line_item || null,
+        item_name: ss.item_name.trim(),
+        short_quantity: Number(ss.short_quantity) || 1,
+        unit: ss.unit || "NOS",
+        expected_fulfillment_date: ss.expected_fulfillment_date || null,
+        notes: ss.notes || "",
+      })),
+      fulfilling_short_supply_ids: Array.from(fulfillingShortSupplyIds),
+      requires_site_visit: requiresSiteVisit,
+      site_details: requiresSiteVisit ? siteDetails : {},
     }
     
     setSaving(true)
     try {
       const res = await api.post("/logistics/back-orders/", payload)
-      alert(`Dispatch created successfully! BackOrder #${res.data.back_order_number}`)
+      let msg = `Dispatch created successfully! BackOrder #${res.data.back_order_number}`
+      if (shortSupplies.length > 0) {
+        msg += `\n• ${shortSupplies.length} Short supply item(s) logged.`
+      }
+      if (requiresSiteVisit) {
+        msg += `\n• Open Site recorded for Field Installation & Commissioning.`
+      }
+      alert(msg)
       navigate(`/${role}/logistics/back-orders`)
     } catch (err) {
       console.error(err)
@@ -348,6 +464,543 @@ export default function CreateDispatch({ role = "manager" }) {
                 </tr>
               </tfoot>
             </table>
+          </div>
+
+          {/* ─────────────────────────────────────────────────────────────
+              Thread 2: Existing Pending Shortages (Fulfillment Selection)
+             ───────────────────────────────────────────────────────────── */}
+          {existingPendingShortages.length > 0 && (
+            <div style={{
+              marginTop: 24,
+              padding: "16px 20px",
+              background: "#fffbeb",
+              border: "1.5px solid #fde68a",
+              borderRadius: 12,
+            }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
+                <div>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: "#92400e" }}>
+                    Pending Shortages Found for This Order ({existingPendingShortages.length})
+                  </div>
+                  <div style={{ fontSize: 12, color: "#b45309", marginTop: 2 }}>
+                    Check items that this new dispatch is fulfilling. They will automatically be marked as FULFILLED.
+                  </div>
+                </div>
+                <span style={{ fontSize: 11, background: "#fef3c7", color: "#92400e", padding: "4px 8px", borderRadius: 6, fontWeight: 600 }}>
+                  Auto-Fulfillment
+                </span>
+              </div>
+
+              <div style={{ display: "grid", gap: 8 }}>
+                {existingPendingShortages.map(ss => {
+                  const isChecked = fulfillingShortSupplyIds.has(ss.id)
+                  return (
+                    <label
+                      key={ss.id}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 12,
+                        padding: "10px 14px",
+                        background: isChecked ? "#fef3c7" : "#fff",
+                        border: `1px solid ${isChecked ? "#d97706" : "#fef08a"}`,
+                        borderRadius: 8,
+                        cursor: "pointer",
+                        transition: "all 0.15s ease",
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={() => toggleFulfillShortage(ss.id)}
+                        style={{ width: 16, height: 16, accentColor: "#d97706", cursor: "pointer" }}
+                      />
+                      <div style={{ flex: 1, fontSize: 13, display: "flex", alignItems: "center", gap: 8 }}>
+                        <span style={{ fontWeight: 700, color: "#92400e", fontFamily: "monospace" }}>
+                          {ss.short_supply_number}
+                        </span>
+                        <span style={{ color: "#334155", fontWeight: 600 }}>
+                          {ss.item_name}
+                        </span>
+                        <span style={{ color: "#64748b" }}>
+                          • {ss.short_quantity} {ss.unit}
+                        </span>
+                        {ss.expected_fulfillment_date && (
+                          <span style={{ fontSize: 11, color: "#78350f", background: "#fef9c3", padding: "2px 6px", borderRadius: 4 }}>
+                            Expected: {ss.expected_fulfillment_date}
+                          </span>
+                        )}
+                        {ss.notes && (
+                          <span style={{ fontSize: 12, color: "#64748b", fontStyle: "italic" }}>
+                            ("{ss.notes}")
+                          </span>
+                        )}
+                      </div>
+                      <span style={{
+                        fontSize: 11,
+                        fontWeight: 700,
+                        color: isChecked ? "#15803d" : "#92400e",
+                        background: isChecked ? "#dcfce7" : "#fee2e2",
+                        padding: "3px 8px",
+                        borderRadius: 99,
+                      }}>
+                        {isChecked ? "✓ Fulfilling Now" : "Pending"}
+                      </span>
+                    </label>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* ─────────────────────────────────────────────────────────────
+              Thread 2: Record New Short Supply / Missing Accessories
+             ───────────────────────────────────────────────────────────── */}
+          <div style={{
+            marginTop: 24,
+            padding: "20px",
+            background: "#fafafa",
+            border: `1.5px solid ${BORDER}`,
+            borderRadius: 12,
+          }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
+              <div>
+                <div style={{ fontSize: 14, fontWeight: 700, color: PRIMARY, display: "flex", alignItems: "center", gap: 8 }}>
+                  <span>⚠️ Short Supply & Missing Accessories Tracking</span>
+                  {shortSupplies.length > 0 && (
+                    <span style={{ background: "#fee2e2", color: "#b91c1c", fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 99 }}>
+                      {shortSupplies.length} Shortage{shortSupplies.length > 1 ? "s" : ""}
+                    </span>
+                  )}
+                </div>
+                <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
+                  Record accessories, transmitters, or components not ready in this dispatch. ApoCorp will track them until fulfilled.
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleAddShortSupply}
+                style={{
+                  background: "#fff",
+                  border: `1.5px solid ${PRIMARY}`,
+                  color: PRIMARY,
+                  padding: "6px 14px",
+                  borderRadius: 6,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                }}
+              >
+                + Add Shortage Item
+              </button>
+            </div>
+
+            {shortSupplies.length === 0 ? (
+              <div style={{
+                textAlign: "center",
+                padding: "20px",
+                background: "#fff",
+                border: "1px dashed #cbd5e1",
+                borderRadius: 8,
+                color: "#64748b",
+                fontSize: 13,
+              }}>
+                No short supplies recorded for this dispatch. Click <strong>+ Add Shortage Item</strong> if any accessories are missing.
+              </div>
+            ) : (
+              <div style={{ display: "grid", gap: 12 }}>
+                {shortSupplies.map((ss, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      background: "#fff",
+                      border: `1px solid ${BORDER}`,
+                      borderRadius: 8,
+                      padding: "14px 16px",
+                      display: "grid",
+                      gridTemplateColumns: "1.5fr 2fr 100px 90px 140px 2fr 36px",
+                      gap: 12,
+                      alignItems: "center",
+                    }}
+                  >
+                    <div>
+                      <label style={{ fontSize: 11, fontWeight: 600, color: "#64748b", display: "block", marginBottom: 4 }}>
+                        Linked OA Item
+                      </label>
+                      <select
+                        value={ss.oa_line_item}
+                        onChange={e => handleUpdateShortSupply(idx, "oa_line_item", e.target.value)}
+                        style={{
+                          width: "100%",
+                          padding: "6px 8px",
+                          border: `1px solid ${BORDER}`,
+                          borderRadius: 6,
+                          fontSize: 12,
+                          fontFamily: FONT,
+                        }}
+                      >
+                        <option value="">-- General / Accessory --</option>
+                        {dispatchItems.map((it, i) => (
+                          <option key={i} value={it.oa_line_item_id}>
+                            {it.description ? it.description.slice(0, 32) : `Item #${i+1}`}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label style={{ fontSize: 11, fontWeight: 600, color: "#1e293b", display: "block", marginBottom: 4 }}>
+                        Short Supply Item Name *
+                      </label>
+                      <input
+                        type="text"
+                        value={ss.item_name}
+                        onChange={e => handleUpdateShortSupply(idx, "item_name", e.target.value)}
+                        placeholder="e.g. Sampling Probe, Flow Transmitter"
+                        style={{
+                          width: "100%",
+                          padding: "6px 10px",
+                          border: `1px solid ${BORDER}`,
+                          borderRadius: 6,
+                          fontSize: 12,
+                          fontFamily: FONT,
+                        }}
+                      />
+                    </div>
+
+                    <div>
+                      <label style={{ fontSize: 11, fontWeight: 600, color: "#1e293b", display: "block", marginBottom: 4 }}>
+                        Short Qty *
+                      </label>
+                      <input
+                        type="number"
+                        min="0.01"
+                        step="any"
+                        value={ss.short_quantity}
+                        onChange={e => handleUpdateShortSupply(idx, "short_quantity", e.target.value)}
+                        style={{
+                          width: "100%",
+                          padding: "6px 8px",
+                          border: `1px solid ${BORDER}`,
+                          borderRadius: 6,
+                          fontSize: 12,
+                          fontFamily: FONT,
+                        }}
+                      />
+                    </div>
+
+                    <div>
+                      <label style={{ fontSize: 11, fontWeight: 600, color: "#64748b", display: "block", marginBottom: 4 }}>
+                        Unit
+                      </label>
+                      <input
+                        type="text"
+                        value={ss.unit}
+                        onChange={e => handleUpdateShortSupply(idx, "unit", e.target.value)}
+                        style={{
+                          width: "100%",
+                          padding: "6px 8px",
+                          border: `1px solid ${BORDER}`,
+                          borderRadius: 6,
+                          fontSize: 12,
+                          fontFamily: FONT,
+                        }}
+                      />
+                    </div>
+
+                    <div>
+                      <label style={{ fontSize: 11, fontWeight: 600, color: "#64748b", display: "block", marginBottom: 4 }}>
+                        Expected Date
+                      </label>
+                      <input
+                        type="date"
+                        value={ss.expected_fulfillment_date}
+                        onChange={e => handleUpdateShortSupply(idx, "expected_fulfillment_date", e.target.value)}
+                        style={{
+                          width: "100%",
+                          padding: "6px 8px",
+                          border: `1px solid ${BORDER}`,
+                          borderRadius: 6,
+                          fontSize: 12,
+                          fontFamily: FONT,
+                        }}
+                      />
+                    </div>
+
+                    <div>
+                      <label style={{ fontSize: 11, fontWeight: 600, color: "#64748b", display: "block", marginBottom: 4 }}>
+                        Notes / Reason
+                      </label>
+                      <input
+                        type="text"
+                        value={ss.notes}
+                        onChange={e => handleUpdateShortSupply(idx, "notes", e.target.value)}
+                        placeholder="e.g. In vendor testing"
+                        style={{
+                          width: "100%",
+                          padding: "6px 10px",
+                          border: `1px solid ${BORDER}`,
+                          borderRadius: 6,
+                          fontSize: 12,
+                          fontFamily: FONT,
+                        }}
+                      />
+                    </div>
+
+                    <div style={{ textAlign: "center", paddingTop: 18 }}>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveShortSupply(idx)}
+                        title="Remove short supply item"
+                        style={{
+                          background: "#fee2e2",
+                          border: "none",
+                          color: "#ef4444",
+                          width: 28,
+                          height: 28,
+                          borderRadius: 6,
+                          cursor: "pointer",
+                          fontWeight: 700,
+                          fontSize: 14,
+                        }}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* ─────────────────────────────────────────────────────────────
+              Thread 2: Open Site & Commissioning Tracking (Field Service)
+             ───────────────────────────────────────────────────────────── */}
+          <div style={{
+            marginTop: 24,
+            padding: "20px",
+            background: requiresSiteVisit ? "#f0fdf4" : "#fafafa",
+            border: `1.5px solid ${requiresSiteVisit ? "#86efac" : BORDER}`,
+            borderRadius: 12,
+            transition: "all 0.2s ease",
+          }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <input
+                  type="checkbox"
+                  id="requiresSiteVisit"
+                  checked={requiresSiteVisit}
+                  onChange={e => setRequiresSiteVisit(e.target.checked)}
+                  style={{ width: 18, height: 18, accentColor: "#16a34a", cursor: "pointer" }}
+                />
+                <div>
+                  <label htmlFor="requiresSiteVisit" style={{ fontSize: 14, fontWeight: 700, color: PRIMARY, cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}>
+                    <span>📍 Requires On-Site Installation / Commissioning Visit</span>
+                    <span style={{ fontSize: 11, background: requiresSiteVisit ? "#dcfce7" : "#e2e8f0", color: requiresSiteVisit ? "#15803d" : "#475569", padding: "2px 8px", borderRadius: 99, fontWeight: 600 }}>
+                      Customer Support Link
+                    </span>
+                  </label>
+                  <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
+                    Rolls this dispatch into an active Open Site record. Multiple partial shipments to this customer site will be merged automatically.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {requiresSiteVisit && (
+              <div style={{ marginTop: 20, paddingTop: 16, borderTop: "1px dashed #bbf7d0", display: "grid", gap: 16 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "1.5fr 1fr 1fr", gap: 16 }}>
+                  <div>
+                    <label style={{ fontSize: 12, fontWeight: 600, color: "#1e293b", display: "block", marginBottom: 4 }}>
+                      Plant / Site Name
+                    </label>
+                    <input
+                      type="text"
+                      value={siteDetails.site_name}
+                      onChange={e => setSiteDetails(prev => ({ ...prev, site_name: e.target.value }))}
+                      placeholder="e.g. NTPC Dadri Stage II"
+                      style={{
+                        width: "100%",
+                        padding: "8px 12px",
+                        border: `1.5px solid ${BORDER}`,
+                        borderRadius: 6,
+                        fontSize: 13,
+                        fontFamily: FONT,
+                      }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ fontSize: 12, fontWeight: 600, color: "#1e293b", display: "block", marginBottom: 4 }}>
+                      Site City
+                    </label>
+                    <input
+                      type="text"
+                      value={siteDetails.site_city}
+                      onChange={e => setSiteDetails(prev => ({ ...prev, site_city: e.target.value }))}
+                      placeholder="e.g. Raigarh, Dadri, Pune"
+                      style={{
+                        width: "100%",
+                        padding: "8px 12px",
+                        border: `1.5px solid ${BORDER}`,
+                        borderRadius: 6,
+                        fontSize: 13,
+                        fontFamily: FONT,
+                      }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ fontSize: 12, fontWeight: 600, color: "#1e293b", display: "block", marginBottom: 4 }}>
+                      Region *
+                    </label>
+                    <select
+                      value={siteDetails.region}
+                      onChange={e => setSiteDetails(prev => ({ ...prev, region: e.target.value }))}
+                      style={{
+                        width: "100%",
+                        padding: "8px 12px",
+                        border: `1.5px solid ${BORDER}`,
+                        borderRadius: 6,
+                        fontSize: 13,
+                        fontFamily: FONT,
+                        background: "#fff",
+                      }}
+                    >
+                      <option value="NORTH">North</option>
+                      <option value="SOUTH">South</option>
+                      <option value="EAST">East</option>
+                      <option value="WEST">West</option>
+                      <option value="CENTRAL">Central</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: "#1e293b", display: "block", marginBottom: 4 }}>
+                    Detailed Delivery / Plant Site Address *
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={siteDetails.site_address}
+                    onChange={e => setSiteDetails(prev => ({ ...prev, site_address: e.target.value }))}
+                    placeholder="Enter complete physical site address where engineers will report"
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      border: `1.5px solid ${BORDER}`,
+                      borderRadius: 6,
+                      fontSize: 13,
+                      fontFamily: FONT,
+                    }}
+                  />
+                </div>
+
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 16 }}>
+                  <div>
+                    <label style={{ fontSize: 12, fontWeight: 600, color: "#1e293b", display: "block", marginBottom: 4 }}>
+                      Site Contact Person
+                    </label>
+                    <input
+                      type="text"
+                      value={siteDetails.contact_person}
+                      onChange={e => setSiteDetails(prev => ({ ...prev, contact_person: e.target.value }))}
+                      placeholder="e.g. Mr. R. K. Sharma"
+                      style={{
+                        width: "100%",
+                        padding: "8px 12px",
+                        border: `1.5px solid ${BORDER}`,
+                        borderRadius: 6,
+                        fontSize: 13,
+                        fontFamily: FONT,
+                      }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ fontSize: 12, fontWeight: 600, color: "#1e293b", display: "block", marginBottom: 4 }}>
+                      Contact Phone
+                    </label>
+                    <input
+                      type="text"
+                      value={siteDetails.contact_phone}
+                      onChange={e => setSiteDetails(prev => ({ ...prev, contact_phone: e.target.value }))}
+                      placeholder="+91 98765 43210"
+                      style={{
+                        width: "100%",
+                        padding: "8px 12px",
+                        border: `1.5px solid ${BORDER}`,
+                        borderRadius: 6,
+                        fontSize: 13,
+                        fontFamily: FONT,
+                      }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ fontSize: 12, fontWeight: 600, color: "#1e293b", display: "block", marginBottom: 4 }}>
+                      Contact Email
+                    </label>
+                    <input
+                      type="email"
+                      value={siteDetails.contact_email}
+                      onChange={e => setSiteDetails(prev => ({ ...prev, contact_email: e.target.value }))}
+                      placeholder="site.lead@customer.com"
+                      style={{
+                        width: "100%",
+                        padding: "8px 12px",
+                        border: `1.5px solid ${BORDER}`,
+                        borderRadius: 6,
+                        fontSize: 13,
+                        fontFamily: FONT,
+                      }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ fontSize: 12, fontWeight: 600, color: "#1e293b", display: "block", marginBottom: 4 }}>
+                      Target Visit Date
+                    </label>
+                    <input
+                      type="date"
+                      value={siteDetails.target_visit_date}
+                      onChange={e => setSiteDetails(prev => ({ ...prev, target_visit_date: e.target.value }))}
+                      style={{
+                        width: "100%",
+                        padding: "8px 12px",
+                        border: `1.5px solid ${BORDER}`,
+                        borderRadius: 6,
+                        fontSize: 13,
+                        fontFamily: FONT,
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: "#1e293b", display: "block", marginBottom: 4 }}>
+                    Site Access / Civil Readiness Notes
+                  </label>
+                  <input
+                    type="text"
+                    value={siteDetails.notes}
+                    onChange={e => setSiteDetails(prev => ({ ...prev, notes: e.target.value }))}
+                    placeholder="e.g. Civil foundations in progress, gate pass required 2 days in advance"
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      border: `1.5px solid ${BORDER}`,
+                      borderRadius: 6,
+                      fontSize: 13,
+                      fontFamily: FONT,
+                    }}
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Submit Buttons */}

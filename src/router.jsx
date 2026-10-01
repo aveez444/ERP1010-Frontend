@@ -66,6 +66,7 @@ import PendingInvoices from './pages/shared/logistics/Pendinginvoices'
 import CreateDispatch from './pages/shared/logistics/CreateDispatch'
 import BackOrders from './pages/shared/logistics/BackOrders'
 import BackOrderDetail from './pages/shared/logistics/BackOrderDetail'
+import ShortSuppliesList from './pages/shared/logistics/ShortSuppliesList'
 import InvoiceDetail from './pages/shared/logistics/InvoiceDetail'
 import OrderTracking from './pages/shared/logistics/OrderTracking'
 import LogisticsOrderDetail from './pages/shared/logistics/LogisticsOrderDetail'
@@ -200,6 +201,13 @@ import EngineerList from './pages/shared/field_service/EngineerList'
 import EngineerDetail from './pages/shared/field_service/EngineerDetail'
 import ServiceProfitability from './pages/shared/field_service/ServiceProfitability'
 import ServiceDocsControl from './pages/shared/field_service/ServiceDocsControl'
+import OpenSitesList from './pages/shared/field_service/OpenSitesList'
+import ServiceEnquiryList from './pages/shared/field_service/ServiceEnquiryList'
+import ServiceEnquiryDetail from './pages/shared/field_service/ServiceEnquiryDetail'
+import ServiceQuotationList from './pages/shared/field_service/ServiceQuotationList'
+import ServiceQuotationDetail from './pages/shared/field_service/ServiceQuotationDetail'
+import ServiceOAList from './pages/shared/field_service/ServiceOAList'
+import ServiceOADetail from './pages/shared/field_service/ServiceOADetail'
 
 
 function ProtectedRoute({ children, allowedRole }) {
@@ -285,6 +293,7 @@ const router = createBrowserRouter([
       { path: 'logistics/create-dispatch/:orderId', element: <CreateDispatch role="employee" /> },
       { path: 'logistics/back-orders', element: <BackOrders role="employee" /> },
       { path: 'logistics/back-orders/:id', element: <BackOrderDetail role="employee" /> },
+      { path: 'logistics/short-supplies', element: <ShortSuppliesList role="employee" /> },
       { path: 'logistics/invoices', element: <Invoices role="employee" /> },
       { path: 'logistics/invoices/create', element: <CreateInvoice role="employee" /> },
       { path: 'logistics/invoices/:id', element: <InvoiceDetail role="employee" /> },
@@ -354,6 +363,12 @@ const router = createBrowserRouter([
       { path: 'qc/ncrs/:id', element: <NCRDetail role="employee" /> },
 
       // ── Field Service (Employee) ─────────────────────────────────────
+      { path: 'field-service/enquiries', element: <ServiceEnquiryList role="employee" /> },
+      { path: 'field-service/enquiries/:id', element: <ServiceEnquiryDetail role="employee" /> },
+      { path: 'field-service/quotations', element: <ServiceQuotationList role="employee" /> },
+      { path: 'field-service/quotations/:id', element: <ServiceQuotationDetail role="employee" /> },
+      { path: 'field-service/soa', element: <ServiceOAList role="employee" /> },
+      { path: 'field-service/soa/:id', element: <ServiceOADetail role="employee" /> },
       { path: 'field-service/tickets', element: <ServiceTicketsList role="employee" /> },
       { path: 'field-service/tickets/:id', element: <ServiceTicketDetail role="employee" /> },
       { path: 'field-service/visits', element: <ServiceVisitsList role="employee" /> },
@@ -361,6 +376,7 @@ const router = createBrowserRouter([
       { path: 'field-service/visits/:id', element: <ServiceVisitDetail role="employee" /> },
       { path: 'field-service/contracts', element: <ServiceContractsList role="employee" /> },
       { path: 'field-service/contracts/:id', element: <ServiceContractDetail role="employee" /> },
+      { path: 'field-service/open-sites', element: <OpenSitesList role="employee" /> },
       { path: 'field-service/engineers/:id', element: <EngineerDetail role="employee" /> },
       { path: 'field-service/documents', element: <ServiceDocsControl role="employee" /> },
 
@@ -444,6 +460,7 @@ const router = createBrowserRouter([
       { path: 'logistics/back-orders', element: <BackOrders role="manager" /> },
       { path: 'logistics/create-dispatch/:orderId', element: <CreateDispatch role="manager" /> },
       { path: 'logistics/back-orders/:id', element: <BackOrderDetail role="manager" /> },
+      { path: 'logistics/short-supplies', element: <ShortSuppliesList role="manager" /> },
       { path: 'logistics/invoices', element: <Invoices role="manager" /> },
       { path: 'logistics/invoices/create', element: <CreateInvoice role="manager" /> },
       { path: 'logistics/invoices/:id', element: <InvoiceDetail role="manager" /> },
@@ -521,6 +538,12 @@ const router = createBrowserRouter([
 
       // ── Field Service (Manager) ──────────────────────────────────────
       { path: 'field-service/dashboard', element: <ServiceDashboard role="manager" /> },
+      { path: 'field-service/enquiries', element: <ServiceEnquiryList role="manager" /> },
+      { path: 'field-service/enquiries/:id', element: <ServiceEnquiryDetail role="manager" /> },
+      { path: 'field-service/quotations', element: <ServiceQuotationList role="manager" /> },
+      { path: 'field-service/quotations/:id', element: <ServiceQuotationDetail role="manager" /> },
+      { path: 'field-service/soa', element: <ServiceOAList role="manager" /> },
+      { path: 'field-service/soa/:id', element: <ServiceOADetail role="manager" /> },
       { path: 'field-service/tickets', element: <ServiceTicketsList role="manager" /> },
       { path: 'field-service/tickets/:id', element: <ServiceTicketDetail role="manager" /> },
       { path: 'field-service/visits', element: <ServiceVisitsList role="manager" /> },
@@ -528,6 +551,7 @@ const router = createBrowserRouter([
       { path: 'field-service/visits/:id', element: <ServiceVisitDetail role="manager" /> },
       { path: 'field-service/contracts', element: <ServiceContractsList role="manager" /> },
       { path: 'field-service/contracts/:id', element: <ServiceContractDetail role="manager" /> },
+      { path: 'field-service/open-sites', element: <OpenSitesList role="manager" /> },
       { path: 'field-service/engineers', element: <EngineerList role="manager" /> },
       { path: 'field-service/engineers/:id', element: <EngineerDetail role="manager" /> },
       { path: 'field-service/profitability', element: <ServiceProfitability role="manager" /> },

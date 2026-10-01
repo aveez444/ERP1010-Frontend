@@ -11,6 +11,8 @@ import {
   fmtDateTime,
   VISIT_STATUS,
   SPARE_BILLING_MODES,
+  REQUIREMENT_STATUS,
+  REQUIREMENT_TYPES,
 } from './fieldServiceConstants'
 
 export default function ServiceVisitDetail({ role = 'manager' }) {
@@ -26,6 +28,26 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
   const [instruments, setInstruments] = useState([])
   const [spares, setSpares] = useState([])
   const [photos, setPhotos] = useState([])
+  const [requirements, setRequirements] = useState([])
+
+  // Modal for adding requirement (flagging spare/instrument)
+  const [showAddReqModal, setShowAddReqModal] = useState(false)
+  const [reqForm, setReqForm] = useState({
+    req_type: 'SPARE',
+    part_or_item_name: '',
+    part_number: '',
+    quantity: 1,
+    urgency: 'NORMAL',
+    reason_needed: '',
+    estimated_unit_cost: 0,
+  })
+
+  // Modal for manager review & decide requirement
+  const [showReviewReqModal, setShowReviewReqModal] = useState(false)
+  const [selectedReqForReview, setSelectedReqForReview] = useState(null)
+  const [decideAction, setDecideAction] = useState('APPROVE_BILLABLE')
+  const [managerNotes, setManagerNotes] = useState('')
+  const [submittingReq, setSubmittingReq] = useState(false)
 
   // Modal for adding instrument
   const [showAddInstModal, setShowAddInstModal] = useState(false)
@@ -64,6 +86,13 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
       setInstruments(res.data.instruments || [])
       setSpares(res.data.spares_consumed || [])
       setPhotos(res.data.photos || [])
+
+      try {
+        const reqRes = await api.get('/field-service/requirements/', { params: { visit: id } })
+        setRequirements(reqRes.data?.results || reqRes.data || [])
+      } catch (e) {
+        console.error('Error fetching requirements:', e)
+      }
     } catch (err) {
       console.error('Error fetching visit detail:', err)
     } finally {
@@ -195,6 +224,70 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
       setSpareForm({ part_no: '', description: '', quantity: 1, unit_cost_price: 0, unit_sell_price: 0, billing_mode: 'INCLUDED_IN_CONTRACT' })
     } catch (err) {
       alert('Failed to add spare part')
+    }
+  }
+
+  // Adding flagged requirement (on-site need)
+  const handleAddRequirement = async () => {
+    if (!reqForm.part_or_item_name.trim()) {
+      return alert('Please enter part or item name')
+    }
+    setSubmittingReq(true)
+    try {
+      await api.post('/field-service/requirements/', {
+        visit: id,
+        ...reqForm,
+      })
+      setShowAddReqModal(false)
+      setReqForm({
+        req_type: 'SPARE',
+        part_or_item_name: '',
+        part_number: '',
+        quantity: 1,
+        urgency: 'NORMAL',
+        reason_needed: '',
+        estimated_unit_cost: 0,
+      })
+      const reqRes = await api.get('/field-service/requirements/', { params: { visit: id } })
+      setRequirements(reqRes.data?.results || reqRes.data || [])
+      alert('Requirement successfully flagged for manager review!')
+    } catch (err) {
+      alert(err.response?.data?.error || 'Failed to submit requirement')
+    } finally {
+      setSubmittingReq(false)
+    }
+  }
+
+  const handleOpenReviewReq = (req) => {
+    setSelectedReqForReview(req)
+    setDecideAction('APPROVE_BILLABLE')
+    setManagerNotes('')
+    setShowReviewReqModal(true)
+  }
+
+  const handleDecideRequirement = async () => {
+    if (!selectedReqForReview) return
+    setSubmittingReq(true)
+    try {
+      const res = await api.post(`/field-service/requirements/${selectedReqForReview.id}/decide/`, {
+        action: decideAction,
+        manager_notes: managerNotes,
+      })
+      setShowReviewReqModal(false)
+      const reqRes = await api.get('/field-service/requirements/', { params: { visit: id } })
+      setRequirements(reqRes.data?.results || reqRes.data || [])
+
+      if (decideAction === 'APPROVE_BILLABLE' && res.data.enquiry?.id) {
+        if (window.confirm(`Approved as Billable! Service Enquiry ${res.data.enquiry.enquiry_number} has been auto-created.\n\nDo you want to navigate to the new Service Enquiry now?`)) {
+          navigate(`/${role}/field-service/enquiries/${res.data.enquiry.id}`)
+        }
+      } else {
+        alert(res.data.detail || 'Requirement decision recorded.')
+      }
+    } catch (err) {
+      alert(err.response?.data?.error || 'Failed to record decision')
+    } finally {
+      setSubmittingReq(false)
     }
   }
 
@@ -651,6 +744,186 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
         )}
       </div>
 
+      {/* On-Site Spares & Equipment Requirements (Flagged for Manager Commercial Review) */}
+      <div style={{ background: '#fff', borderRadius: 14, border: `1px solid ${BORDER}`, padding: '20px 24px', marginBottom: 24 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: PRIMARY }}>
+                On-Site Requirements Flagged for Review ({requirements.length})
+              </h2>
+              <span style={{ fontSize: 10, background: '#eff6ff', color: '#1d4ed8', padding: '2px 8px', borderRadius: 10, fontWeight: 700 }}>
+                Commercial Pipeline Feed
+              </span>
+            </div>
+            <span style={{ fontSize: 12, color: '#64748b' }}>
+              Field engineers identify needed parts, damaged components, or extra equipment. Managers review to supply free or spawn billable enquiries.
+            </span>
+          </div>
+          {!isReadOnly && (
+            <button
+              onClick={() => setShowAddReqModal(true)}
+              style={{
+                background: '#0284c7',
+                color: '#fff',
+                border: 'none',
+                borderRadius: 6,
+                padding: '7px 14px',
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              <span>+</span> Flag Required Spare / Instrument
+            </button>
+          )}
+        </div>
+
+        {requirements.length === 0 ? (
+          <div style={{ padding: '24px 0', textAlign: 'center', color: '#94a3b8', fontSize: 13, background: '#f8fafc', borderRadius: 8, border: '1px dashed #cbd5e1' }}>
+            No additional requirements or spares flagged during this visit.
+          </div>
+        ) : (
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+              <thead>
+                <tr style={{ background: '#f8fafc', borderBottom: `1px solid ${BORDER}`, textAlign: 'left', color: '#64748b', fontSize: 11, textTransform: 'uppercase' }}>
+                  <th style={{ padding: '10px 14px' }}>Req #</th>
+                  <th style={{ padding: '10px 14px' }}>Item & Type</th>
+                  <th style={{ padding: '10px 14px' }}>Part #</th>
+                  <th style={{ padding: '10px 14px' }}>Qty</th>
+                  <th style={{ padding: '10px 14px' }}>Urgency</th>
+                  <th style={{ padding: '10px 14px' }}>Reason / Notes</th>
+                  <th style={{ padding: '10px 14px' }}>Review Status</th>
+                  <th style={{ padding: '10px 14px' }}>Follow-Up Enquiry</th>
+                  <th style={{ padding: '10px 14px', textAlign: 'right' }}>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {requirements.map((req) => {
+                  const stConfig = REQUIREMENT_STATUS[req.status] || { bg: '#f1f5f9', color: '#475569', label: req.status }
+                  const typeLabel = REQUIREMENT_TYPES[req.req_type] || req.req_type
+                  const isManager = role === 'manager'
+                  const canReview = isManager && ['RAISED', 'UNDER_REVIEW', 'INFO_REQUESTED'].includes(req.status)
+
+                  return (
+                    <tr key={req.id} style={{ borderBottom: `1px solid ${BORDER}` }}>
+                      <td style={{ padding: '10px 14px', fontWeight: 700, color: PRIMARY, fontSize: 12 }}>
+                        {req.req_number}
+                      </td>
+                      <td style={{ padding: '10px 14px' }}>
+                        <div style={{ fontWeight: 600, color: PRIMARY }}>{req.part_or_item_name}</div>
+                        <span style={{ fontSize: 11, color: '#64748b' }}>{typeLabel}</span>
+                      </td>
+                      <td style={{ padding: '10px 14px', color: '#64748b', fontSize: 12 }}>
+                        {req.part_number || '—'}
+                      </td>
+                      <td style={{ padding: '10px 14px', fontWeight: 600 }}>
+                        {req.quantity}
+                      </td>
+                      <td style={{ padding: '10px 14px' }}>
+                        <span
+                          style={{
+                            fontSize: 11,
+                            fontWeight: 700,
+                            padding: '2px 8px',
+                            borderRadius: 10,
+                            background:
+                              req.urgency === 'CRITICAL_STOPPAGE'
+                                ? '#fef2f2'
+                                : req.urgency === 'URGENT'
+                                ? '#fff7ed'
+                                : '#f1f5f9',
+                            color:
+                              req.urgency === 'CRITICAL_STOPPAGE'
+                                ? '#dc2626'
+                                : req.urgency === 'URGENT'
+                                ? '#ea580c'
+                                : '#475569',
+                          }}
+                        >
+                          {req.urgency_display || req.urgency}
+                        </span>
+                      </td>
+                      <td style={{ padding: '10px 14px', color: '#475569', maxWidth: 220, fontSize: 12 }}>
+                        <div>{req.reason_needed}</div>
+                        {req.manager_notes && (
+                          <div style={{ fontSize: 11, color: '#0369a1', marginTop: 4, background: '#f0f9ff', padding: '2px 6px', borderRadius: 4 }}>
+                            <strong>Manager Note:</strong> {req.manager_notes}
+                          </div>
+                        )}
+                      </td>
+                      <td style={{ padding: '10px 14px' }}>
+                        <span
+                          style={{
+                            background: stConfig.bg,
+                            color: stConfig.color,
+                            padding: '3px 10px',
+                            borderRadius: 14,
+                            fontWeight: 700,
+                            fontSize: 11,
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {stConfig.label}
+                        </span>
+                      </td>
+                      <td style={{ padding: '10px 14px' }}>
+                        {req.created_service_enquiry ? (
+                          <button
+                            onClick={() => navigate(`/${role}/field-service/enquiries/${req.created_service_enquiry}`)}
+                            style={{
+                              background: '#f3e8ff',
+                              color: '#7e22ce',
+                              border: '1px solid #d8b4fe',
+                              padding: '3px 8px',
+                              borderRadius: 6,
+                              fontSize: 11,
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 4,
+                            }}
+                          >
+                            <span>⚡</span> {req.service_enquiry_number || 'View Enquiry'}
+                          </button>
+                        ) : (
+                          <span style={{ color: '#94a3b8', fontSize: 12 }}>—</span>
+                        )}
+                      </td>
+                      <td style={{ padding: '10px 14px', textAlign: 'right' }}>
+                        {canReview && (
+                          <button
+                            onClick={() => handleOpenReviewReq(req)}
+                            style={{
+                              background: '#122C41',
+                              color: '#fff',
+                              border: 'none',
+                              padding: '5px 12px',
+                              borderRadius: 6,
+                              fontSize: 11,
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            Review & Decide
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
       {/* Customer Sign-off & Feedback Section */}
       <div style={{ background: '#fff', borderRadius: 14, border: `1px solid ${BORDER}`, padding: '20px 24px', marginBottom: 24 }}>
         <h2 style={{ fontSize: 16, fontWeight: 700, margin: '0 0 16px', color: PRIMARY }}>
@@ -868,6 +1141,264 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
                 style={{ background: PRIMARY, color: '#fff', border: 'none', borderRadius: 6, padding: '8px 14px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
               >
                 Save Spare Record
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Flag Required Spare / Instrument (For Engineers on Site) */}
+      {showAddReqModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ background: '#fff', borderRadius: 12, padding: 24, width: 480, maxWidth: '94%' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+              <div>
+                <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: PRIMARY }}>Flag On-Site Requirement</h3>
+                <span style={{ fontSize: 12, color: '#64748b' }}>Submit parts or equipment needed for manager commercial review</span>
+              </div>
+              <button
+                onClick={() => setShowAddReqModal(false)}
+                style={{ background: 'none', border: 'none', fontSize: 18, cursor: 'pointer', color: '#64748b' }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', display: 'block', marginBottom: 4 }}>Type *</label>
+                <select
+                  value={reqForm.req_type}
+                  onChange={e => setReqForm({ ...reqForm, req_type: e.target.value })}
+                  style={{ width: '100%', padding: 8, borderRadius: 6, border: `1px solid ${BORDER}`, fontSize: 13 }}
+                >
+                  {Object.entries(REQUIREMENT_TYPES).map(([k, v]) => (
+                    <option key={k} value={k}>{v}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', display: 'block', marginBottom: 4 }}>Urgency</label>
+                <select
+                  value={reqForm.urgency}
+                  onChange={e => setReqForm({ ...reqForm, urgency: e.target.value })}
+                  style={{ width: '100%', padding: 8, borderRadius: 6, border: `1px solid ${BORDER}`, fontSize: 13 }}
+                >
+                  <option value="NORMAL">Normal Requirement</option>
+                  <option value="URGENT">Urgent (Planned Visit Delay)</option>
+                  <option value="CRITICAL_STOPPAGE">Critical (Plant/Line Stoppage)</option>
+                </select>
+              </div>
+            </div>
+
+            <div style={{ marginBottom: 12 }}>
+              <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', display: 'block', marginBottom: 4 }}>Part / Item Name *</label>
+              <input
+                type="text"
+                placeholder="e.g. Optical Oxygen Sensor Cap / Flow Transducer"
+                value={reqForm.part_or_item_name}
+                onChange={e => setReqForm({ ...reqForm, part_or_item_name: e.target.value })}
+                style={{ width: '100%', padding: 8, borderRadius: 6, border: `1px solid ${BORDER}`, fontSize: 13, boxSizing: 'border-box' }}
+              />
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', display: 'block', marginBottom: 4 }}>Part Number / Model</label>
+                <input
+                  type="text"
+                  placeholder="e.g. SE-OPT-CAP-02"
+                  value={reqForm.part_number}
+                  onChange={e => setReqForm({ ...reqForm, part_number: e.target.value })}
+                  style={{ width: '100%', padding: 8, borderRadius: 6, border: `1px solid ${BORDER}`, fontSize: 13, boxSizing: 'border-box' }}
+                />
+              </div>
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', display: 'block', marginBottom: 4 }}>Quantity</label>
+                <input
+                  type="number"
+                  min="1"
+                  value={reqForm.quantity}
+                  onChange={e => setReqForm({ ...reqForm, quantity: parseFloat(e.target.value) || 1 })}
+                  style={{ width: '100%', padding: 8, borderRadius: 6, border: `1px solid ${BORDER}`, fontSize: 13, boxSizing: 'border-box' }}
+                />
+              </div>
+            </div>
+
+            <div style={{ marginBottom: 12 }}>
+              <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', display: 'block', marginBottom: 4 }}>Estimated Unit Cost (₹ - Optional reference)</label>
+              <input
+                type="number"
+                value={reqForm.estimated_unit_cost}
+                onChange={e => setReqForm({ ...reqForm, estimated_unit_cost: parseFloat(e.target.value) || 0 })}
+                style={{ width: '100%', padding: 8, borderRadius: 6, border: `1px solid ${BORDER}`, fontSize: 13, boxSizing: 'border-box' }}
+              />
+            </div>
+
+            <div style={{ marginBottom: 16 }}>
+              <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', display: 'block', marginBottom: 4 }}>Reason Needed / On-Site Findings</label>
+              <textarea
+                rows={3}
+                placeholder="Explain why this spare/instrument is needed on site (e.g. damaged diaphragm found during calibration, life exhausted)..."
+                value={reqForm.reason_needed}
+                onChange={e => setReqForm({ ...reqForm, reason_needed: e.target.value })}
+                style={{ width: '100%', padding: 8, borderRadius: 6, border: `1px solid ${BORDER}`, fontSize: 13, boxSizing: 'border-box' }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+              <button
+                disabled={submittingReq}
+                onClick={() => setShowAddReqModal(false)}
+                style={{ background: '#f1f5f9', border: 'none', borderRadius: 6, padding: '8px 14px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
+              >
+                Cancel
+              </button>
+              <button
+                disabled={submittingReq}
+                onClick={handleAddRequirement}
+                style={{ background: PRIMARY, color: '#fff', border: 'none', borderRadius: 6, padding: '8px 16px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
+              >
+                {submittingReq ? 'Submitting...' : 'Flag Requirement'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Manager Review & Decide Requirement */}
+      {showReviewReqModal && selectedReqForReview && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ background: '#fff', borderRadius: 12, padding: 24, width: 500, maxWidth: '94%' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+              <div>
+                <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: PRIMARY }}>Commercial Review & Decision</h3>
+                <span style={{ fontSize: 12, color: '#64748b' }}>Requirement: {selectedReqForReview.req_number}</span>
+              </div>
+              <button
+                onClick={() => setShowReviewReqModal(false)}
+                style={{ background: 'none', border: 'none', fontSize: 18, cursor: 'pointer', color: '#64748b' }}
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Requirement Summary Box */}
+            <div style={{ background: '#f8fafc', border: `1px solid ${BORDER}`, borderRadius: 8, padding: 12, marginBottom: 16, fontSize: 13 }}>
+              <div style={{ fontWeight: 700, color: PRIMARY }}>{selectedReqForReview.part_or_item_name}</div>
+              <div style={{ display: 'flex', gap: 14, color: '#64748b', fontSize: 12, marginTop: 4 }}>
+                <span>Part #: <strong>{selectedReqForReview.part_number || 'N/A'}</strong></span>
+                <span>Qty: <strong>{selectedReqForReview.quantity}</strong></span>
+                <span>Type: <strong>{selectedReqForReview.req_type_display || selectedReqForReview.req_type}</strong></span>
+              </div>
+              {selectedReqForReview.reason_needed && (
+                <div style={{ marginTop: 8, color: '#334155', fontStyle: 'italic', fontSize: 12, background: '#fff', padding: '6px 8px', borderRadius: 4, border: '1px solid #e2e8f0' }}>
+                  "{selectedReqForReview.reason_needed}"
+                </div>
+              )}
+            </div>
+
+            {/* Action Radio Options */}
+            <div style={{ marginBottom: 16 }}>
+              <label style={{ fontSize: 12, fontWeight: 700, color: PRIMARY, display: 'block', marginBottom: 8 }}>
+                Commercial Determination *
+              </label>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13, cursor: 'pointer', padding: 8, borderRadius: 6, border: decideAction === 'APPROVE_BILLABLE' ? '1px solid #a855f7' : `1px solid ${BORDER}`, background: decideAction === 'APPROVE_BILLABLE' ? '#faf5ff' : '#fff' }}>
+                  <input
+                    type="radio"
+                    name="decideAction"
+                    value="APPROVE_BILLABLE"
+                    checked={decideAction === 'APPROVE_BILLABLE'}
+                    onChange={() => setDecideAction('APPROVE_BILLABLE')}
+                    style={{ marginTop: 3 }}
+                  />
+                  <div>
+                    <strong style={{ color: '#7e22ce' }}>Approve as Billable Extra (Spawn Service Enquiry)</strong>
+                    <div style={{ fontSize: 11, color: '#64748b' }}>
+                      Automatically creates a dedicated Service Enquiry linked to this customer and flagged requirement for quotation.
+                    </div>
+                  </div>
+                </label>
+
+                <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13, cursor: 'pointer', padding: 8, borderRadius: 6, border: decideAction === 'APPROVE_FREE' ? '1px solid #10b981' : `1px solid ${BORDER}`, background: decideAction === 'APPROVE_FREE' ? '#f0fdf4' : '#fff' }}>
+                  <input
+                    type="radio"
+                    name="decideAction"
+                    value="APPROVE_FREE"
+                    checked={decideAction === 'APPROVE_FREE'}
+                    onChange={() => setDecideAction('APPROVE_FREE')}
+                    style={{ marginTop: 3 }}
+                  />
+                  <div>
+                    <strong style={{ color: '#059669' }}>Approve Free of Cost (FOC / Warranty Entitlement)</strong>
+                    <div style={{ fontSize: 11, color: '#64748b' }}>
+                      Provided to customer under warranty or covered maintenance contract scope without billing.
+                    </div>
+                  </div>
+                </label>
+
+                <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13, cursor: 'pointer', padding: 8, borderRadius: 6, border: decideAction === 'INFO_REQUESTED' ? '1px solid #f59e0b' : `1px solid ${BORDER}`, background: decideAction === 'INFO_REQUESTED' ? '#fffbeb' : '#fff' }}>
+                  <input
+                    type="radio"
+                    name="decideAction"
+                    value="INFO_REQUESTED"
+                    checked={decideAction === 'INFO_REQUESTED'}
+                    onChange={() => setDecideAction('INFO_REQUESTED')}
+                    style={{ marginTop: 3 }}
+                  />
+                  <div>
+                    <strong style={{ color: '#d97706' }}>Request More Information</strong>
+                    <div style={{ fontSize: 11, color: '#64748b' }}>
+                      Ask field engineer for additional serial numbers, failure photos, or specifications.
+                    </div>
+                  </div>
+                </label>
+
+                <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13, cursor: 'pointer', padding: 8, borderRadius: 6, border: decideAction === 'REJECT' ? '1px solid #ef4444' : `1px solid ${BORDER}`, background: decideAction === 'REJECT' ? '#fef2f2' : '#fff' }}>
+                  <input
+                    type="radio"
+                    name="decideAction"
+                    value="REJECT"
+                    checked={decideAction === 'REJECT'}
+                    onChange={() => setDecideAction('REJECT')}
+                    style={{ marginTop: 3 }}
+                  />
+                  <div>
+                    <strong style={{ color: '#dc2626' }}>Reject Requirement</strong>
+                    <div style={{ fontSize: 11, color: '#64748b' }}>
+                      Mark as not required, out of scope, or declined.
+                    </div>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <div style={{ marginBottom: 16 }}>
+              <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', display: 'block', marginBottom: 4 }}>Manager Notes / Instructions</label>
+              <textarea
+                rows={2}
+                placeholder="Optional notes or instructions for sales / engineer..."
+                value={managerNotes}
+                onChange={e => setManagerNotes(e.target.value)}
+                style={{ width: '100%', padding: 8, borderRadius: 6, border: `1px solid ${BORDER}`, fontSize: 13, boxSizing: 'border-box' }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+              <button
+                disabled={submittingReq}
+                onClick={() => setShowReviewReqModal(false)}
+                style={{ background: '#f1f5f9', border: 'none', borderRadius: 6, padding: '8px 14px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
+              >
+                Cancel
+              </button>
+              <button
+                disabled={submittingReq}
+                onClick={handleDecideRequirement}
+                style={{ background: PRIMARY, color: '#fff', border: 'none', borderRadius: 6, padding: '8px 16px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
+              >
+                {submittingReq ? 'Processing...' : 'Confirm Decision'}
               </button>
             </div>
           </div>

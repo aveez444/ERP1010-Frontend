@@ -630,7 +630,7 @@ For Steam Equipments Limited
 
 Authorized Signatory
 
-Name: ${preparedByName || 'Moiz'}
+Name: ${preparedByName || 'Sales Representative'}
 Designation: Sales Representative
 Mobile: _________
 Email: _________
