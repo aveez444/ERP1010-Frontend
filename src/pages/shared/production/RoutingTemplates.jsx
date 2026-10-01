@@ -42,17 +42,20 @@ const btnOutline = { border: `1.5px solid ${BORDER}`, background: '#fff', color:
 const iconBtn = { width: 30, height: 30, borderRadius: 8, border: `1.5px solid ${BORDER}`, background: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }
 const modalInput = { width: '100%', padding: '10px 13px', border: `1.5px solid ${BORDER}`, borderRadius: 8, fontSize: 13.5, fontFamily: FONT, color: '#111827', background: '#fff', boxSizing: 'border-box' }
 
-function FieldGroup({ label, children }) {
+function FieldGroup({ label, action, children }) {
   return (
     <div style={{ marginBottom: 14 }}>
-      <label style={{ fontSize: 11, fontWeight: 600, color: '#9ca3af', letterSpacing: '.05em', textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>{label}</label>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+        <label style={{ fontSize: 11, fontWeight: 600, color: '#9ca3af', letterSpacing: '.05em', textTransform: 'uppercase', display: 'block' }}>{label}</label>
+        {action}
+      </div>
       {children}
     </div>
   )
 }
-function ModalShell({ title, onClose, children, maxWidth = 460 }) {
+function ModalShell({ title, onClose, children, maxWidth = 460, zIndex = 1000 }) {
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, backdropFilter: 'blur(4px)', padding: 16 }}>
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex, backdropFilter: 'blur(4px)', padding: 16 }}>
       <div style={{ background: '#fff', borderRadius: 16, width: '100%', maxWidth, boxShadow: '0 20px 56px rgba(0,0,0,.18)', maxHeight: '90vh', overflowY: 'auto' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 22px', borderBottom: `1px solid #f3f4f6` }}>
           <h2 style={{ margin: 0, fontSize: 16.5, fontWeight: 700, color: PRIMARY }}>{title}</h2>
@@ -148,6 +151,7 @@ export default function RoutingTemplates() {
 
   const [createOpen, setCreateOpen] = useState(false)
   const [stepModal, setStepModal] = useState(null)
+  const [workCentersModalOpen, setWorkCentersModalOpen] = useState(false)
 
   const loadTemplates = useCallback(() => {
     setLoading(true)
@@ -159,12 +163,14 @@ export default function RoutingTemplates() {
       })
       .catch(e => { console.error(e); setError('Could not load routing templates.') })
       .finally(() => setLoading(false))
+  }, [selectedId])
+
+  const loadWorkCenters = useCallback(() => {
+    return fetchAllPages(`${PRODUCTION_BASE}/work-centers/`).then(setWorkCenters).catch(() => setWorkCenters([]))
   }, [])
 
   useEffect(() => { loadTemplates() }, [loadTemplates])
-  useEffect(() => {
-    fetchAllPages(`${PRODUCTION_BASE}/work-centers/`).then(setWorkCenters).catch(() => setWorkCenters([]))
-  }, [])
+  useEffect(() => { loadWorkCenters() }, [loadWorkCenters])
 
   const selected = useMemo(() => templates.find(t => t.id === selectedId) || null, [templates, selectedId])
 
@@ -220,6 +226,7 @@ export default function RoutingTemplates() {
           </div>
           <div style={{ display: 'flex', gap: 10 }}>
             <button className="btn-outline" style={btnOutline} onClick={loadTemplates}><Icon d={ic.refresh} size={14} color="#6b7280" /> Refresh</button>
+            <button className="btn-outline" style={btnOutline} onClick={() => setWorkCentersModalOpen(true)}><Icon d={ic.layers} size={14} color="#6b7280" /> Work Centers</button>
             <button className="btn-primary" style={btnPrimary} onClick={() => setCreateOpen(true)}><Icon d={ic.plus} size={14} color="#fff" /> New Template</button>
           </div>
         </div>
@@ -311,12 +318,20 @@ export default function RoutingTemplates() {
       {createOpen && (
         <CreateTemplateModal onClose={() => setCreateOpen(false)} onCreated={(tpl) => { setCreateOpen(false); loadTemplates(); setSelectedId(tpl.id) }} />
       )}
+      {workCentersModalOpen && (
+        <WorkCentersModal
+          workCenters={workCenters}
+          onClose={() => setWorkCentersModalOpen(false)}
+          onRefresh={loadWorkCenters}
+        />
+      )}
       {stepModal && selected && (
         <StepModal
           mode={stepModal.mode}
           step={stepModal.step}
           template={selected}
           workCenters={workCenters}
+          onWorkCenterCreated={loadWorkCenters}
           onClose={() => setStepModal(null)}
           onSaved={() => { setStepModal(null); loadTemplates() }}
         />
@@ -381,7 +396,7 @@ function CreateTemplateModal({ onClose, onCreated }) {
   )
 }
 
-function StepModal({ mode, step, template, workCenters, onClose, onSaved }) {
+function StepModal({ mode, step, template, workCenters, onWorkCenterCreated, onClose, onSaved }) {
   const otherSteps = (template.steps || []).filter(s => s.id !== step?.id)
   const nextSequence = (template.steps || []).reduce((max, s) => Math.max(max, s.sequence), 0) + 1
 
@@ -392,6 +407,7 @@ function StepModal({ mode, step, template, workCenters, onClose, onSaved }) {
   const [dependsOn, setDependsOn] = useState(step?.depends_on_step ?? '')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
+  const [createWcOpen, setCreateWcOpen] = useState(false)
 
   const handleSave = async () => {
     if (!name.trim()) { setError('Step name is required.'); return }
@@ -415,28 +431,230 @@ function StepModal({ mode, step, template, workCenters, onClose, onSaved }) {
   }
 
   return (
-    <ModalShell title={mode === 'edit' ? `Edit Step — ${step.name}` : 'Add Step'} onClose={onClose}>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 3fr', gap: 10 }}>
-        <FieldGroup label="Seq."><input type="number" min="1" value={sequence} onChange={e => setSequence(e.target.value)} style={modalInput} /></FieldGroup>
-        <FieldGroup label="Step Name"><input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Panel Wiring" style={modalInput} /></FieldGroup>
+    <>
+      <ModalShell title={mode === 'edit' ? `Edit Step — ${step.name}` : 'Add Step'} onClose={onClose}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 3fr', gap: 10 }}>
+          <FieldGroup label="Seq."><input type="number" min="1" value={sequence} onChange={e => setSequence(e.target.value)} style={modalInput} /></FieldGroup>
+          <FieldGroup label="Step Name"><input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Panel Wiring" style={modalInput} /></FieldGroup>
+        </div>
+        <FieldGroup
+          label="Work Center"
+          action={
+            <button
+              type="button"
+              onClick={() => setCreateWcOpen(true)}
+              style={{ background: 'none', border: 'none', color: ACCENT, cursor: 'pointer', fontSize: 11.5, fontWeight: 700, padding: 0 }}
+            >
+              + New Work Center
+            </button>
+          }
+        >
+          <select value={workCenterId} onChange={e => setWorkCenterId(e.target.value)} style={modalInput}>
+            <option value="">Select a work center…</option>
+            {workCenters.map(w => <option key={w.id} value={w.id}>{w.name} ({w.code})</option>)}
+          </select>
+          {workCenters.length === 0 && (
+            <div style={{ fontSize: 12, color: '#b45309', marginTop: 4 }}>
+              No work centers available yet. Click <strong>+ New Work Center</strong> above to create one.
+            </div>
+          )}
+        </FieldGroup>
+        <FieldGroup label="Standard Hours"><input type="number" min="0" step="0.5" value={standardHours} onChange={e => setStandardHours(e.target.value)} style={modalInput} /></FieldGroup>
+        <FieldGroup label="Depends On (optional predecessor)">
+          <select value={dependsOn} onChange={e => setDependsOn(e.target.value)} style={modalInput}>
+            <option value="">None</option>
+            {otherSteps.map(s => <option key={s.id} value={s.id}>{s.sequence}. {s.name}</option>)}
+          </select>
+        </FieldGroup>
+        {error && <div style={{ color: '#dc2626', fontSize: 13, marginBottom: 12 }}>{error}</div>}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+          <button className="btn-outline" style={btnOutline} onClick={onClose}>Cancel</button>
+          <button className="btn-primary" style={btnPrimary} disabled={saving} onClick={handleSave}>{saving ? 'Saving...' : 'Save Step'}</button>
+        </div>
+      </ModalShell>
+
+      {createWcOpen && (
+        <CreateWorkCenterModal
+          onClose={() => setCreateWcOpen(false)}
+          onCreated={(newWc) => {
+            setCreateWcOpen(false)
+            if (onWorkCenterCreated) onWorkCenterCreated()
+            setWorkCenterId(newWc.id)
+          }}
+        />
+      )}
+    </>
+  )
+}
+
+function WorkCentersModal({ workCenters, onClose, onRefresh }) {
+  const [createOpen, setCreateOpen] = useState(false)
+  const [search, setSearch] = useState('')
+
+  const filtered = workCenters.filter(w =>
+    (w.code || '').toLowerCase().includes(search.toLowerCase()) ||
+    (w.name || '').toLowerCase().includes(search.toLowerCase()) ||
+    (w.department || '').toLowerCase().includes(search.toLowerCase())
+  )
+
+  return (
+    <ModalShell title="Work Centers (Master Data)" onClose={onClose} maxWidth={680}>
+      <p style={{ margin: '0 0 14px', fontSize: 12.5, color: '#6b7280' }}>
+        Physical stations & departments on your shop floor (e.g. Fabrication, Wiring, Assembly, FAT Bay).
+      </p>
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, gap: 10 }}>
+        <input
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          placeholder="Filter work centers by code, name, department..."
+          style={{ ...modalInput, flex: 1, padding: '7px 11px', fontSize: 12.5 }}
+        />
+        <button
+          className="btn-primary"
+          style={{ ...btnPrimary, padding: '7px 14px', fontSize: 12 }}
+          onClick={() => setCreateOpen(true)}
+        >
+          <Icon d={ic.plus} size={13} color="#fff" /> New Work Center
+        </button>
       </div>
-      <FieldGroup label="Work Center">
-        <select value={workCenterId} onChange={e => setWorkCenterId(e.target.value)} style={modalInput}>
-          <option value="">Select a work center…</option>
-          {workCenters.map(w => <option key={w.id} value={w.id}>{w.name} ({w.code})</option>)}
-        </select>
+
+      {workCenters.length === 0 ? (
+        <EmptyHint text="No work centers defined yet. Click '+ New Work Center' to add one." />
+      ) : (
+        <div style={{ maxHeight: 380, overflowY: 'auto', border: `1px solid ${BORDER}`, borderRadius: 8 }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Name</th>
+                <th>Department</th>
+                <th>Cap (Hrs/Day)</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map(w => (
+                <tr key={w.id}>
+                  <td style={{ fontFamily: 'monospace', fontWeight: 700, color: PRIMARY }}>{w.code}</td>
+                  <td style={{ fontWeight: 600 }}>{w.name}</td>
+                  <td style={{ color: '#6b7280' }}>{w.department || '—'}</td>
+                  <td>{w.capacity_hours_per_day || 8} hrs</td>
+                  <td>
+                    <span style={{
+                      display: 'inline-block',
+                      padding: '2px 8px',
+                      borderRadius: 999,
+                      fontSize: 11,
+                      fontWeight: 600,
+                      background: w.is_active ? '#ecfdf5' : '#f1f5f9',
+                      color: w.is_active ? '#059669' : '#64748b'
+                    }}>
+                      {w.is_active ? 'Active' : 'Inactive'}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 16 }}>
+        <button className="btn-outline" style={btnOutline} onClick={onClose}>Close</button>
+      </div>
+
+      {createOpen && (
+        <CreateWorkCenterModal
+          onClose={() => setCreateOpen(false)}
+          onCreated={() => {
+            setCreateOpen(false)
+            onRefresh()
+          }}
+        />
+      )}
+    </ModalShell>
+  )
+}
+
+function CreateWorkCenterModal({ onClose, onCreated }) {
+  const [code, setCode] = useState('')
+  const [name, setName] = useState('')
+  const [department, setDepartment] = useState('')
+  const [capacity, setCapacity] = useState('8')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState(null)
+
+  const handleSave = async () => {
+    if (!code.trim()) { setError('Work center code is required (e.g. WIRING, FAB).'); return }
+    if (!name.trim()) { setError('Work center name is required.'); return }
+    setSaving(true); setError(null)
+    try {
+      const res = await api.post(`${PRODUCTION_BASE}/work-centers/`, {
+        code: code.trim().toUpperCase(),
+        name: name.trim(),
+        department: department.trim(),
+        capacity_hours_per_day: Number(capacity) || 8,
+        is_active: true,
+      })
+      onCreated(res.data)
+    } catch (e) {
+      const msg = e.response?.data?.detail
+        || e.response?.data?.code?.[0]
+        || e.response?.data?.name?.[0]
+        || 'Could not create work center.'
+      setError(msg)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <ModalShell title="New Work Center" onClose={onClose} maxWidth={440} zIndex={1100}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 10 }}>
+        <FieldGroup label="Code">
+          <input
+            value={code}
+            onChange={e => setCode(e.target.value.toUpperCase())}
+            placeholder="e.g. CNC"
+            style={modalInput}
+            autoFocus
+          />
+        </FieldGroup>
+        <FieldGroup label="Work Center Name">
+          <input
+            value={name}
+            onChange={e => setName(e.target.value)}
+            placeholder="e.g. CNC Machining Center"
+            style={modalInput}
+          />
+        </FieldGroup>
+      </div>
+      <FieldGroup label="Department (Optional)">
+        <input
+          value={department}
+          onChange={e => setDepartment(e.target.value)}
+          placeholder="e.g. Mechanical, Electrical, QA"
+          style={modalInput}
+        />
       </FieldGroup>
-      <FieldGroup label="Standard Hours"><input type="number" min="0" step="0.5" value={standardHours} onChange={e => setStandardHours(e.target.value)} style={modalInput} /></FieldGroup>
-      <FieldGroup label="Depends On (optional predecessor)">
-        <select value={dependsOn} onChange={e => setDependsOn(e.target.value)} style={modalInput}>
-          <option value="">None</option>
-          {otherSteps.map(s => <option key={s.id} value={s.id}>{s.sequence}. {s.name}</option>)}
-        </select>
+      <FieldGroup label="Daily Capacity (Hours)">
+        <input
+          type="number"
+          min="1"
+          max="24"
+          step="0.5"
+          value={capacity}
+          onChange={e => setCapacity(e.target.value)}
+          style={modalInput}
+        />
       </FieldGroup>
       {error && <div style={{ color: '#dc2626', fontSize: 13, marginBottom: 12 }}>{error}</div>}
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
         <button className="btn-outline" style={btnOutline} onClick={onClose}>Cancel</button>
-        <button className="btn-primary" style={btnPrimary} disabled={saving} onClick={handleSave}>{saving ? 'Saving...' : 'Save Step'}</button>
+        <button className="btn-primary" style={btnPrimary} disabled={saving} onClick={handleSave}>
+          {saving ? 'Creating...' : 'Create Work Center'}
+        </button>
       </div>
     </ModalShell>
   )
