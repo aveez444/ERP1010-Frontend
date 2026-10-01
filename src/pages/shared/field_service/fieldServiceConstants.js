@@ -116,3 +116,58 @@ export const SKILL_LEVELS = {
   SPECIALIST: { label: 'Domain Specialist', color: '#c2410c', bg: '#ffedd5' },
   LEAD: { label: 'Team Lead', color: '#b45309', bg: '#fef3c7' },
 }
+
+export const REQUIREMENT_STATUS = {
+  RAISED: { bg: '#eff6ff', color: '#1d4ed8', label: 'Raised by Engineer' },
+  UNDER_REVIEW: { bg: '#fffbe6', color: '#c8860a', label: 'Under Review' },
+  APPROVED_FREE: { bg: '#e6fff5', color: '#0a9e6e', label: 'Approved (Free Supply)' },
+  APPROVED_BILLABLE: { bg: '#f3e8ff', color: '#7e22ce', label: 'Approved (Billable Enquiry)' },
+  REJECTED: { bg: '#fef2f2', color: '#dc2626', label: 'Rejected' },
+  INFO_REQUESTED: { bg: '#fff7ed', color: '#ea580c', label: 'Info Requested' },
+}
+
+export const REQUIREMENT_TYPES = {
+  SPARE: 'Spare Part',
+  CONSUMABLE: 'Consumable / Chemical / Gas',
+  INSTRUMENT: 'Instrument / Analyzer Replacement',
+  ACCESSORY: 'Accessory / Cable / Fitting',
+  TOOL: 'Special Tooling',
+}
+
+export const SERVICE_ENQUIRY_STATUS = {
+  NEW: { bg: '#eff6ff', color: '#1d4ed8', label: 'New Enquiry' },
+  QUOTED: { bg: '#f3e8ff', color: '#7e22ce', label: 'Quoted' },
+  UNDER_REVIEW: { bg: '#fffbe6', color: '#c8860a', label: 'Under Review' },
+  PO_RECEIVED: { bg: '#e6fff5', color: '#0a9e6e', label: 'PO Received' },
+  CLOSED: { bg: '#f1f5f9', color: '#475569', label: 'Closed' },
+  LOST: { bg: '#fef2f2', color: '#dc2626', label: 'Lost' },
+  REGRET: { bg: '#fef2f2', color: '#b91c1c', label: 'Regret' },
+}
+
+export const SERVICE_ENQUIRY_ORIGIN = {
+  DIRECT: { label: 'Direct Request', bg: '#f1f5f9', color: '#475569' },
+  VISIT_REQUIREMENT: { label: 'From Field Visit', bg: '#fff7ed', color: '#ea580c' },
+  CONTRACT_RENEWAL: { label: 'AMC Renewal', bg: '#eff6ff', color: '#2563eb' },
+}
+
+export const SERVICE_QUOTATION_REVIEW_STATUS = {
+  UNDER_REVIEW: { bg: '#fffbe6', color: '#c8860a', label: 'Under Review' },
+  APPROVED: { bg: '#e6fff5', color: '#0a9e6e', label: 'Approved' },
+  REJECTED: { bg: '#fef2f2', color: '#dc2626', label: 'Rejected' },
+}
+
+export const SERVICE_QUOTATION_CLIENT_STATUS = {
+  DRAFT: { bg: '#f1f5f9', color: '#475569', label: 'Draft' },
+  SENT: { bg: '#eff6ff', color: '#1d4ed8', label: 'Sent to Customer' },
+  UNDER_NEGOTIATION: { bg: '#fffbe6', color: '#b45309', label: 'Under Negotiation' },
+  ACCEPTED: { bg: '#e6fff5', color: '#0a9e6e', label: 'Accepted by Client' },
+  REJECTED_BY_CLIENT: { bg: '#fef2f2', color: '#dc2626', label: 'Rejected by Client' },
+}
+
+export const SERVICE_OA_STATUS = {
+  PENDING: { bg: '#fffbe6', color: '#c8860a', label: 'Pending Review' },
+  DRAFT: { bg: '#f1f5f9', color: '#475569', label: 'Draft' },
+  CONFIRMED: { bg: '#e6fff5', color: '#0a9e6e', label: 'Confirmed (Contracts Active)' },
+  CANCELLED: { bg: '#fef2f2', color: '#dc2626', label: 'Cancelled' },
+}
+

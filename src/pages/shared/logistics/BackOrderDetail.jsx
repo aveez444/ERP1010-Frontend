@@ -586,6 +586,156 @@ export default function BackOrderDetail({ role = 'manager' }) {
           )}
         </div>
 
+        {/* ── Section 6: Short Supplies Recorded ── */}
+        {bo.short_supplies && bo.short_supplies.length > 0 && (
+          <div style={card}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, paddingBottom: 10, borderBottom: '1.5px solid #eef0f4' }}>
+              <div style={{ fontSize: 14, fontWeight: 700, color: PRIMARY, fontFamily: FONT, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span>⚠️ Short Supplies &amp; Delayed Components ({bo.short_supplies.length})</span>
+              </div>
+              <button
+                onClick={() => navigate(`/${role}/logistics/short-supplies`)}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  padding: 0,
+                  color: '#0284c7',
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  textDecoration: 'underline',
+                }}
+              >
+                Manage All Shortages →
+              </button>
+            </div>
+
+            <div style={{ overflowX: 'auto', borderRadius: 10, border: `1px solid #eef0f4` }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                <thead>
+                  <tr style={{ background: '#f8fafc' }}>
+                    <th style={{ padding: '10px 14px', textAlign: 'left', fontSize: 11.5, fontWeight: 700, color: '#475569' }}>Short Supply ID</th>
+                    <th style={{ padding: '10px 14px', textAlign: 'left', fontSize: 11.5, fontWeight: 700, color: '#475569' }}>Item Description</th>
+                    <th style={{ padding: '10px 14px', textAlign: 'right', fontSize: 11.5, fontWeight: 700, color: '#475569' }}>Short Qty</th>
+                    <th style={{ padding: '10px 14px', textAlign: 'left', fontSize: 11.5, fontWeight: 700, color: '#475569' }}>Expected Date</th>
+                    <th style={{ padding: '10px 14px', textAlign: 'left', fontSize: 11.5, fontWeight: 700, color: '#475569' }}>Status</th>
+                    <th style={{ padding: '10px 14px', textAlign: 'left', fontSize: 11.5, fontWeight: 700, color: '#475569' }}>Notes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {bo.short_supplies.map((ss, i) => (
+                    <tr key={i} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                      <td style={{ padding: '10px 14px', fontFamily: 'monospace', fontWeight: 700, color: PRIMARY }}>{ss.short_supply_number}</td>
+                      <td style={{ padding: '10px 14px', fontWeight: 600, color: '#1e293b' }}>{ss.item_name}</td>
+                      <td style={{ padding: '10px 14px', textAlign: 'right', fontWeight: 700, color: '#b45309' }}>{ss.short_quantity} {ss.unit}</td>
+                      <td style={{ padding: '10px 14px', color: '#64748b' }}>{ss.expected_fulfillment_date || '—'}</td>
+                      <td style={{ padding: '10px 14px' }}>
+                        <span style={{
+                          display: 'inline-block',
+                          padding: '3px 8px',
+                          borderRadius: 99,
+                          fontSize: 11,
+                          fontWeight: 700,
+                          background: ss.status === 'FULFILLED' ? '#dcfce7' : ss.status === 'CANCELLED' ? '#f1f5f9' : '#fef3c7',
+                          color: ss.status === 'FULFILLED' ? '#15803d' : ss.status === 'CANCELLED' ? '#475569' : '#92400e',
+                        }}>
+                          {ss.status}
+                        </span>
+                      </td>
+                      <td style={{ padding: '10px 14px', color: '#64748b', fontSize: 12 }}>{ss.notes || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* ── Section 7: Linked Field Service Open Sites ── */}
+        {(bo.requires_site_visit || (bo.linked_open_sites && bo.linked_open_sites.length > 0)) && (
+          <div style={card}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, paddingBottom: 10, borderBottom: '1.5px solid #eef0f4' }}>
+              <div style={{ fontSize: 14, fontWeight: 700, color: PRIMARY, fontFamily: FONT, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span>📍 Field Service On-Site Tracking</span>
+                <span style={{ fontSize: 11, background: '#dcfce7', color: '#15803d', padding: '2px 8px', borderRadius: 99, fontWeight: 600 }}>
+                  Active Site
+                </span>
+              </div>
+              <button
+                onClick={() => navigate(`/${role}/field-service/open-sites`)}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  padding: 0,
+                  color: '#0284c7',
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  textDecoration: 'underline',
+                }}
+              >
+                Go to Open Sites Directory →
+              </button>
+            </div>
+
+            {bo.linked_open_sites && bo.linked_open_sites.length > 0 ? (
+              <div style={{ display: 'grid', gap: 12 }}>
+                {bo.linked_open_sites.map((site, i) => (
+                  <div
+                    key={i}
+                    style={{
+                      padding: '14px 18px',
+                      background: '#f8fafc',
+                      borderRadius: 8,
+                      border: `1px solid ${BORDER}`,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                    }}
+                  >
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <span style={{ fontWeight: 700, color: PRIMARY, fontFamily: 'monospace' }}>
+                          {site.site_number}
+                        </span>
+                        <span style={{ fontWeight: 600, color: '#334155' }}>
+                          {site.site_name || 'Plant Site'}
+                        </span>
+                        {site.site_city && (
+                          <span style={{ fontSize: 12, color: '#64748b' }}>({site.site_city})</span>
+                        )}
+                      </div>
+                      <div style={{ fontSize: 12, color: '#64748b', marginTop: 4 }}>
+                        Status: <strong>{site.status === 'TICKET_RAISED' ? 'Ticket Raised' : site.status}</strong>
+                        {site.linked_ticket_number && ` • Linked Ticket: ${site.linked_ticket_number}`}
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => navigate(`/${role}/field-service/open-sites`)}
+                      style={{
+                        padding: '6px 14px',
+                        background: '#fff',
+                        border: `1px solid ${BORDER}`,
+                        borderRadius: 6,
+                        fontSize: 12,
+                        fontWeight: 600,
+                        color: PRIMARY,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      View Site Details
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div style={{ fontSize: 13, color: '#64748b' }}>
+                This dispatch is flagged for on-site visit. Open Site tracking is active in Customer Support.
+              </div>
+            )}
+          </div>
+        )}
+
       </div>
 
       {/* ── Cancel Modal ── */}
