@@ -202,6 +202,53 @@ export function useLedgers() {
   return { ledgers, byId, loading: loading && !data, reload }
 }
 
+/* ── what the logged-in user may do (role capabilities, fetched once per page load) ── */
+let accessPromise = null
+let accessToken = null
+export const refreshAccess = () => { accessPromise = null }
+export function loadAccess() {
+  const token = localStorage.getItem('access_token')
+  if (token !== accessToken) { accessPromise = null; accessToken = token }   // another login in the same tab
+  accessPromise = accessPromise || financeApi.myAccess().catch(() => ({ capabilities: [], role: '', failed: true }))
+  return accessPromise
+}
+export function useAccess() {
+  const [acc, setAcc] = useState(null)
+  useEffect(() => {
+    let alive = true
+    loadAccess()
+    accessPromise.then(a => { if (alive) setAcc(a) })
+    return () => { alive = false }
+  }, [])
+  const caps = useMemo(() => new Set(acc?.capabilities || []), [acc])
+  const can = useCallback(cap => caps.has(cap), [caps])
+  return { access: acc, can, loading: !acc }
+}
+
+/** ERP pages: Finance status of several ERP documents of one type → { [erpId]: row }. */
+export function useFinanceStatus(type, ids) {
+  const key = (ids || []).filter(Boolean).map(String).join(',')
+  const [state, setState] = useState({ key: '', map: {} })
+  useEffect(() => {
+    if (!key) return undefined
+    let alive = true
+    financeApi.erpStatus(type, key.split(',')).then(r => r.documents || {}).catch(() => ({}))
+      .then(map => { if (alive) setState({ key, map }) })
+    return () => { alive = false }
+  }, [type, key])
+  return state.key === key ? state.map : {}
+}
+
+export const MONTHS_ISO = (n = 18) => {
+  const out = []
+  const d = new Date()
+  for (let i = 0; i < n; i++) {
+    const m = new Date(d.getFullYear(), d.getMonth() - i, 1)
+    out.push({ value: `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}`, label: m.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }) })
+  }
+  return out
+}
+
 export function useFinanceSetup() {
   const { data, loading, error, reload } = useAsync(() => financeApi.getSetup(), [])
   return { settings: data || null, loading: loading && !data, error: error ? apiError(error).message : null, reload }

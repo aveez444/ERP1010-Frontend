@@ -2,6 +2,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import api from '../../../api/axios'
+import { PayAdvanceButton } from '../finance/FinanceLink'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -256,6 +257,10 @@ export default function PODetail({ role = 'employee' }) {
               <button className="btn-success" style={btnSuccess} disabled={actionLoading} onClick={() => handleAction('approve')}>
                 <Icon d={ic.check} size={14} color="#fff" /> Approve
               </button>
+            )}
+            {/* Finance: pay an advance to the vendor (books a Payment voucher) */}
+            {['APPROVED', 'SENT', 'PARTIALLY_RECEIVED', 'RECEIVED'].includes(po.status) && (
+              <PayAdvanceButton po={po} onDone={fetchPO} buttonStyle={btnOutline} />
             )}
             {canSend && (
               <button className="btn-primary" style={btnPrimary} disabled={actionLoading} onClick={() => handleAction('send-to-vendor')}>
