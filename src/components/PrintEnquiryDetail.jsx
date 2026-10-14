@@ -349,8 +349,24 @@ export const printEnquiryDetail = (enquiry) => {
                   <span class="info-value">${enquiry.prospective_value ? `${enquiry.currency || 'INR'} ${fmt(enquiry.prospective_value)}` : '—'}</span>
                 </div>
                 <div class="info-row">
+                  <span class="info-label">Inside Sales (Reg.):</span>
+                  <span class="info-value">${enquiry.created_by_name || '—'}</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">Sales Rep (Site):</span>
+                  <span class="info-value">${enquiry.sales_rep_name || 'Direct Enquiry'}</span>
+                </div>
+                <div class="info-row">
                   <span class="info-label">Enquiry Assigned to:</span>
                   <span class="info-value">${enquiry.assigned_to_name || '—'}</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">Regional Manager:</span>
+                  <span class="info-value">${enquiry.regional_manager_name || '—'}</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">Region:</span>
+                  <span class="info-value">${getRegionLabel(enquiry.region)}</span>
                 </div>
                 <div class="info-row">
                   <span class="info-label">Enquiry Type:</span>
@@ -359,14 +375,6 @@ export const printEnquiryDetail = (enquiry) => {
                 <div class="info-row">
                   <span class="info-label">Source of Enquiry:</span>
                   <span class="info-value">${enquiry.source_of_enquiry || '—'}</span>
-                </div>
-                <div class="info-row">
-                  <span class="info-label">Region:</span>
-                  <span class="info-value">${getRegionLabel(enquiry.region)}</span>
-                </div>
-                <div class="info-row">
-                  <span class="info-label">Regional Manager:</span>
-                  <span class="info-value">${enquiry.regional_manager_name || '—'}</span>
                 </div>
                 <div class="info-row">
                   <span class="info-label">Priority:</span>

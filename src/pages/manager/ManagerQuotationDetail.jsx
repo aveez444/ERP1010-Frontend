@@ -1101,17 +1101,25 @@ export default function ManagerQuotationDetail() {
             { label: 'Product/Item', value: quotation.enquiry_product_name || quotation.product_name },
             { label: 'Prospective Value', value: quotation.enquiry_prospective_value || quotation.prospective_value 
                 ? `INR ${Number(quotation.enquiry_prospective_value || quotation.prospective_value).toLocaleString('en-IN')}` 
-                : null },
+                : '—' },
           ]} />
           <InfoGrid items={[
-            { label: 'Enquiry Assigned to', value: quotation.assigned_to_name },
-            { label: 'Enquiry Type', value: quotation.enquiry_type || quotation.enquiry_type },
-            { label: 'Source of Enquiry', value: quotation.enquiry_source || quotation.source_of_enquiry },
+            { label: 'Inside Sales (Reg.)', value: quotation.enquiry_created_by || '—' },
+            { label: 'Sales Rep (Site)', value: quotation.sales_rep_name || quotation.enquiry_sales_rep || 'Direct Enquiry' },
+            { label: 'Enquiry Assigned to', value: quotation.assigned_to_name || '—' },
           ]} />
           <InfoGrid items={[
-            { label: 'Region', value: customer.region || quotation.region },
-            { label: 'Due Date', value: quotation.enquiry_due_date || quotation.due_date },
-            { label: 'Target DT Submission', value: quotation.enquiry_target_date || quotation.target_submission_date },
+            { label: 'Regional Manager', value: quotation.regional_manager_name || '—' },
+            { label: 'Region', value: quotation.enquiry_region || customer.region || quotation.region || '—' },
+            { label: 'Enquiry Type', value: quotation.enquiry_type || '—' },
+          ]} />
+          <InfoGrid items={[
+            { label: 'Source of Enquiry', value: quotation.enquiry_source || quotation.source_of_enquiry || '—' },
+            { label: 'Due Date', value: quotation.enquiry_due_date || quotation.due_date || '—' },
+            { label: 'Target DT Submission', value: quotation.enquiry_target_date || quotation.target_submission_date || '—' },
+          ]} />
+          <InfoGrid items={[
+            { label: 'Created At', value: quotation.enquiry_created_at ? new Date(quotation.enquiry_created_at).toLocaleDateString() : '—' },
           ]} />
         </Card>
 

@@ -611,6 +611,7 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
     priority: 'MEDIUM',
     region: '',
     regional_manager: '',
+    sales_rep: '',
     // Tender specific fields
     emd_amount: '',
     dd_pbg: '',
@@ -670,6 +671,7 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
       priority: 'MEDIUM', 
       region: '', 
       regional_manager: '',
+      sales_rep: '',
       emd_amount: '',
       dd_pbg: '',
       emd_due_date: '',
@@ -870,6 +872,7 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
         priority: s2.priority,
         region: s2.region || '',
         regional_manager: s2.regional_manager || null,
+        sales_rep: s2.sales_rep || null,
       }
       
       // Add tender fields if enquiry type is TENDER
@@ -1323,10 +1326,10 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
                 </div>
               </div>
 
-              {/* Region & Regional Manager */}
+              {/* Region & Regional Manager & Sales Rep */}
               <div>
-                <SectionTitle>Region &amp; Regional Manager</SectionTitle>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
+                <SectionTitle>Region &amp; Lead Assignment</SectionTitle>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 18 }}>
 
                   {/* Region dropdown */}
                   <Field label="Region *">
@@ -1345,25 +1348,43 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
                   </Field>
 
                   {/* Regional Manager dropdown */}
-            <Field label="Regional Manager *">
-              <select
-                style={selectBase}
-                value={s2.regional_manager}
-                onChange={e => setS2(p => ({ ...p, regional_manager: e.target.value }))}
-              >
-                <option value="">— Select Manager —</option>
-                {users
-                  .filter(u => u.role === 'manager')  // Only show users with role 'manager'
-                  .map(u => (
-                    <option key={u.id} value={u.id}>
-                      {u.first_name || u.last_name
-                        ? `${u.first_name} ${u.last_name}`.trim()
-                        : u.username}{' '}
-                      (Manager)
-                    </option>
-                  ))}
-              </select>
-            </Field>
+                  <Field label="Regional Manager *">
+                    <select
+                      style={selectBase}
+                      value={s2.regional_manager}
+                      onChange={e => setS2(p => ({ ...p, regional_manager: e.target.value }))}
+                    >
+                      <option value="">— Select Manager —</option>
+                      {users
+                        .filter(u => u.role === 'manager')  // Only show users with role 'manager'
+                        .map(u => (
+                          <option key={u.id} value={u.id}>
+                            {u.first_name || u.last_name
+                              ? `${u.first_name} ${u.last_name}`.trim()
+                              : u.username}{' '}
+                            (Manager)
+                          </option>
+                        ))}
+                    </select>
+                  </Field>
+
+                  {/* Sales Representative (Field / Site) dropdown */}
+                  <Field label="Sales Rep (Field / Site)">
+                    <select
+                      style={selectBase}
+                      value={s2.sales_rep}
+                      onChange={e => setS2(p => ({ ...p, sales_rep: e.target.value }))}
+                    >
+                      <option value="">— Direct Enquiry (None) —</option>
+                      {users.map(u => (
+                        <option key={u.id} value={u.id}>
+                          {u.first_name || u.last_name
+                            ? `${u.first_name} ${u.last_name}`.trim()
+                            : u.username} {u.role ? `(${u.role})` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
                 </div>
               </div>
 

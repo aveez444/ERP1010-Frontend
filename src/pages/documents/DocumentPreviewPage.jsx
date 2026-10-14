@@ -6,6 +6,7 @@ import DocumentLayout from '../../documents/components/DocumentLayout'
 import QuotationDocument from '../../documents/quotation/QuotationDocument'
 import ProformaDocument from '../../documents/proforma/ProformaDocument'
 import OrderAcknowledgementDocument from '../../documents/oa/OrderAcknowledgementDocument'
+import InvoiceDocument from '../../documents/invoice/InvoiceDocument'
 
 export default function DocumentPreviewPage() {
   const { type, id } = useParams()
@@ -30,6 +31,8 @@ export default function DocumentPreviewPage() {
       endpoint = `/documents/proforma/${id}/data/`
     } else if (docTypeLower === 'oa' || docTypeLower === 'order-acknowledgement') {
       endpoint = `/documents/oa/${id}/data/`
+    } else if (docTypeLower === 'invoice' || docTypeLower === 'tax-invoice') {
+      endpoint = `/documents/invoice/${id}/data/`
     } else {
       endpoint = `/documents/${docTypeLower}/${id}/data/`
     }
@@ -62,6 +65,7 @@ export default function DocumentPreviewPage() {
     if (docTypeLower === 'quotation') return 'Quotation Preview'
     if (docTypeLower === 'proforma') return 'Proforma Invoice Preview'
     if (docTypeLower === 'oa' || docTypeLower === 'order-acknowledgement') return 'Order Acknowledgement Preview'
+    if (docTypeLower === 'invoice' || docTypeLower === 'tax-invoice') return 'Tax Invoice Preview'
     return 'Document Preview'
   }
 
@@ -105,6 +109,8 @@ export default function DocumentPreviewPage() {
       return <ProformaDocument data={documentData} />
     } else if (docTypeLower === 'oa' || docTypeLower === 'order-acknowledgement') {
       return <OrderAcknowledgementDocument data={documentData} />
+    } else if (docTypeLower === 'invoice' || docTypeLower === 'tax-invoice') {
+      return <InvoiceDocument data={documentData} />
     }
 
     return <QuotationDocument data={documentData} />

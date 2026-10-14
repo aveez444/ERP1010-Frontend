@@ -467,22 +467,14 @@ export default function InvoiceDetail({ role = 'manager' }) {
     }
   }
 
-  const handleDownloadInvoice = async () => {
-    try {
-      const res = await api.get(`/logistics/invoices/${id}/pdf/?download=true`, {
-        responseType: 'blob'
-      })
-      const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }))
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `${invoice?.invoice_number || 'Invoice'}.pdf`
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      window.URL.revokeObjectURL(url)
-    } catch (err) {
-      alert('Failed to download invoice PDF.')
-    }
+  const handleOpenPrintPreview = () => {
+    const currentPath = window.location.pathname
+    const prefix = currentPath.includes('/manager') ? '/manager' : (currentPath.includes('/employee') ? '/employee' : `/${role}`)
+    window.open(`${prefix}/print-preview/invoice/${id}`, '_blank')
+  }
+
+  const handleDownloadInvoice = () => {
+    handleOpenPrintPreview()
   }
 
   const handleDownloadEInvoicePdf = async () => {
@@ -561,12 +553,29 @@ export default function InvoiceDetail({ role = 'manager' }) {
 
           {/* Action buttons */}
           <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-            {/* Print — always available */}
-            <button onClick={() => window.print()} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 18px', background: 'rgba(255,255,255,.12)', color: '#fff', border: '1.5px solid rgba(255,255,255,.3)', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT }}>
-              <Icon d={ic.print} color="#fff" /> Print
+            {/* Print / Preview — React Document Engine with Letterhead */}
+            <button
+              onClick={handleOpenPrintPreview}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '8px 18px',
+                background: 'rgba(255,255,255,.12)',
+                color: '#fff',
+                border: '1.5px solid rgba(255,255,255,.3)',
+                borderRadius: 8,
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+                fontFamily: FONT
+              }}
+              title="Preview and print Tax Invoice with company letterhead"
+            >
+              <Icon d={ic.print} color="#fff" /> Print / Preview
             </button>
 
-            {/* Download Invoice PDF — always available */}
+            {/* Download Invoice PDF — React Document Engine */}
             <button
               onClick={handleDownloadInvoice}
               style={{
@@ -583,6 +592,7 @@ export default function InvoiceDetail({ role = 'manager' }) {
                 cursor: 'pointer',
                 fontFamily: FONT
               }}
+              title="Save Tax Invoice as PDF via Document Engine"
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />

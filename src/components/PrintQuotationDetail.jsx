@@ -525,8 +525,20 @@ export const printQuotationDetail = (quotation) => {
                   <span class="info-value">${prospectiveValue}</span>
                 </div>
                 <div class="info-row">
+                  <span class="info-label">Inside Sales (Reg.):</span>
+                  <span class="info-value">${quotation.enquiry_created_by || '—'}</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">Sales Rep (Site):</span>
+                  <span class="info-value">${quotation.sales_rep_name || quotation.enquiry_sales_rep || 'Direct Enquiry'}</span>
+                </div>
+                <div class="info-row">
                   <span class="info-label">Enquiry Assigned to:</span>
                   <span class="info-value">${quotation.assigned_to_name || '—'}</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">Regional Manager:</span>
+                  <span class="info-value">${quotation.regional_manager_name || '—'}</span>
                 </div>
                 <div class="info-row">
                   <span class="info-label">Enquiry Type:</span>

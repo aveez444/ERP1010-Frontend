@@ -111,11 +111,12 @@ export default function ListEnquiry({ basePath = '/employee/enquiries' }) {
   const paginated  = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
   const handleExport = () => {
-    const headers = ['Enquiry Number','Date','Target Date','Entity Name','Prospective Value','Phone','Enq. Type','Location','Status']
+    const headers = ['Enquiry Number','Date','Target Date','Entity Name','Prospective Value','Sales Rep','Phone','Enq. Type','Location','Status']
     const rows = filtered.map(e => [
       e.enquiry_number, e.enquiry_date, e.target_submission_date,
       e.customer_detail?.company_name || '',
       e.prospective_value || 0,
+      e.sales_rep_name || 'Direct',
       e.customer_detail?.telephone_primary || '',
       e.enquiry_type || '',
       [e.customer_detail?.city, e.customer_detail?.country].filter(Boolean).join(', '),
@@ -270,21 +271,21 @@ const handlePDFDownload = () => {
           <table style={{ width:'100%', borderCollapse:'collapse', minWidth:900, fontSize:13.5 }}>
             <thead>
               <tr style={{ background:PRIMARY }}>
-                {['Enquiry Number','Date','Target Date Submission','Entity Name','Prospective Value','Phone (Mobile)','Enq. Type','Location','Status'].map(h => (
+                {['Enquiry Number','Date','Target Date Submission','Entity Name','Prospective Value','Sales Rep','Phone (Mobile)','Enq. Type','Location','Status'].map(h => (
                   <th key={h} style={th}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={9} style={{ padding:44, textAlign:'center', color:'#94a3b8' }}>
+                <tr><td colSpan={10} style={{ padding:44, textAlign:'center', color:'#94a3b8' }}>
                   <div style={{ display:'flex', alignItems:'center', justifyContent:'center', gap:10 }}>
                     <div style={{ width:18, height:18, border:'2px solid #e2e8f0', borderTopColor:PRIMARY, borderRadius:'50%', animation:'spin .8s linear infinite' }} />
                     Loading enquiries…
                   </div>
                 </td></tr>
               ) : paginated.length === 0 ? (
-                <tr><td colSpan={9} style={{ padding:44, textAlign:'center', color:'#94a3b8', fontSize:14 }}>
+                <tr><td colSpan={10} style={{ padding:44, textAlign:'center', color:'#94a3b8', fontSize:14 }}>
                   No enquiries match your filters.
                 </td></tr>
               ) : paginated.map((e, i) => (
@@ -299,6 +300,7 @@ const handlePDFDownload = () => {
                   <td style={td}>{e.target_submission_date || '—'}</td>
                   <td style={{ ...td, fontWeight:600, color:'#111827' }}>{e.customer_detail?.company_name || '—'}</td>
                   <td style={td}>{e.prospective_value ? `${e.currency || 'INR'} ${fmt(e.prospective_value)}` : '—'}</td>
+                  <td style={td}>{e.sales_rep_name || 'Direct'}</td>
                   <td style={{ ...td, color:ACCENT }}>{e.customer_detail?.telephone_primary || '—'}</td>
                   <td style={td}>{e.enquiry_type || '—'}</td>
                   <td style={td}>{[e.customer_detail?.city, e.customer_detail?.country].filter(Boolean).join(', ') || '—'}</td>
