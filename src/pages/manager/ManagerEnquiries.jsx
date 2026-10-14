@@ -209,10 +209,17 @@ export default function ManagerEnquiries() {
           const name = resolveEmpName(emp)
           if (id != null && name) { map[id] = name; map[String(id)] = name }
         })
+        const allUsers = usersRes.data?.results || usersRes.data || []
+        allUsers.forEach(u => {
+          const id = u.id
+          const name = [u.first_name, u.last_name].filter(Boolean).join(' ').trim() || u.username
+          if (id != null && name) {
+            if (!map[id]) { map[id] = name; map[String(id)] = name }
+          }
+        })
         setEmpMap(map)
 
         // Find current logged-in user ID
-        const allUsers = usersRes.data?.results || usersRes.data || []
         const currentUserObj = allUsers.find(u => u.username === user?.username)
         if (currentUserObj) {
           setCurrentUserId(currentUserObj.id)
@@ -224,9 +231,20 @@ export default function ManagerEnquiries() {
 
   useEffect(() => { fetchAll() }, [fetchAll])
 
-  const getSalesRep = (assignedTo) => {
-    if (!assignedTo) return '—'
-    return empMap[assignedTo] || empMap[String(assignedTo)] || '—'
+  const getSalesRepName = (enquiry) => {
+    if (enquiry.sales_rep_name) return enquiry.sales_rep_name
+    if (enquiry.sales_rep) {
+      return empMap[enquiry.sales_rep] || empMap[String(enquiry.sales_rep)] || `User ${enquiry.sales_rep}`
+    }
+    return 'Direct'
+  }
+
+  const getAssignedToName = (enquiry) => {
+    if (enquiry.assigned_to_name) return enquiry.assigned_to_name
+    if (enquiry.assigned_to) {
+      return empMap[enquiry.assigned_to] || empMap[String(enquiry.assigned_to)] || `User ${enquiry.assigned_to}`
+    }
+    return '—'
   }
 
   const getCreatedByName = (enquiry) => {
@@ -274,12 +292,13 @@ export default function ManagerEnquiries() {
     })
 
   const handleExport = () => {
-    const headers = ['Enquiry #','Date','Target Date','Entity Name','Status','Sales Rep','Created By','Regional Manager','Value','Source','Days','Priority','Phone','Type','Location']
+    const headers = ['Enquiry #','Date','Target Date','Entity Name','Status','Sales Rep','Assigned To','Created By','Regional Manager','Value','Source','Days','Priority','Phone','Type','Location']
     const rows = filtered.map(e => {
       const cs = e.customer_detail || e.customer_snapshot || {}
       return [
         e.enquiry_number || '', e.enquiry_date || '', e.target_submission_date || '',
-        cs.company_name || '', e.status || '', getSalesRep(e.assigned_to),
+        cs.company_name || '', e.status || '', getSalesRepName(e),
+        getAssignedToName(e),
         getCreatedByName(e),
         e.regional_manager_name || '—',
         e.prospective_value ? `${e.currency || 'INR'} ${e.prospective_value}` : '',
@@ -682,7 +701,7 @@ export default function ManagerEnquiries() {
               <tr>
                 {[
                   'Enquiry Number','Date','Target Date','Entity Name','Status',
-                  'Sales Rep','Created By','Regional Manager','Prospective Value','Source','Days Since Activity',
+                  'Sales Rep','Assigned To','Created By','Regional Manager','Prospective Value','Source','Days Since Activity',
                   'Priority','Phone (Mobile)','Enq. Type','Location',
                 ].map(h => <th key={h}>{h}</th>)}
               </tr>
@@ -690,7 +709,7 @@ export default function ManagerEnquiries() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={15} style={{ padding: 48, textAlign: 'center', color: '#94a3b8' }}>
+                  <td colSpan={16} style={{ padding: 48, textAlign: 'center', color: '#94a3b8' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
                       <Spinner /> Loading...
                     </div>
@@ -699,7 +718,7 @@ export default function ManagerEnquiries() {
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={15} style={{ padding: 48, textAlign: 'center', color: '#94a3b8', fontSize: 13 }}>
+                  <td colSpan={16} style={{ padding: 48, textAlign: 'center', color: '#94a3b8', fontSize: 13 }}>
                     No enquiries found.
                     <br />
                     <button onClick={() => setShowModal(true)} style={{ marginTop: 8, background: 'none', border: 'none', color: '#2563eb', cursor: 'pointer', fontSize: 13, fontFamily: FONT }}>
@@ -720,7 +739,8 @@ export default function ManagerEnquiries() {
                       <td>{formatDate(enq.target_submission_date)}</td>
                       <td>{companyName}</td>
                       <td><StatusBadge status={enq.status} /></td>
-                      <td>{getSalesRep(enq.assigned_to)}</td>
+                      <td>{getSalesRepName(enq)}</td>
+                      <td>{getAssignedToName(enq)}</td>
                       <td>{getCreatedByName(enq)}</td>
                       <td>{enq.regional_manager_name || '—'}</td>
                       <td style={{ fontWeight: 500 }}>

@@ -38,6 +38,7 @@ export const exportToPDF = (filteredEnquiries, stats) => {
     enquiry.target_submission_date || '-',
     enquiry.customer_detail?.company_name || '-',
     `₹${fmt(enquiry.prospective_value)}`,
+    enquiry.sales_rep_name || 'Direct',
     enquiry.customer_detail?.telephone_primary || '-',
     enquiry.enquiry_type || '-',
     [enquiry.customer_detail?.city, enquiry.customer_detail?.country].filter(Boolean).join(', ') || '-',
@@ -47,7 +48,7 @@ export const exportToPDF = (filteredEnquiries, stats) => {
   // Add table
   autoTable(doc, {
     startY: 62,
-    head: [['Enquiry No.', 'Date', 'Target Date', 'Entity Name', 'Value', 'Phone', 'Type', 'Location', 'Status']],
+    head: [['Enquiry No.', 'Date', 'Target Date', 'Entity Name', 'Value', 'Sales Rep', 'Phone', 'Type', 'Location', 'Status']],
     body: tableData,
     theme: 'striped',
     headStyles: {
@@ -60,15 +61,16 @@ export const exportToPDF = (filteredEnquiries, stats) => {
       fontSize: 8
     },
     columnStyles: {
-      0: { cellWidth: 25 },
-      1: { cellWidth: 20 },
-      2: { cellWidth: 20 },
-      3: { cellWidth: 35 },
-      4: { cellWidth: 25 },
-      5: { cellWidth: 25 },
-      6: { cellWidth: 20 },
-      7: { cellWidth: 30 },
-      8: { cellWidth: 25 }
+      0: { cellWidth: 23 },
+      1: { cellWidth: 18 },
+      2: { cellWidth: 18 },
+      3: { cellWidth: 32 },
+      4: { cellWidth: 22 },
+      5: { cellWidth: 22 },
+      6: { cellWidth: 22 },
+      7: { cellWidth: 18 },
+      8: { cellWidth: 28 },
+      9: { cellWidth: 22 }
     },
     margin: { left: 14, right: 14 }
   })
