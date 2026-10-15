@@ -89,7 +89,9 @@ export default function IndentCreate({ role = 'employee' }) {
   useEffect(() => {
     setLoadingRefs(true)
     Promise.all([
-      api.get('/inventory/items/dropdown/').catch(() => ({ data: [] })),
+      api.get('/inventory/items/dropdown/')
+        .catch(() => api.get('/inventory/items/?is_active=true'))
+        .catch(() => ({ data: [] })),
       api.get('/projects/').catch(() => ({ data: [] })),
     ])
       .then(([itemsRes, projectsRes]) => {
