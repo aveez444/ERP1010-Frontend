@@ -73,6 +73,9 @@ export default function EditEnquiryModal({ enquiry, onClose, onSaved }) {
     region: enquiry.region || '',
     regional_manager: enquiry.regional_manager || '',
     sales_rep: enquiry.sales_rep?.id || enquiry.sales_rep || '',
+    proposal_engineer: enquiry.proposal_engineer?.id || enquiry.proposal_engineer || '',
+    order_type: enquiry.order_type || '',
+    division: enquiry.division || '',
     emd_amount: enquiry.emd_amount || '',
     dd_pbg: enquiry.dd_pbg || '',
     emd_due_date: enquiry.emd_due_date || '',
@@ -146,6 +149,9 @@ export default function EditEnquiryModal({ enquiry, onClose, onSaved }) {
           : null,
         regional_manager: form.regional_manager || null,
         sales_rep: form.sales_rep || null,
+        proposal_engineer: form.proposal_engineer || null,
+        order_type: form.order_type || '',
+        division: form.division || '',
         emd_amount: form.enquiry_type === 'TENDER' && form.emd_amount ? parseFloat(form.emd_amount) : null,
         dd_pbg: form.enquiry_type === 'TENDER' ? form.dd_pbg : '',
         emd_due_date: form.enquiry_type === 'TENDER' ? form.emd_due_date || null : null,
@@ -444,6 +450,37 @@ export default function EditEnquiryModal({ enquiry, onClose, onSaved }) {
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+              <Field label="Order Type">
+                <select
+                  style={selectBase}
+                  value={form.order_type}
+                  onChange={e => sf('order_type', e.target.value)}
+                >
+                  <option value="">— Select Order Type —</option>
+                  <option value="SWAS Sampling Systems">SWAS Sampling Systems</option>
+                  <option value="Environmental">Environmental</option>
+                  <option value="Analytics">Analytics</option>
+                  <option value="Steam Engineering">Steam Engineering</option>
+                </select>
+              </Field>
+
+              <Field label="Division">
+                <select
+                  style={selectBase}
+                  value={form.division}
+                  onChange={e => sf('division', e.target.value)}
+                >
+                  <option value="">— Select Division —</option>
+                  <option value="LQP">LQP</option>
+                  <option value="Engineering">Engineering</option>
+                  <option value="Manufacturing">Manufacturing</option>
+                  <option value="Services">Services</option>
+                  <option value="Trading">Trading</option>
+                </select>
+              </Field>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
               <Field label="Region">
                 <select
                   style={selectBase}
@@ -480,7 +517,7 @@ export default function EditEnquiryModal({ enquiry, onClose, onSaved }) {
               </Field>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 16 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
               <Field label="Sales Representative (Field / Site)">
                 <select
                   style={selectBase}
@@ -488,6 +525,23 @@ export default function EditEnquiryModal({ enquiry, onClose, onSaved }) {
                   onChange={e => sf('sales_rep', e.target.value)}
                 >
                   <option value="">— Direct Enquiry (None) —</option>
+                  {users.map(u => (
+                    <option key={u.id} value={u.id}>
+                      {u.first_name || u.last_name
+                        ? `${u.first_name} ${u.last_name}`.trim()
+                        : u.username} {u.role ? `(${u.role})` : ''}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+
+              <Field label="Proposal Engineer">
+                <select
+                  style={selectBase}
+                  value={form.proposal_engineer}
+                  onChange={e => sf('proposal_engineer', e.target.value)}
+                >
+                  <option value="">— Select Proposal Engineer (Optional) —</option>
                   {users.map(u => (
                     <option key={u.id} value={u.id}>
                       {u.first_name || u.last_name

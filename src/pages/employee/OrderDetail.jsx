@@ -801,18 +801,17 @@ export default function OrderDetail({ basePath = "/orders" }) {
           <FlatSectionHead title="Order Details" />
           <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:'8px 24px' }}>
             <FlatRow label="Order Number"      value={order.order_number} />
-            <FlatRow label="Order Type"        value={tr.order_type} />
-            <FlatRow label="Order Book Number" value={tr.order_book_number} />
-            <FlatRow label="Order Date"        value={fmtDate(tr.order_date)} />
-            <FlatRow label="Order Date"        value={fmtDate(tr.order_date)} />
-            <FlatRow label="Quote Date"        value={fmtDate(tr.quote_date)} />
-            <FlatRow label="PO Date"           value={fmtDate(tr.po_date)} />
-            <FlatRow label="Delivery Date"     value={fmtDate(tr.delivery_date)} />
-            <FlatRow label="Order Book Number" value={tr.order_book_number} />
+            <FlatRow label="Order Book Number" value={tr.order_book_number || order.order_number} />
             <FlatRow label="Customer PO Number" value={customerPONumber} />
-            <div style={{ gridColumn:'span 2' }} />
-            <FlatRow label="Division"          value={tr.division} />
+            <FlatRow label="PO Date"           value={fmtDate(tr.po_date)} />
+            <FlatRow label="Quote Date"        value={fmtDate(tr.quote_date)} />
+            <FlatRow label="Order Date"        value={fmtDate(tr.order_date)} />
+            <FlatRow label="Delivery Date"     value={fmtDate(tr.delivery_date)} />
+            <FlatRow label="Order Type"        value={order.enquiry_order_type || tr.order_type_display || tr.order_type} />
+            <FlatRow label="Division"          value={order.enquiry_division || tr.division} />
             <FlatRow label="Project Type"      value={tr.project_type} />
+            <FlatRow label="Sales Rep"         value={order.sales_rep_name || tr.sales_rep_name} />
+            <FlatRow label="Proposal Engineer" value={order.proposal_engineer_name || tr.proposal_engineer_name} />
           </div>
         </Card>
 

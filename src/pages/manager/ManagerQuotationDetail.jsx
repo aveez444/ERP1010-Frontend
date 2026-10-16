@@ -1114,6 +1114,11 @@ export default function ManagerQuotationDetail() {
             { label: 'Enquiry Type', value: quotation.enquiry_type || '—' },
           ]} />
           <InfoGrid items={[
+            { label: 'Order Type', value: quotation.enquiry_order_type || '—' },
+            { label: 'Division', value: quotation.enquiry_division || '—' },
+            { label: 'Proposal Engineer', value: quotation.proposal_engineer_name || quotation.enquiry_proposal_engineer || '—' },
+          ]} />
+          <InfoGrid items={[
             { label: 'Source of Enquiry', value: quotation.enquiry_source || quotation.source_of_enquiry || '—' },
             { label: 'Due Date', value: quotation.enquiry_due_date || quotation.due_date || '—' },
             { label: 'Target DT Submission', value: quotation.enquiry_target_date || quotation.target_submission_date || '—' },

@@ -1413,7 +1413,12 @@ export default function ManagerQuotationExternalDetail() {
                   <InfoRow label="Enquiry Number" value={enqNum} />
                   <InfoRow label="Product/Item" value={quotation.enquiry_product_name || '—'} />
                   <InfoRow label="Prospective Value" value={prospectiveValue || '—'} />
+                  <InfoRow label="Inside Sales (Reg.)" value={quotation.enquiry_created_by || '—'} />
+                  <InfoRow label="Sales Rep (Site)" value={quotation.sales_rep_name || quotation.enquiry_sales_rep || 'Direct Enquiry'} />
                   <InfoRow label="Enquiry Assigned to" value={assignedName} />
+                  <InfoRow label="Order Type" value={quotation.enquiry_order_type || '—'} />
+                  <InfoRow label="Division" value={quotation.enquiry_division || '—'} />
+                  <InfoRow label="Proposal Engineer" value={quotation.proposal_engineer_name || quotation.enquiry_proposal_engineer || '—'} />
                   <InfoRow label="Enquiry Type" value={quotation.enquiry_type || '—'} />
                   <InfoRow label="Source of Enquiry" value={quotation.enquiry_source || '—'} />
                   <InfoRow label="Region" value={quotation.enquiry_region || customer.region || '—'} />

@@ -573,6 +573,9 @@ export default function EnquiryDetail({ basePath = '/employee/enquiries' }) {
             <InfoRow label="Region" value={getRegionLabel(enquiry.region)} />
             <InfoRow label="Regional Manager" value={enquiry.regional_manager_name || '—'} />
             <InfoRow label="Enquiry Type" value={enquiry.enquiry_type || '—'} />
+            <InfoRow label="Order Type" value={enquiry.order_type || '—'} />
+            <InfoRow label="Division" value={enquiry.division || '—'} />
+            <InfoRow label="Proposal Engineer" value={enquiry.proposal_engineer_name || '—'} />
             <InfoRow label="Source of Enquiry" value={enquiry.source_of_enquiry || '—'} />
             <InfoRow label="Priority" value={enquiry.priority === 'LOW' ? 'Low' : enquiry.priority === 'MEDIUM' ? 'Medium' : enquiry.priority === 'HIGH' ? 'High' : enquiry.priority} />
             <InfoRow label="Due Date" value={enquiry.due_date} />

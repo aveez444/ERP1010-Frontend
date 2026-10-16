@@ -384,6 +384,9 @@ export default function ManagerEnquiryDetail() {
         region: editData.region || null,
         regional_manager: editData.regional_manager || null,
         sales_rep: editData.sales_rep || null,
+        proposal_engineer: editData.proposal_engineer || null,
+        order_type: editData.order_type || '',
+        division: editData.division || '',
         emd_amount: editData.enquiry_type === 'TENDER' && editData.emd_amount ? parseFloat(editData.emd_amount) : null,
         dd_pbg: editData.enquiry_type === 'TENDER' ? editData.dd_pbg : '',
         emd_due_date: editData.enquiry_type === 'TENDER' ? editData.emd_due_date || null : null,
@@ -641,6 +644,26 @@ const fullAddress = addr.address_line || '—'
                   <EditField label="Due Date" value={editData.due_date} onChange={setField('due_date')} type="date" />
                   <EditField label="Target Date Submission" value={editData.target_submission_date} onChange={setField('target_submission_date')} type="date" />
                 </div>
+                {/* Order Type and Division row */}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 13 }}>
+                  <EditField label="Order Type" value={editData.order_type} onChange={setField('order_type')}
+                    options={[
+                      ['', '— Select Order Type —'],
+                      ['SWAS Sampling Systems', 'SWAS Sampling Systems'],
+                      ['Environmental', 'Environmental'],
+                      ['Analytics', 'Analytics'],
+                      ['Steam Engineering', 'Steam Engineering']
+                    ]} />
+                  <EditField label="Division" value={editData.division} onChange={setField('division')}
+                    options={[
+                      ['', '— Select Division —'],
+                      ['LQP', 'LQP'],
+                      ['Engineering', 'Engineering'],
+                      ['Manufacturing', 'Manufacturing'],
+                      ['Services', 'Services'],
+                      ['Trading', 'Trading']
+                    ]} />
+                </div>
                 {/* Region and Regional Manager row - NEW */}
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 13 }}>
                   <EditField label="Region" value={editData.region} onChange={setField('region')}
@@ -664,10 +687,20 @@ const fullAddress = addr.address_line || '—'
                         })
                     ]} />
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 13, borderTop: '1px dashed #e5e7eb', paddingTop: 12 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 13, borderTop: '1px dashed #e5e7eb', paddingTop: 12 }}>
                   <EditField label="Sales Representative (Field / Site)" value={String(editData.sales_rep || '')} onChange={setField('sales_rep')}
                     options={[
                       ['', '— Direct Enquiry (None) —'],
+                      ...users.map(u => {
+                        const uid = String(u.id)
+                        const name = [u.first_name, u.last_name].filter(Boolean).join(' ').trim() || u.username
+                        return [uid, `${name} ${u.role ? `(${u.role})` : ''}`]
+                      })
+                    ]}
+                  />
+                  <EditField label="Proposal Engineer" value={String(editData.proposal_engineer || '')} onChange={setField('proposal_engineer')}
+                    options={[
+                      ['', '— Select Proposal Engineer (Optional) —'],
                       ...users.map(u => {
                         const uid = String(u.id)
                         const name = [u.first_name, u.last_name].filter(Boolean).join(' ').trim() || u.username
@@ -736,6 +769,9 @@ const fullAddress = addr.address_line || '—'
                   <InfoRow label="Regional Manager" value={enquiry.regional_manager_name || '—'} />
                   <InfoRow label="Region" value={getRegionLabel(enquiry.region)} />
                   <InfoRow label="Enquiry Type" value={enquiry.enquiry_type} />
+                  <InfoRow label="Order Type" value={enquiry.order_type || '—'} />
+                  <InfoRow label="Division" value={enquiry.division || '—'} />
+                  <InfoRow label="Proposal Engineer" value={enquiry.proposal_engineer_name || '—'} />
                   <InfoRow label="Source of Enquiry" value={enquiry.source_of_enquiry} />
                   <InfoRow label="Priority" value={PRIORITY_LABELS[enquiry.priority] || enquiry.priority} />
                   <InfoRow label="Due Date" value={enquiry.due_date ? fmtDate(enquiry.due_date) : null} />
