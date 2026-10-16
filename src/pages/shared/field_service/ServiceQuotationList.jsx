@@ -97,15 +97,16 @@ export default function ServiceQuotationList({ role = 'manager' }) {
         <button
           onClick={() => navigate(`${basePath}/enquiries`)}
           style={{
-            background: '#2563eb',
-            color: '#fff',
+            background: '#fff',
+            color: PRIMARY,
             border: 'none',
-            borderRadius: 8,
-            padding: '10px 18px',
-            fontSize: 13,
+            borderRadius: 10,
+            padding: '11px 22px',
+            fontSize: 13.5,
             fontWeight: 700,
             cursor: 'pointer',
-            boxShadow: '0 2px 8px rgba(37,99,235,0.3)',
+            boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+            fontFamily: FONT,
           }}
         >
           Select Enquiry to Quote →
@@ -120,23 +121,23 @@ export default function ServiceQuotationList({ role = 'manager' }) {
         </div>
 
         <div style={{ background: '#fff', padding: '16px 20px', borderRadius: 12, border: `1px solid ${BORDER}` }}>
-          <div style={{ fontSize: 12, color: '#c8860a', fontWeight: 600 }}>Under Review</div>
-          <div style={{ fontSize: 24, fontWeight: 800, color: '#c8860a', marginTop: 4 }}>{underReviewCount}</div>
+          <div style={{ fontSize: 12, color: '#64748b', fontWeight: 600 }}>Under Review</div>
+          <div style={{ fontSize: 24, fontWeight: 800, color: PRIMARY, marginTop: 4 }}>{underReviewCount}</div>
         </div>
 
         <div style={{ background: '#fff', padding: '16px 20px', borderRadius: 12, border: `1px solid ${BORDER}` }}>
-          <div style={{ fontSize: 12, color: '#0a9e6e', fontWeight: 600 }}>Approved by Mgr</div>
-          <div style={{ fontSize: 24, fontWeight: 800, color: '#0a9e6e', marginTop: 4 }}>{approvedCount}</div>
+          <div style={{ fontSize: 12, color: '#64748b', fontWeight: 600 }}>Approved by Mgr</div>
+          <div style={{ fontSize: 24, fontWeight: 800, color: PRIMARY, marginTop: 4 }}>{approvedCount}</div>
         </div>
 
         <div style={{ background: '#fff', padding: '16px 20px', borderRadius: 12, border: `1px solid ${BORDER}` }}>
-          <div style={{ fontSize: 12, color: '#7e22ce', fontWeight: 600 }}>Accepted by Client</div>
-          <div style={{ fontSize: 24, fontWeight: 800, color: '#7e22ce', marginTop: 4 }}>{acceptedCount}</div>
+          <div style={{ fontSize: 12, color: '#64748b', fontWeight: 600 }}>Accepted by Client</div>
+          <div style={{ fontSize: 24, fontWeight: 800, color: PRIMARY, marginTop: 4 }}>{acceptedCount}</div>
         </div>
 
         <div style={{ background: '#fff', padding: '16px 20px', borderRadius: 12, border: `1px solid ${BORDER}` }}>
-          <div style={{ fontSize: 12, color: '#0369a1', fontWeight: 600 }}>Pipeline Value</div>
-          <div style={{ fontSize: 20, fontWeight: 800, color: '#0369a1', marginTop: 6 }}>{fmtAmt(pipelineValue)}</div>
+          <div style={{ fontSize: 12, color: '#64748b', fontWeight: 600 }}>Pipeline Value</div>
+          <div style={{ fontSize: 20, fontWeight: 800, color: PRIMARY, marginTop: 6 }}>{fmtAmt(pipelineValue)}</div>
         </div>
       </div>
 
@@ -200,18 +201,18 @@ export default function ServiceQuotationList({ role = 'manager' }) {
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
               <thead>
-                <tr style={{ background: '#f8fafc', borderBottom: `1px solid ${BORDER}`, textAlign: 'left', color: '#64748b', fontSize: 11, textTransform: 'uppercase' }}>
-                  <th style={{ padding: '12px 16px' }}>Quotation #</th>
-                  <th style={{ padding: '12px 16px' }}>Date</th>
-                  <th style={{ padding: '12px 16px' }}>Customer</th>
-                  <th style={{ padding: '12px 16px' }}>Enquiry #</th>
-                  <th style={{ padding: '12px 16px' }}>Services</th>
-                  <th style={{ padding: '12px 16px' }}>Spares</th>
-                  <th style={{ padding: '12px 16px' }}>Grand Total</th>
-                  <th style={{ padding: '12px 16px' }}>Review Status</th>
-                  <th style={{ padding: '12px 16px' }}>Client Status</th>
-                  <th style={{ padding: '12px 16px' }}>Order Ack (SOA)</th>
-                  <th style={{ padding: '12px 16px', textAlign: 'right' }}>Actions</th>
+                <tr style={{ background: PRIMARY, color: '#e2e8f0', textAlign: 'left', fontSize: 11.5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  <th style={{ padding: '13px 16px', borderRadius: '8px 0 0 0', fontWeight: 600 }}>Quotation #</th>
+                  <th style={{ padding: '13px 16px', fontWeight: 600 }}>Date</th>
+                  <th style={{ padding: '13px 16px', fontWeight: 600 }}>Customer</th>
+                  <th style={{ padding: '13px 16px', fontWeight: 600 }}>Enquiry #</th>
+                  <th style={{ padding: '13px 16px', fontWeight: 600 }}>Services</th>
+                  <th style={{ padding: '13px 16px', fontWeight: 600 }}>Spares</th>
+                  <th style={{ padding: '13px 16px', fontWeight: 600 }}>Grand Total</th>
+                  <th style={{ padding: '13px 16px', fontWeight: 600 }}>Review Status</th>
+                  <th style={{ padding: '13px 16px', fontWeight: 600 }}>Client Status</th>
+                  <th style={{ padding: '13px 16px', fontWeight: 600 }}>Order Ack (SOA)</th>
+                  <th style={{ padding: '13px 16px', textAlign: 'right', borderRadius: '0 8px 0 0', fontWeight: 600 }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -293,7 +294,7 @@ export default function ServiceQuotationList({ role = 'manager' }) {
                               cursor: 'pointer',
                             }}
                           >
-                            ✓ {q.soa_number || 'SOA'}
+                            {q.soa_number || 'SOA'}
                           </button>
                         ) : (
                           <span style={{ color: '#94a3b8', fontSize: 12 }}>—</span>

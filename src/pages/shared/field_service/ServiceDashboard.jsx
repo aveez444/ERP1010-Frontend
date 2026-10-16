@@ -28,14 +28,13 @@ export default function ServiceDashboard({ role = 'manager' }) {
     openTickets: 0,
     unassignedTickets: 0,
     slaBreachedTickets: 0,
-    pendingVisits: 0,
-    approvedVisitsCount: 0,
+    pendingApprovalTickets: 0,
     unprofitableContracts: 0,
     regionLoads: {},
   })
 
   const [urgentTickets, setUrgentTickets] = useState([])
-  const [pendingVisits, setPendingVisits] = useState([])
+  const [pendingApprovalTickets, setPendingApprovalTickets] = useState([])
   const [profitabilityData, setProfitabilityData] = useState([])
   const [selectedRegion, setSelectedRegion] = useState('ALL')
 
@@ -50,7 +49,7 @@ export default function ServiceDashboard({ role = 'manager' }) {
         api.get('/field-service/contracts/'),
         api.get('/field-service/tickets/'),
         api.get('/field-service/visits/'),
-        api.get('/field-service/contracts/profitability-report/').catch(() => ({ data: [] })),
+        api.get('/field-service/contracts/profitability_report/').catch(() => ({ data: [] })),
         api.get('/field-service/engineers/').catch(() => ({ data: [] })),
       ])
 
@@ -63,12 +62,10 @@ export default function ServiceDashboard({ role = 'manager' }) {
       const activeContracts = contracts.filter(c => c.status === 'ACTIVE')
       const totalContractValue = activeContracts.reduce((sum, c) => sum + parseFloat(c.contract_value || 0), 0)
 
-      const openTicketsList = tickets.filter(t => !['RESOLVED', 'CLOSED', 'CANCELLED'].includes(t.status))
+      const openTicketsList = tickets.filter(t => !['CLOSED', 'CANCELLED'].includes(t.status))
       const unassigned = openTicketsList.filter(t => !t.assigned_engineer)
       const slaBreached = openTicketsList.filter(t => t.is_sla_breached)
-
-      const pendingVisitsList = visits.filter(v => v.status === 'SUBMITTED')
-      const approvedVisitsList = visits.filter(v => v.status === 'APPROVED')
+      const awaitingApproval = tickets.filter(t => t.status === 'RESOLVED')
 
       const unprofitable = profitList.filter(p => p.margin_percent < 0)
 
@@ -84,14 +81,13 @@ export default function ServiceDashboard({ role = 'manager' }) {
         openTickets: openTicketsList.length,
         unassignedTickets: unassigned.length,
         slaBreachedTickets: slaBreached.length,
-        pendingVisits: pendingVisitsList.length,
-        approvedVisitsCount: approvedVisitsList.length,
+        pendingApprovalTickets: awaitingApproval.length,
         unprofitableContracts: unprofitable.length,
         regionLoads: rLoads,
       })
 
       setUrgentTickets(openTicketsList.slice(0, 6))
-      setPendingVisits(pendingVisitsList.slice(0, 6))
+      setPendingApprovalTickets(awaitingApproval.slice(0, 6))
       setProfitabilityData(profitList.slice(0, 5))
     } catch (err) {
       console.error('Error fetching field service dashboard data:', err)
@@ -210,12 +206,12 @@ export default function ServiceDashboard({ role = 'manager' }) {
         </div>
 
         <div style={{ background: '#fff', padding: '18px 20px', borderRadius: 12, border: `1px solid ${BORDER}`, boxShadow: '0 1px 4px rgba(0,0,0,0.04)' }}>
-          <div style={{ fontSize: 12, fontWeight: 600, color: '#64748b' }}>Pending Visit Approvals</div>
-          <div style={{ fontSize: 24, fontWeight: 800, color: stats.pendingVisits > 0 ? '#ea580c' : PRIMARY, marginTop: 4 }}>
-            {loading ? '…' : stats.pendingVisits}
+          <div style={{ fontSize: 12, fontWeight: 600, color: '#64748b' }}>Tickets Awaiting Approval</div>
+          <div style={{ fontSize: 24, fontWeight: 800, color: stats.pendingApprovalTickets > 0 ? '#ea580c' : PRIMARY, marginTop: 4 }}>
+            {loading ? '…' : stats.pendingApprovalTickets}
           </div>
           <div style={{ fontSize: 12, color: '#64748b', fontWeight: 500, marginTop: 4 }}>
-            Awaiting manager sign-off
+            Resolved tickets awaiting manager closure
           </div>
         </div>
 
@@ -255,7 +251,7 @@ export default function ServiceDashboard({ role = 'manager' }) {
         }}
       >
         <div style={{ fontSize: 13, fontWeight: 700, color: PRIMARY, marginRight: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span>🌐 Region Workload:</span>
+          <span>Region Workload:</span>
         </div>
 
         <button
@@ -401,7 +397,7 @@ export default function ServiceDashboard({ role = 'manager' }) {
                           </span>
                         </td>
                         <td style={{ padding: '10px 10px', color: t.assigned_engineer_name ? '#1e293b' : '#dc2626' }}>
-                          {t.assigned_engineer_name || '⚠️ Unassigned'}
+                          {t.assigned_engineer_name || 'Unassigned'}
                         </td>
                         <td style={{ padding: '10px 10px' }}>
                           <button
@@ -431,17 +427,17 @@ export default function ServiceDashboard({ role = 'manager' }) {
           )}
         </div>
 
-        {/* Pending Visit Approvals Card */}
+        {/* Tickets Awaiting Approval Card */}
         <div style={{ background: '#fff', borderRadius: 14, border: `1px solid ${BORDER}`, padding: 22 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
             <div>
               <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: PRIMARY }}>
-                Visits Awaiting Approval ({pendingVisits.length})
+                Tickets Awaiting Approval ({pendingApprovalTickets.length})
               </h2>
-              <span style={{ fontSize: 12, color: '#64748b' }}>Field logs submitted by engineers requiring verification</span>
+              <span style={{ fontSize: 12, color: '#64748b' }}>Resolved tickets submitted by field engineers for manager sign-off and closure</span>
             </div>
             <button
-              onClick={() => navigate(`${basePath}/visits`)}
+              onClick={() => navigate(`${basePath}/tickets?status=RESOLVED`)}
               style={{
                 background: 'none',
                 border: 'none',
@@ -451,86 +447,71 @@ export default function ServiceDashboard({ role = 'manager' }) {
                 cursor: 'pointer',
               }}
             >
-              View All Visits →
+              View All Resolved →
             </button>
           </div>
 
-          {pendingVisits.length === 0 ? (
+          {pendingApprovalTickets.length === 0 ? (
             <div style={{ padding: '36px 0', textAlign: 'center', color: '#0a9e6e', fontSize: 13 }}>
-              ✅ All submitted visit logs are reviewed and approved!
+              ✔ All resolved tickets are reviewed and closed. No pending approvals.
             </div>
           ) : (
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
                 <thead>
                   <tr style={{ borderBottom: `2px solid ${BORDER}`, textAlign: 'left', color: '#64748b', fontSize: 11, textTransform: 'uppercase' }}>
-                    <th style={{ padding: '8px 10px' }}>Visit #</th>
-                    <th style={{ padding: '8px 10px' }}>Engineer</th>
-                    <th style={{ padding: '8px 10px' }}>Effort</th>
-                    <th style={{ padding: '8px 10px' }}>Actual Cost</th>
+                    <th style={{ padding: '8px 10px' }}>Ticket #</th>
+                    <th style={{ padding: '8px 10px' }}>Customer & Site</th>
+                    <th style={{ padding: '8px 10px' }}>Lead Engineer</th>
+                    <th style={{ padding: '8px 10px' }}>Resolution Summary</th>
                     <th style={{ padding: '8px 10px' }}>Action</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {pendingVisits.map(v => (
+                  {pendingApprovalTickets.map(t => (
                     <tr
-                      key={v.id}
+                      key={t.id}
                       style={{ borderBottom: `1px solid ${BORDER}`, cursor: 'pointer' }}
-                      onClick={() => navigate(`${basePath}/visits/${v.id}`)}
+                      onClick={() => navigate(`${basePath}/tickets/${t.id}`)}
                     >
                       <td style={{ padding: '10px 10px', fontWeight: 600, color: PRIMARY }}>
-                        {v.visit_number}
-                        <div style={{ fontSize: 11, color: '#64748b' }}>{fmtDate(v.created_at)}</div>
+                        {t.ticket_number}
+                        <div style={{ fontSize: 11, color: '#64748b' }}>{fmtDate(t.created_at)}</div>
                       </td>
                       <td style={{ padding: '10px 10px' }}>
-                        <div style={{ fontWeight: 600 }}>{v.engineer_name || 'Engineer'}</div>
-                        <div style={{ fontSize: 11, color: '#64748b' }}>Rating: {v.customer_rating ? `${v.customer_rating}★` : '—'}</div>
+                        <div style={{ fontWeight: 600 }}>{t.customer_name}</div>
+                        <div style={{ fontSize: 11, color: '#64748b' }}>{t.site_location || t.region || 'Plant Site'}</div>
                       </td>
                       <td style={{ padding: '10px 10px' }}>
-                        <span style={{ fontWeight: 600 }}>{v.man_days_consumed} days</span>
-                        <div style={{ fontSize: 11, color: '#64748b' }}>{v.travel_hours || 0}h travel</div>
+                        <span style={{ fontWeight: 600 }}>{t.assigned_engineer_name || 'Unassigned'}</span>
                       </td>
-                      <td style={{ padding: '10px 10px', fontWeight: 600, color: '#1e293b' }}>
-                        {fmtAmt(v.visit_cost || 0)}
-                      </td>
-                      <td style={{ padding: '10px 10px' }}>
-                        <div style={{ display: 'flex', gap: 6 }}>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              handleQuickApproveVisit(v.id)
-                            }}
-                            style={{
-                              background: '#e6fff5',
-                              color: '#0a9e6e',
-                              border: '1px solid #bbf7d0',
-                              borderRadius: 4,
-                              padding: '4px 8px',
-                              fontSize: 11,
-                              fontWeight: 700,
-                              cursor: 'pointer',
-                            }}
-                          >
-                            Approve
-                          </button>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              navigate(`${basePath}/visits/${v.id}`)
-                            }}
-                            style={{
-                              background: '#f1f5f9',
-                              border: 'none',
-                              borderRadius: 4,
-                              padding: '4px 8px',
-                              fontSize: 11,
-                              fontWeight: 600,
-                              cursor: 'pointer',
-                            }}
-                          >
-                            Review
-                          </button>
+                      <td style={{ padding: '10px 10px', color: '#475569', maxWidth: 220 }}>
+                        <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 12 }}>
+                          {t.resolution_summary || 'Submitted for manager review.'}
                         </div>
+                      </td>
+                      <td style={{ padding: '10px 10px' }}>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            navigate(`${basePath}/tickets/${t.id}`)
+                          }}
+                          style={{
+                            background: '#eff6ff',
+                            color: '#1d4ed8',
+                            border: '1px solid #bfdbfe',
+                            borderRadius: 6,
+                            padding: '5px 10px',
+                            fontSize: 11.5,
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                          }}
+                        >
+                          Review Ticket →
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -604,7 +585,7 @@ export default function ServiceDashboard({ role = 'manager' }) {
                             fontSize: 11,
                           }}
                         >
-                          {p.margin_percent}% {isNegative ? '⚠️ RED-FLAG' : ''}
+                          {p.margin_percent}% {isNegative ? ' (Loss)' : ''}
                         </span>
                       </td>
                       <td style={{ padding: '10px 10px' }}>

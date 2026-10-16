@@ -105,7 +105,7 @@ export default function EngineerList({ role = 'manager' }) {
             fontWeight: 700,
           }}
         >
-          ✓ {successToast}
+          {successToast}
         </div>
       )}
 
@@ -300,7 +300,7 @@ export default function EngineerList({ role = 'manager' }) {
                                 cursor: 'pointer',
                               }}
                             >
-                              ✏️ Quick Edit
+                              Quick Edit
                             </button>
                           )}
                           <button

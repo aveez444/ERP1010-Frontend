@@ -201,16 +201,15 @@ const buildNavModules = (role) => {
 
   const salesAndMarketing = {
     moduleLabel: 'Sales & Marketing',
-    modulePath: `/${r}`,
     items: [
       { label: 'Dashboard', path: `/${r}/dashboard`, icon: Icons.dashboard },
       { label: 'Customers', path: `/${r}/customers`, icon: Icons.customers },
       { label: 'Enquiries', path: `/${r}/enquiries`, icon: Icons.enquiries },
-      { label: 'Quotations', path: `/${r}/quotations`, icon: Icons.quotations },
+      { label: 'Quotations', path: `/${r}/quotations`, extraPaths: [`/${r}/quotation-data`, `/${r}/print-preview`], icon: Icons.quotations },
       { label: 'Products', path: `/${r}/products`, icon: Icons.products },
       { label: 'Order Acknowledgements', path: `/${r}/order-acknowledgements`, icon: Icons.orderAck },
       { label: 'Orders', path: `/${r}/orders`, icon: Icons.orders },
-      { label: 'Proforma Invoice', path: `/${r}/proforma-invoice`, icon: Icons.proforma },
+      { label: 'Proforma Invoice', path: `/${r}/proforma-invoice`, extraPaths: [`/${r}/proforma-invoices`], icon: Icons.proforma },
       ...(role === 'manager' ? [{ label: 'Permissions', path: `/${r}/permissions`, icon: Icons.permissions }] : []),
       {
         label: 'Reports',
@@ -509,21 +508,42 @@ export default function Sidebar({ role = 'employee' }) {
 
   const navModules = buildNavModules(role)
 
-  // Auto-expand modules based on current route
-  useEffect(() => {
-    const newOpenModules = { ...openModules }
-    let changed = false
+  const isPathMatch = (currentPath, targetPath) => {
+    if (!targetPath) return false
+    return currentPath === targetPath || currentPath.startsWith(targetPath + '/')
+  }
 
-    navModules.forEach((module) => {
-      const isActive = moduleIsActive(module.items) || (module.modulePath && location.pathname.startsWith(module.modulePath))
-      if (isActive && !newOpenModules[module.moduleLabel]) {
-        newOpenModules[module.moduleLabel] = true
-        changed = true
+  const isModuleActive = (module) => {
+    const rolePrefix = `/${role === 'manager' ? 'manager' : 'employee'}`
+    // If the module has a specific modulePath (e.g. /employee/field-service, /employee/logistics)
+    // and it's NOT the base role prefix (/employee or /manager)
+    if (module.modulePath && module.modulePath !== rolePrefix) {
+      if (isPathMatch(location.pathname, module.modulePath)) {
+        return true
       }
-    })
+    }
 
-    if (changed) {
-      setOpenModules(newOpenModules)
+    // Check items within the module
+    return module.items?.some(item => {
+      if (isPathMatch(location.pathname, item.path)) return true
+      if (item.extraPaths?.some(ep => isPathMatch(location.pathname, ep))) return true
+      if (item.children) {
+        return item.children.some(child => isPathMatch(location.pathname, child.path))
+      }
+      return false
+    })
+  }
+
+  // Auto-expand active module based on current route
+  useEffect(() => {
+    const activeModule = navModules.find(m => isModuleActive(m))
+    if (activeModule) {
+      setOpenModules(prev => {
+        if (prev[activeModule.moduleLabel] && Object.values(prev).filter(Boolean).length === 1) {
+          return prev
+        }
+        return { [activeModule.moduleLabel]: true }
+      })
     }
   }, [location.pathname])
 
@@ -535,7 +555,7 @@ export default function Sidebar({ role = 'employee' }) {
     navModules.forEach((module) => {
       module.items.forEach((item) => {
         if (item.children) {
-          const isActive = item.children.some(c => location.pathname.startsWith(c.path))
+          const isActive = item.children.some(c => isPathMatch(location.pathname, c.path))
           if (isActive && !newOpenGroups[item.label]) {
             newOpenGroups[item.label] = true
             changed = true
@@ -554,18 +574,20 @@ export default function Sidebar({ role = 'employee' }) {
     navigate('/login')
   }
 
-  const toggleModule = (label) => setOpenModules(p => ({ ...p, [label]: !p[label] }))
+  const toggleModule = (label) => {
+    setOpenModules(prev => {
+      const isCurrentlyOpen = !!prev[label]
+      if (isCurrentlyOpen) {
+        return { ...prev, [label]: false }
+      }
+      return { [label]: true }
+    })
+  }
+
   const toggleGroup = (label) => setOpenGroups(p => ({ ...p, [label]: !p[label] }))
 
   const groupIsActive = (children) =>
-    children?.some(c => location.pathname.startsWith(c.path))
-
-  const moduleIsActive = (items) =>
-    items.some(item =>
-      item.path
-        ? location.pathname.startsWith(item.path)
-        : item.children?.some(c => location.pathname.startsWith(c.path))
-    )
+    children?.some(c => isPathMatch(location.pathname, c.path))
 
   /* ── Renders a single nav item (may have sub-children) ── */
   const renderItem = (item) => {
@@ -748,7 +770,7 @@ export default function Sidebar({ role = 'employee' }) {
       <nav style={{ flex: 1, padding: '4px 8px', overflowY: 'auto', overflowX: 'hidden' }}>
         {navModules.map((module) => {
           const isModuleOpen = !!openModules[module.moduleLabel]
-          const hasModuleActive = moduleIsActive(module.items)
+          const hasModuleActive = isModuleActive(module)
 
           return (
             <div key={module.moduleLabel} style={{ marginBottom: 4 }}>

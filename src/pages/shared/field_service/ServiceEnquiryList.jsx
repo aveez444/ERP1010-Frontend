@@ -161,15 +161,15 @@ export default function ServiceEnquiryList({ role = 'manager' }) {
         <button
           onClick={() => setShowCreateModal(true)}
           style={{
-            background: '#2563eb',
-            color: '#fff',
+            background: '#fff',
+            color: PRIMARY,
             border: 'none',
             borderRadius: 8,
             padding: '10px 20px',
             fontSize: 13,
             fontWeight: 700,
             cursor: 'pointer',
-            boxShadow: '0 2px 8px rgba(37,99,235,0.3)',
+            boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
             display: 'flex',
             alignItems: 'center',
             gap: 8,
@@ -187,23 +187,23 @@ export default function ServiceEnquiryList({ role = 'manager' }) {
         </div>
 
         <div style={{ background: '#fff', padding: '16px 20px', borderRadius: 12, border: `1px solid ${BORDER}` }}>
-          <div style={{ fontSize: 12, color: '#2563eb', fontWeight: 600 }}>New (Unquoted)</div>
-          <div style={{ fontSize: 24, fontWeight: 800, color: '#2563eb', marginTop: 4 }}>{newCount}</div>
+          <div style={{ fontSize: 12, color: '#64748b', fontWeight: 600 }}>New (Unquoted)</div>
+          <div style={{ fontSize: 24, fontWeight: 800, color: PRIMARY, marginTop: 4 }}>{newCount}</div>
         </div>
 
         <div style={{ background: '#fff', padding: '16px 20px', borderRadius: 12, border: `1px solid ${BORDER}` }}>
-          <div style={{ fontSize: 12, color: '#7e22ce', fontWeight: 600 }}>Quoted / Review</div>
-          <div style={{ fontSize: 24, fontWeight: 800, color: '#7e22ce', marginTop: 4 }}>{quotedCount}</div>
+          <div style={{ fontSize: 12, color: '#64748b', fontWeight: 600 }}>Quoted / Review</div>
+          <div style={{ fontSize: 24, fontWeight: 800, color: PRIMARY, marginTop: 4 }}>{quotedCount}</div>
         </div>
 
         <div style={{ background: '#fff', padding: '16px 20px', borderRadius: 12, border: `1px solid ${BORDER}` }}>
-          <div style={{ fontSize: 12, color: '#059669', fontWeight: 600 }}>PO Received / Won</div>
-          <div style={{ fontSize: 24, fontWeight: 800, color: '#059669', marginTop: 4 }}>{poCount}</div>
+          <div style={{ fontSize: 12, color: '#64748b', fontWeight: 600 }}>PO Received / Won</div>
+          <div style={{ fontSize: 24, fontWeight: 800, color: PRIMARY, marginTop: 4 }}>{poCount}</div>
         </div>
 
         <div style={{ background: '#fff', padding: '16px 20px', borderRadius: 12, border: `1px solid ${BORDER}` }}>
-          <div style={{ fontSize: 12, color: '#ea580c', fontWeight: 600 }}>From On-Site Visits</div>
-          <div style={{ fontSize: 24, fontWeight: 800, color: '#ea580c', marginTop: 4 }}>{visitReqCount}</div>
+          <div style={{ fontSize: 12, color: '#64748b', fontWeight: 600 }}>From On-Site Visits</div>
+          <div style={{ fontSize: 24, fontWeight: 800, color: PRIMARY, marginTop: 4 }}>{visitReqCount}</div>
         </div>
       </div>
 
@@ -265,15 +265,15 @@ export default function ServiceEnquiryList({ role = 'manager' }) {
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
               <thead>
-                <tr style={{ background: '#f8fafc', borderBottom: `1px solid ${BORDER}`, textAlign: 'left', color: '#64748b', fontSize: 11, textTransform: 'uppercase' }}>
-                  <th style={{ padding: '12px 16px' }}>Enquiry #</th>
-                  <th style={{ padding: '12px 16px' }}>Date</th>
-                  <th style={{ padding: '12px 16px' }}>Customer</th>
-                  <th style={{ padding: '12px 16px' }}>Subject / Scope</th>
-                  <th style={{ padding: '12px 16px' }}>Origin</th>
-                  <th style={{ padding: '12px 16px' }}>Est. Value</th>
-                  <th style={{ padding: '12px 16px' }}>Status</th>
-                  <th style={{ padding: '12px 16px', textAlign: 'right' }}>Actions</th>
+                <tr style={{ background: PRIMARY, color: '#e2e8f0', textAlign: 'left', fontSize: 11.5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  <th style={{ padding: '13px 16px', borderRadius: '8px 0 0 0', fontWeight: 600 }}>Enquiry #</th>
+                  <th style={{ padding: '13px 16px', fontWeight: 600 }}>Date</th>
+                  <th style={{ padding: '13px 16px', fontWeight: 600 }}>Customer</th>
+                  <th style={{ padding: '13px 16px', fontWeight: 600 }}>Subject / Scope</th>
+                  <th style={{ padding: '13px 16px', fontWeight: 600 }}>Origin</th>
+                  <th style={{ padding: '13px 16px', fontWeight: 600 }}>Est. Value</th>
+                  <th style={{ padding: '13px 16px', fontWeight: 600 }}>Status</th>
+                  <th style={{ padding: '13px 16px', textAlign: 'right', borderRadius: '0 8px 0 0', fontWeight: 600 }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -377,7 +377,7 @@ export default function ServiceEnquiryList({ role = 'manager' }) {
                                 whiteSpace: 'nowrap',
                               }}
                             >
-                              ⚡ Quote
+                              Generate Quote
                             </button>
                           )}
                         </div>
@@ -404,7 +404,7 @@ export default function ServiceEnquiryList({ role = 'manager' }) {
                 onClick={() => setShowCreateModal(false)}
                 style={{ background: 'none', border: 'none', fontSize: 20, cursor: 'pointer', color: '#64748b' }}
               >
-                ✕
+                &times;
               </button>
             </div>
 

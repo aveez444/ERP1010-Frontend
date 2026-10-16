@@ -119,7 +119,7 @@ export default function ServiceProfitability({ role = 'manager' }) {
             {negativeCount}
           </div>
           <div style={{ fontSize: 11, color: negativeCount > 0 ? '#dc2626' : '#0a9e6e', fontWeight: 600, marginTop: 2 }}>
-            {negativeCount > 0 ? '⚠️ Action needed on negative margin' : 'All contracts profitable'}
+            {negativeCount > 0 ? 'Action needed on negative margin' : 'All contracts profitable'}
           </div>
         </div>
       </div>
@@ -135,7 +135,7 @@ export default function ServiceProfitability({ role = 'manager' }) {
                 checked={onlyNegative}
                 onChange={e => setOnlyNegative(e.target.checked)}
               />
-              <span>⚠️ Show Only Negative Margins (Red-Flags)</span>
+              <span>Show Only Negative Margins (Red-Flags)</span>
             </label>
 
             <select
@@ -227,7 +227,7 @@ export default function ServiceProfitability({ role = 'manager' }) {
                         <span style={{ fontWeight: 600 }}>{item.man_days_consumed} / {item.man_days_sold} days</span>
                         {item.is_overrun && (
                           <div style={{ color: '#dc2626', fontSize: 10, fontWeight: 700 }}>
-                            ⚠️ OVERRUN
+                            OVERRUN
                           </div>
                         )}
                       </td>
@@ -251,7 +251,7 @@ export default function ServiceProfitability({ role = 'manager' }) {
                             gap: 4,
                           }}
                         >
-                          {item.margin_percent}% {isNegative ? '⚠️ RED-FLAG' : ''}
+                          {item.margin_percent}% {isNegative ? ' (Loss)' : ''}
                         </span>
                       </td>
                       <td style={{ padding: '14px' }}>

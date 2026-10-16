@@ -274,7 +274,7 @@ export default function ServiceQuotationDetail({ role = 'manager' }) {
                   onClick={() => navigate(`${basePath}/soa/${quotation.soa_id}`)}
                   style={{ background: '#e6fff5', color: '#0a9e6e', padding: '3px 10px', borderRadius: 12, fontWeight: 700, fontSize: 11, cursor: 'pointer', border: '1px solid #a7f3d0' }}
                 >
-                  ✓ Linked SOA: {quotation.soa_number}
+                  Linked SOA: {quotation.soa_number}
                 </span>
               )}
             </div>
@@ -298,6 +298,24 @@ export default function ServiceQuotationDetail({ role = 'manager' }) {
 
           {/* Action Button Group */}
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <button
+              onClick={() => window.print()}
+              style={{
+                background: '#fff',
+                border: `1.5px solid ${BORDER}`,
+                color: '#334155',
+                borderRadius: 8,
+                padding: '8px 14px',
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              Print Quotation
+            </button>
             {/* Manager Review Actions */}
             {isManager && quotation.review_status === 'UNDER_REVIEW' && (
               <>
@@ -306,7 +324,7 @@ export default function ServiceQuotationDetail({ role = 'manager' }) {
                   onClick={handleApprove}
                   style={{ background: '#059669', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 16px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
                 >
-                  ✓ Approve Quote
+                  Approve Quote
                 </button>
                 <button
                   disabled={actionInProgress}
@@ -316,7 +334,7 @@ export default function ServiceQuotationDetail({ role = 'manager' }) {
                   }}
                   style={{ background: '#dc2626', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 16px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
                 >
-                  ✕ Reject Quote
+                  Reject Quote
                 </button>
               </>
             )}
@@ -328,7 +346,7 @@ export default function ServiceQuotationDetail({ role = 'manager' }) {
                 onClick={handleSendToClient}
                 style={{ background: '#2563eb', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 16px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
               >
-                ✉ Mark Sent to Customer
+                Mark Sent to Customer
               </button>
             )}
 
@@ -340,7 +358,7 @@ export default function ServiceQuotationDetail({ role = 'manager' }) {
                     onClick={handleMarkNegotiating}
                     style={{ background: '#d97706', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 14px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
                   >
-                    💬 Record Negotiation
+                    Record Negotiation
                   </button>
                 )}
                 <button
@@ -348,7 +366,7 @@ export default function ServiceQuotationDetail({ role = 'manager' }) {
                   onClick={() => setShowAcceptModal(true)}
                   style={{ background: '#059669', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 16px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
                 >
-                  ★ Record Acceptance & PO
+                  Record Acceptance & PO
                 </button>
               </>
             )}
@@ -360,7 +378,7 @@ export default function ServiceQuotationDetail({ role = 'manager' }) {
                 onClick={handleGenerateSOA}
                 style={{ background: '#7e22ce', color: '#fff', border: 'none', borderRadius: 8, padding: '10px 18px', fontSize: 13, fontWeight: 800, cursor: 'pointer', boxShadow: '0 2px 8px rgba(126,34,206,0.3)' }}
               >
-                ⚡ Generate Service OA (SOA)
+                Generate Service OA (SOA)
               </button>
             )}
           </div>
@@ -433,17 +451,17 @@ export default function ServiceQuotationDetail({ role = 'manager' }) {
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
               <thead>
-                <tr style={{ background: '#f8fafc', borderBottom: `1px solid ${BORDER}`, textAlign: 'left', color: '#64748b', fontSize: 11, textTransform: 'uppercase' }}>
-                  <th style={{ padding: '10px 14px' }}>Type</th>
-                  <th style={{ padding: '10px 14px' }}>Item & Description</th>
-                  <th style={{ padding: '10px 14px' }}>SAC / HSN</th>
-                  <th style={{ padding: '10px 14px' }}>Qty</th>
-                  <th style={{ padding: '10px 14px' }}>Unit</th>
-                  <th style={{ padding: '10px 14px' }}>Unit Price (₹)</th>
-                  <th style={{ padding: '10px 14px' }}>Tax %</th>
-                  <th style={{ padding: '10px 14px' }}>Tax (₹)</th>
-                  <th style={{ padding: '10px 14px' }}>Total (₹)</th>
-                  {canEditLines && <th style={{ padding: '10px 14px', textAlign: 'right' }}>Action</th>}
+                <tr style={{ background: PRIMARY, color: '#e2e8f0', textAlign: 'left', fontSize: 11.5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  <th style={{ padding: '12px 14px', borderRadius: '8px 0 0 0', fontWeight: 600 }}>Type</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>Item & Description</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>SAC / HSN</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>Qty</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>Unit</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>Unit Price (₹)</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>Tax %</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>Tax (₹)</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>Total (₹)</th>
+                  {canEditLines && <th style={{ padding: '12px 14px', textAlign: 'right', borderRadius: '0 8px 0 0', fontWeight: 600 }}>Action</th>}
                 </tr>
               </thead>
               <tbody>
@@ -493,7 +511,7 @@ export default function ServiceQuotationDetail({ role = 'manager' }) {
                             onClick={() => handleRemoveLineItem(idx)}
                             style={{ background: 'none', border: 'none', color: '#dc2626', fontSize: 16, cursor: 'pointer', padding: 0 }}
                           >
-                            ✕
+                            &times;
                           </button>
                         </td>
                       )}
@@ -567,7 +585,7 @@ export default function ServiceQuotationDetail({ role = 'manager' }) {
           <div style={{ background: '#fff', borderRadius: 14, padding: 24, width: 520, maxWidth: '94%' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
               <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: PRIMARY }}>Add Quotation Line Item</h3>
-              <button onClick={() => setShowAddLineModal(false)} style={{ background: 'none', border: 'none', fontSize: 18, cursor: 'pointer', color: '#64748b' }}>✕</button>
+              <button onClick={() => setShowAddLineModal(false)} style={{ background: 'none', border: 'none', fontSize: 18, cursor: 'pointer', color: '#64748b' }}>&times;</button>
             </div>
 
             {/* Line Type Toggle */}

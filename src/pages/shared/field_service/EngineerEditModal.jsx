@@ -194,7 +194,7 @@ export default function EngineerEditModal({ isOpen, onClose, engineer, onSaveSuc
               justifyContent: 'center',
             }}
           >
-            ✕
+            &times;
           </button>
         </div>
 
@@ -336,7 +336,7 @@ export default function EngineerEditModal({ isOpen, onClose, engineer, onSaveSuc
                       gap: 4,
                     }}
                   >
-                    {r} {isPrimary ? '(Primary)' : isSelected ? '✓' : '+'}
+                    {r} {isPrimary ? '(Primary)' : isSelected ? '(Selected)' : '+'}
                   </button>
                 )
               })}
@@ -553,7 +553,7 @@ export default function EngineerEditModal({ isOpen, onClose, engineer, onSaveSuc
                         lineHeight: 1,
                       }}
                     >
-                      ✕
+                      &times;
                     </button>
                   </span>
                 ))

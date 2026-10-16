@@ -132,7 +132,7 @@ export default function EngineerDetail({ role = 'manager' }) {
             fontWeight: 700,
           }}
         >
-          ✓ {successToast}
+          {successToast}
         </div>
       )}
 
@@ -198,8 +198,8 @@ export default function EngineerDetail({ role = 'manager' }) {
           <h1 style={{ fontSize: 24, fontWeight: 800, margin: '0 0 6px' }}>{engName}</h1>
 
           <div style={{ fontSize: 13, color: '#cbd5e1', display: 'flex', gap: 14, flexWrap: 'wrap' }}>
-            {engineer.user_detail?.email && <span>✉ {engineer.user_detail.email}</span>}
-            {engineer.phone && <span>📞 {engineer.phone}</span>}
+            {engineer.user_detail?.email && <span>{engineer.user_detail.email}</span>}
+            {engineer.phone && <span>{engineer.phone}</span>}
             <span>Username: @{engineer.user_detail?.username || engineer.username}</span>
           </div>
         </div>
@@ -222,7 +222,7 @@ export default function EngineerDetail({ role = 'manager' }) {
               gap: 8,
             }}
           >
-            ✏️ Edit Profile & Rates
+            Edit Profile & Rates
           </button>
         )}
       </div>
@@ -289,7 +289,7 @@ export default function EngineerDetail({ role = 'manager' }) {
       {/* Competencies & Badges Banner */}
       <div style={{ background: '#fff', borderRadius: 12, border: `1px solid ${BORDER}`, padding: '16px 20px', marginBottom: 20 }}>
         <div style={{ fontSize: 12, fontWeight: 700, color: '#334155', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span>🛠️ Technical Competencies & Instruments</span>
+          <span>Technical Competencies & Instruments</span>
           {role === 'manager' && (
             <button
               onClick={() => setIsEditOpen(true)}

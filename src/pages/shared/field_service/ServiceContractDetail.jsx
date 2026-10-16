@@ -103,6 +103,26 @@ export default function ServiceContractDetail({ role = 'manager' }) {
 
         <div style={{ display: 'flex', gap: 10 }}>
           <button
+            onClick={() => window.print()}
+            style={{
+              background: '#fff',
+              border: `1.5px solid ${BORDER}`,
+              borderRadius: 8,
+              padding: '8px 16px',
+              fontSize: 12,
+              fontWeight: 600,
+              color: PRIMARY,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+            }}
+          >
+            Print Contract
+          </button>
+
+          <button
             onClick={() => navigate(`${basePath}/tickets?createForContract=${contract.id}&customer=${contract.customer}`)}
             style={{
               background: PRIMARY,
@@ -251,10 +271,10 @@ export default function ServiceContractDetail({ role = 'manager' }) {
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
               <thead>
-                <tr style={{ background: '#f8fafc', borderBottom: `1px solid ${BORDER}`, textAlign: 'left', color: '#64748b', fontSize: 11, textTransform: 'uppercase' }}>
-                  <th style={{ padding: '10px 14px' }}>Instrument Tag</th>
-                  <th style={{ padding: '10px 14px' }}>Analyzer / Equipment Description</th>
-                  <th style={{ padding: '10px 14px' }}>Serial Number</th>
+                <tr style={{ background: PRIMARY, color: '#e2e8f0', textAlign: 'left', fontSize: 11.5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  <th style={{ padding: '12px 14px', borderRadius: '8px 0 0 0', fontWeight: 600 }}>Instrument Tag</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>Analyzer / Equipment Description</th>
+                  <th style={{ padding: '12px 14px', textAlign: 'right', borderRadius: '0 8px 0 0', fontWeight: 600 }}>Serial Number</th>
                 </tr>
               </thead>
               <tbody>

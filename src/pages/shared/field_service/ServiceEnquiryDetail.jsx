@@ -127,6 +127,26 @@ export default function ServiceEnquiryDetail({ role = 'manager' }) {
           </div>
 
           <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+            <button
+              onClick={() => window.print()}
+              style={{
+                background: '#fff',
+                border: `1.5px solid ${BORDER}`,
+                borderRadius: 8,
+                padding: '10px 16px',
+                fontSize: 13,
+                fontWeight: 600,
+                color: PRIMARY,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+                boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+              }}
+            >
+              Print RFQ
+            </button>
+
             {['NEW', 'UNDER_REVIEW', 'QUOTED'].includes(enquiry.status) && (
               <button
                 disabled={generatingQuote}
@@ -146,7 +166,6 @@ export default function ServiceEnquiryDetail({ role = 'manager' }) {
                   gap: 8,
                 }}
               >
-                <span>⚡</span>
                 {generatingQuote ? 'Generating...' : 'Generate Service Quotation'}
               </button>
             )}
@@ -316,15 +335,15 @@ export default function ServiceEnquiryDetail({ role = 'manager' }) {
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
               <thead>
-                <tr style={{ background: '#f8fafc', borderBottom: `1px solid ${BORDER}`, textAlign: 'left', color: '#64748b', fontSize: 11, textTransform: 'uppercase' }}>
-                  <th style={{ padding: '10px 14px' }}>Quotation #</th>
-                  <th style={{ padding: '10px 14px' }}>Date</th>
-                  <th style={{ padding: '10px 14px' }}>Services</th>
-                  <th style={{ padding: '10px 14px' }}>Spares</th>
-                  <th style={{ padding: '10px 14px' }}>Grand Total</th>
-                  <th style={{ padding: '10px 14px' }}>Review Status</th>
-                  <th style={{ padding: '10px 14px' }}>Client Status</th>
-                  <th style={{ padding: '10px 14px', textAlign: 'right' }}>Actions</th>
+                <tr style={{ background: PRIMARY, color: '#e2e8f0', textAlign: 'left', fontSize: 11.5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  <th style={{ padding: '12px 14px', borderRadius: '8px 0 0 0', fontWeight: 600 }}>Quotation #</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>Date</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>Services</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>Spares</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>Grand Total</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>Review Status</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>Client Status</th>
+                  <th style={{ padding: '12px 14px', textAlign: 'right', borderRadius: '0 8px 0 0', fontWeight: 600 }}>Actions</th>
                 </tr>
               </thead>
               <tbody>

@@ -50,7 +50,7 @@ export const TICKET_STATUS = {
   UNASSIGNED: { bg: '#fef2f2', color: '#dc2626', dot: '#ef4444', label: 'Unassigned' },
   ASSIGNED: { bg: '#fffbe6', color: '#c8860a', dot: '#f0a500', label: 'Assigned' },
   IN_PROGRESS: { bg: '#e6f0ff', color: '#1a7fd4', dot: '#1a7fd4', label: 'In Progress' },
-  RESOLVED: { bg: '#e6fff5', color: '#0a9e6e', dot: '#0fc878', label: 'Resolved' },
+  RESOLVED: { bg: '#e6fff5', color: '#0a9e6e', dot: '#0fc878', label: 'Resolved (Under Review)' },
   CLOSED: { bg: '#f1f5f9', color: '#475569', dot: '#94a3b8', label: 'Closed' },
   CANCELLED: { bg: '#f1f5f9', color: '#64748b', dot: '#94a3b8', label: 'Cancelled' },
 }
@@ -59,12 +59,13 @@ export const PRIORITY_CONFIG = {
   LOW: { bg: '#f1f5f9', color: '#475569', label: 'Low' },
   MEDIUM: { bg: '#eff6ff', color: '#2563eb', label: 'Medium' },
   HIGH: { bg: '#fff7ed', color: '#ea580c', label: 'High' },
-  CRITICAL: { bg: '#fef2f2', color: '#dc2626', label: 'Critical ⚡' },
+  CRITICAL: { bg: '#fef2f2', color: '#dc2626', label: 'Critical' },
 }
 
 export const VISIT_STATUS = {
+  COMPLETED: { bg: '#e6fff5', color: '#0a9e6e', dot: '#0fc878', label: 'Logged' },
   DRAFT: { bg: '#f1f5f9', color: '#475569', dot: '#94a3b8', label: 'Draft' },
-  SUBMITTED: { bg: '#fffbe6', color: '#c8860a', dot: '#f0a500', label: 'Submitted' },
+  SUBMITTED: { bg: '#eff6ff', color: '#2563eb', dot: '#3b82f6', label: 'Logged' },
   APPROVED: { bg: '#e6fff5', color: '#0a9e6e', dot: '#0fc878', label: 'Approved' },
   REJECTED: { bg: '#fef2f2', color: '#dc2626', dot: '#ef4444', label: 'Rejected' },
 }

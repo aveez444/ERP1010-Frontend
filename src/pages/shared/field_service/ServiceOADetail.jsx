@@ -117,7 +117,25 @@ export default function ServiceOADetail({ role = 'manager' }) {
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+            <button
+              onClick={() => window.print()}
+              style={{
+                background: '#fff',
+                border: `1.5px solid ${BORDER}`,
+                color: '#334155',
+                borderRadius: 8,
+                padding: '9px 16px',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              Print SOA
+            </button>
             {isManager && !isConfirmed && soa.status !== 'CANCELLED' && (
               <button
                 disabled={confirming}
@@ -137,7 +155,6 @@ export default function ServiceOADetail({ role = 'manager' }) {
                   gap: 8,
                 }}
               >
-                <span>✓</span>
                 {confirming ? 'Confirming...' : 'Confirm SOA & Generate Contracts'}
               </button>
             )}
@@ -314,7 +331,7 @@ export default function ServiceOADetail({ role = 'manager' }) {
         {/* Service Lines Table */}
         <div style={{ marginBottom: 20 }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: '#1d4ed8', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span>🛠</span> Service Line Items (Field Execution & Entitlement)
+            Service Line Items (Field Execution & Entitlement)
           </div>
           {serviceLines.length === 0 ? (
             <div style={{ padding: '12px 16px', background: '#f8fafc', borderRadius: 6, color: '#94a3b8', fontSize: 12 }}>
@@ -353,7 +370,7 @@ export default function ServiceOADetail({ role = 'manager' }) {
         {/* Spares Lines Table */}
         <div>
           <div style={{ fontSize: 13, fontWeight: 700, color: '#b45309', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span>📦</span> Spares & Consumables (Logistics & Supply)
+            Spares & Consumables (Logistics & Supply)
           </div>
           {spareLines.length === 0 ? (
             <div style={{ padding: '12px 16px', background: '#f8fafc', borderRadius: 6, color: '#94a3b8', fontSize: 12 }}>
