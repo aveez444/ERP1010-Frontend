@@ -9,6 +9,7 @@ import {
 import {
   Alert, Card, DateRangeBar, Grid, Icon, Page, PageBanner, Spinner, StatCard,
 } from './financeUI'
+import { BranchFilter } from './p3UI'
 
 function TreeRows({ nodes, depth = 0, open, toggle, onLedger, sign = 1 }) {
   return nodes.map(n => (
@@ -76,7 +77,8 @@ export function ProfitLoss({ role = 'employee' }) {
   const [toastNode, toast] = useToast()
   const [from, setFrom] = useState(fyStartISO())
   const [to, setTo] = useState(todayISO())
-  const { data, error: loadError, loading: fetching } = useAsync(() => financeApi.profitLoss({ from_date: from, to_date: to }), [from, to])
+  const [branch, setBranch] = useState('')
+  const { data, error: loadError, loading: fetching } = useAsync(() => financeApi.profitLoss({ from_date: from, to_date: to, branch: branch || undefined }), [from, to, branch])
   const loading = fetching && !data
   const error = loadError ? apiError(loadError, 'Could not load Profit & Loss.').message : null
   const [open, setOpen] = useState({})
@@ -110,6 +112,7 @@ export function ProfitLoss({ role = 'employee' }) {
       <Card style={{ marginBottom: 14 }}>
         <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'flex-end' }} className="fin-no-print">
           <DateRangeBar from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t) }} />
+          <BranchFilter value={branch} onChange={setBranch} />
           <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
             <button className="fin-btn fin-btn-outline" onClick={() => setOpen(o => (Object.keys(o).length ? {} : Object.fromEntries([...(data?.trading_income || []), ...(data?.trading_expense || []), ...(data?.indirect_income || []), ...(data?.indirect_expense || [])].map(n => [n.id, true]))))}>Show / hide ledgers</button>
             <button className="fin-btn fin-btn-outline" disabled={!data} onClick={doExport}><Icon d={ic.download} size={14} /> Excel</button>
@@ -167,7 +170,8 @@ export function BalanceSheet({ role = 'employee' }) {
   const base = financeBase(role)
   const [toastNode, toast] = useToast()
   const [asOf, setAsOf] = useState(todayISO())
-  const { data, error: loadError, loading: fetching } = useAsync(() => financeApi.balanceSheet({ as_of: asOf }), [asOf])
+  const [branch, setBranch] = useState('')
+  const { data, error: loadError, loading: fetching } = useAsync(() => financeApi.balanceSheet({ as_of: asOf, branch: branch || undefined }), [asOf, branch])
   const loading = fetching && !data
   const error = loadError ? apiError(loadError, 'Could not load the balance sheet.').message : null
   const [open, setOpen] = useState({})
@@ -195,6 +199,7 @@ export function BalanceSheet({ role = 'employee' }) {
       <Card style={{ marginBottom: 14 }}>
         <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'flex-end' }} className="fin-no-print">
           <DateRangeBar single from="" to={asOf} onChange={(_, t) => setAsOf(t)} />
+          <BranchFilter value={branch} onChange={setBranch} />
           <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
             <button className="fin-btn fin-btn-outline" disabled={!data} onClick={doExport}><Icon d={ic.download} size={14} /> Excel</button>
             <button className="fin-btn fin-btn-outline" onClick={() => window.print()}><Icon d={ic.printer} size={14} /> Print</button>

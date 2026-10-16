@@ -88,11 +88,21 @@ const primaryBtn = {
 const TABLE_HEADERS = [
   'Enquiry Number', 'Date', 'Target Date Submission', 'Entity Name',
   'Prospective Value', 'Phone (Mobile)', 'Enq. Type', 'Status',
-  'Sales Rep', 'Created By', 'Regional Manager', 'Priority', 'Source of Enquiry', 'Location', 'Days Since Activity',
+  'Sales Rep (Site)', 'Assigned To', 'Inside Sales (Reg.)', 'Regional Manager', 'Priority', 'Source of Enquiry', 'Location', 'Days Since Activity',
 ]
 
-// ── Helper function to get sales rep name ────────────────────────────────────
-function getSalesRepName(enquiry, usersMap = {}) {
+// ── Helper functions for names ────────────────────────────────────────────
+function getSalesRepSiteName(enquiry, usersMap = {}) {
+  if (enquiry.sales_rep_name) {
+    return enquiry.sales_rep_name;
+  }
+  if (enquiry.sales_rep) {
+    return usersMap[enquiry.sales_rep] || `User ${enquiry.sales_rep}`;
+  }
+  return 'Direct';
+}
+
+function getAssignedToName(enquiry, usersMap = {}) {
   if (enquiry.assigned_to_name) {
     return enquiry.assigned_to_name;
   }
@@ -211,6 +221,8 @@ export default function ManagerEnquiryAllList() {
         e.regional_manager === currentUserId ||
         e.assigned_to === currentUserId ||
         e.created_by === currentUserId ||
+        e.sales_rep === currentUserId ||
+        (typeof e.sales_rep === 'object' && e.sales_rep?.id === currentUserId) ||
         (typeof e.assigned_to === 'object' && e.assigned_to?.id === currentUserId) ||
         (typeof e.regional_manager === 'object' && e.regional_manager?.id === currentUserId) ||
         (typeof e.created_by === 'object' && e.created_by?.id === currentUserId)
@@ -237,7 +249,8 @@ export default function ManagerEnquiryAllList() {
         e.prospective_value ? `${e.currency || 'INR'} ${e.prospective_value}` : '',
         cs.phone || cs.telephone_primary || '',
         e.enquiry_type, e.status,
-        getSalesRepName(e, users),
+        getSalesRepSiteName(e, users),
+        getAssignedToName(e, users),
         getCreatedByName(e, users),
         e.regional_manager_name || '—',
         e.priority,
@@ -469,7 +482,8 @@ export default function ManagerEnquiryAllList() {
                   const cs = enq.customer_detail || {}
                   const companyName = cs.company_name || cs.entity_name || '—'
                   const locationStr = [cs.city, cs.state, cs.country].filter(Boolean).join(', ') || '—'
-                  const salesRepName = enq.assigned_to_name || users[enq.assigned_to] || (enq.assigned_to ? `User ${enq.assigned_to}` : '—');
+                  const salesRepSite = enq.sales_rep_name || users[enq.sales_rep] || (enq.sales_rep ? `User ${enq.sales_rep}` : 'Direct');
+                  const assignedName = enq.assigned_to_name || users[enq.assigned_to] || (enq.assigned_to ? `User ${enq.assigned_to}` : '—');
                   const createdByName = enq.created_by_name || users[enq.created_by] || (enq.created_by ? `User ${enq.created_by}` : '—');
                   
                   return (
@@ -488,7 +502,8 @@ export default function ManagerEnquiryAllList() {
                       <td style={tdStyle}>{cs.phone || cs.telephone_primary || '—'}</td>
                       <td style={tdStyle}>{enq.enquiry_type || '—'}</td>
                       <td style={tdStyle}><StatusBadge status={enq.status} /></td>
-                      <td style={tdStyle}>{salesRepName}</td>
+                      <td style={tdStyle}>{salesRepSite}</td>
+                      <td style={tdStyle}>{assignedName}</td>
                       <td style={tdStyle}>{createdByName}</td>
                       <td style={tdStyle}>{enq.regional_manager_name || '—'}</td>
                       <td style={tdStyle}><PriorityFlags priority={enq.priority} /></td>

@@ -23,7 +23,9 @@ const isCashBank = l => !!l && CASH_BANK.includes(l.kind)
 const isParty = l => !!l && PARTY.includes(l.kind)
 
 const emptyRow = (side = '') => ({ key: newKey(), ledger: '', side, amount: '', bill_type: '', bill_reference: '', bill_due_date: '', cost_centre: '', narration: '' })
-const emptyItem = () => ({ key: newKey(), ledger: '', description: '', hsn: '', qty: '', rate: '', amount: '', gst_rate: '18', cost_centre: '' })
+const emptyItem = () => ({ key: newKey(), ledger: '', description: '', hsn: '', qty: '', unit: 'NOS', rate: '', amount: '', gst_rate: '18', cost_centre: '', stock_item: '', godown: '' })
+const STOCK_TYPES = ['PURCHASE', 'SALES', 'CREDIT_NOTE', 'DEBIT_NOTE']
+const OUTWARD = ['SALES', 'DEBIT_NOTE']
 
 const ACCOUNT = {
   PAYMENT: { accountLabel: 'Paid from', accountHint: 'Cash or bank', accountSide: 'CR', rowSide: 'DR', rowsLabel: 'Paid to', rowFilter: l => !isCashBank(l) },
@@ -36,7 +38,7 @@ const INVOICE = {
                  partyFilter: isParty, itemFilter: l => !isCashBank(l) && !isParty(l) && l.kind !== 'TAX' && ['EXPENSE', 'ASSET'].includes(l.nature) },
   EXPENSE:     { partyLabel: 'Paid from', partySide: 'CR', itemSide: 'DR', tax: 'input', tds: true, billType: 'NEW_REF', refLabel: 'Bill no.', itemLabel: 'Expense ledger',
                  partyFilter: l => isCashBank(l) || isParty(l), itemFilter: l => l.nature === 'EXPENSE' },
-  SALES:       { partyLabel: 'Customer', partySide: 'DR', itemSide: 'CR', tax: 'output', tds: false, billType: 'NEW_REF', refLabel: 'Invoice no.', itemLabel: 'Sales / income ledger',
+  SALES:       { partyLabel: 'Customer', partySide: 'DR', itemSide: 'CR', tax: 'output', tds: false, tcs: true, billType: 'NEW_REF', refLabel: 'Invoice no.', itemLabel: 'Sales / income ledger',
                  partyFilter: isParty, itemFilter: l => !isCashBank(l) && !isParty(l) && l.kind !== 'TAX' && ['INCOME', 'ASSET'].includes(l.nature) },
   CREDIT_NOTE: { partyLabel: 'Customer', partySide: 'CR', itemSide: 'DR', tax: 'output', tds: false, billType: 'AGST_REF', refLabel: 'Credit note no.', itemLabel: 'Sales return / discount ledger',
                  partyFilter: isParty, itemFilter: l => l.nature === 'INCOME' },
@@ -57,7 +59,8 @@ function freshState(type, date = lastDate()) {
     account: '', rows: [emptyRow(ACCOUNT[type]?.rowSide || 'DR')],
     journal: [emptyRow('DR'), emptyRow('CR')],
     party: '', items: [emptyItem()], interState: false, interStateManual: false,
-    tds: { enabled: false, ledger: '', rate: '' }, roundOff: true, dueDate: '', againstBill: '',
+    tds: { enabled: false, ledger: '', rate: '', section: '', base: '', reason: '', auto: true }, roundOff: true, dueDate: '', againstBill: '',
+    currency: '', exchangeRate: '', autoReverseDate: '', branch: '', tags: {},
   }
 }
 
@@ -65,8 +68,10 @@ function freshState(type, date = lastDate()) {
 function stateFromVoucher(v, byId, keepDate = true) {
   const base = freshState(v.voucher_type, keepDate ? v.voucher_date : lastDate())
   const header = {
+    currency: v.currency || '', exchangeRate: v.exchange_rate ? String(Number(v.exchange_rate)) : '', autoReverseDate: keepDate ? (v.auto_reverse_date || '') : '',
     narration: v.narration || '', reference_number: v.reference_number || '', reference_date: v.reference_date || '',
     payment_mode: v.payment_mode || '', instrument_number: v.instrument_number || '', instrument_date: v.instrument_date || '',
+    branch: v.branch || '', tags: v.tags || {},
   }
   const meta = v.entry_meta || {}
   const rekey = rows => (rows || []).map(r => ({ ...r, key: newKey() }))
@@ -103,11 +108,14 @@ function computeInvoice(type, s, settings) {
     else { const half = Math.round(tax / 2); cgst += half; sgst += tax - half }
   })
   const taxTotal = cgst + sgst + igst
-  const tds = cfg.tds && s.tds.enabled ? Math.round(taxable * Number(s.tds.rate || 0) / 100) : 0
+  const tdsBase = s.tds.base !== '' && s.tds.base !== undefined && s.tds.section ? toPaise(s.tds.base) : taxable
+  const tds = cfg.tds && s.tds.enabled ? Math.round(tdsBase * Number(s.tds.rate || 0) / 10000) * 100 : 0
   const gross = taxable + taxTotal
   const total = s.roundOff ? Math.round(gross / 100) * 100 : gross
   const roundOff = total - gross
-  const partyAmount = total - tds
+  const tcsBase = s.tds.base !== '' && s.tds.base !== undefined && s.tds.section ? toPaise(s.tds.base) : total
+  const tcs = cfg.tcs && s.tds.enabled ? Math.round(tcsBase * Number(s.tds.rate || 0) / 10000) * 100 : 0
+  const partyAmount = total - tds + tcs
 
   const lines = []
   Object.entries(itemLines).forEach(([k, paise]) => {
@@ -120,16 +128,34 @@ function computeInvoice(type, s, settings) {
   if (igst) lines.push({ ledger: taxLedger('igst'), side: cfg.itemSide, paise: igst, tax: 'IGST' })
   if (roundOff) lines.push({ ledger: settings?.round_off_ledger, side: roundOff > 0 ? cfg.itemSide : opposite(cfg.itemSide), paise: Math.abs(roundOff) })
   if (tds) lines.push({ ledger: s.tds.ledger, side: cfg.partySide, paise: tds })
+  if (tcs) lines.push({ ledger: s.tds.ledger, side: cfg.itemSide, paise: tcs })
   if (s.party && partyAmount > 0) {
     let bill = {}
     if (cfg.billType === 'NEW_REF' && s.reference_number) bill = { bill_type: 'NEW_REF', bill_reference: s.reference_number, bill_due_date: s.dueDate }
     else if (cfg.billType === 'AGST_REF' && s.againstBill) bill = { bill_type: 'AGST_REF', bill_reference: s.againstBill }
     lines.push({ ledger: s.party, side: cfg.partySide, paise: partyAmount, ...bill })
   }
-  return { lines, taxable, cgst, sgst, igst, taxTotal, tds, roundOff, total, partyAmount }
+  return { lines, taxable, cgst, sgst, igst, taxTotal, tds, tcs, roundOff, total, partyAmount }
+}
+
+function toRupees(lines, s) {
+  const rate = Number(s.exchangeRate)
+  if (!s.currency || !rate) return lines
+  const out = lines.map(l => ({ ...l, fc: l.paise, paise: Math.round(l.paise * rate) }))
+  const diff = out.filter(l => l.side === 'DR').reduce((a, l) => a + l.paise, 0) - out.filter(l => l.side === 'CR').reduce((a, l) => a + l.paise, 0)
+  if (diff) {
+    const fixSide = diff > 0 ? 'CR' : 'DR'
+    const big = out.filter(l => l.side === fixSide).sort((a, b) => b.paise - a.paise)[0]
+    if (big) big.paise += Math.abs(diff)
+  }
+  return out
 }
 
 function buildLines(type, mode, s, settings) {
+  return toRupees(buildDocLines(type, mode, s, settings), s)
+}
+
+function buildDocLines(type, mode, s, settings) {
   if (mode === 'invoice') return computeInvoice(type, s, settings).lines
   if (mode === 'account') {
     const cfg = ACCOUNT[type]
@@ -246,6 +272,13 @@ export default function VoucherEntry({ role = 'employee' }) {
   const [rules, setRules] = useState([])
   const [file, setFile] = useState(null)
   const [ledgerModal, setLedgerModal] = useState(null)
+  const [tdsSections, setTdsSections] = useState([])
+  const [currencies, setCurrencies] = useState([])
+  const [branches, setBranches] = useState([])
+  const [dims, setDims] = useState([])
+  const [stockItems, setStockItems] = useState([])
+  const [godowns, setGodowns] = useState([])
+  const [onHand, setOnHand] = useState({})
   const firstFieldRef = useRef(null)
 
   const vt = VOUCHER_TYPES[type] || VOUCHER_TYPES.PAYMENT
@@ -254,6 +287,12 @@ export default function VoucherEntry({ role = 'employee' }) {
   useEffect(() => {
     financeApi.costCentres().then(cc => setCostCentres(cc.filter(c => c.is_active))).catch(() => {})
     financeApi.approvalRules().then(setRules).catch(() => {})
+    financeApi.tdsSections().then(list => setTdsSections(list.filter(x => x.is_active))).catch(() => {})
+    financeApi.currencies().then(setCurrencies).catch(() => {})
+    financeApi.branches().then(b => setBranches(b.filter(x => x.is_active))).catch(() => {})
+    financeApi.dimensions().then(d => setDims(d.filter(x => x.is_active))).catch(() => {})
+    financeApi.stockItems().then(i => setStockItems(i.filter(x => x.is_active))).catch(() => {})
+    financeApi.godowns().then(g => setGodowns(g.filter(x => x.is_active))).catch(() => {})
   }, [])
 
   // New voucher: follow the :type in the URL
@@ -323,14 +362,84 @@ export default function VoucherEntry({ role = 'employee' }) {
     const cfg = INVOICE[type]
     setS(prev => {
       const next = { ...prev }
-      if (!prev.interStateManual && party?.state && settings?.company_state) next.interState = party.state !== settings.company_state
+      const homeState = branches.find(b => b.id === prev.branch)?.state || settings?.company_state
+      if (!prev.interStateManual && party?.state && homeState) next.interState = party.state !== homeState
       if (cfg?.billType === 'NEW_REF' && party?.is_bill_wise && !prev.dueDate) next.dueDate = addDays(prev.date, party.credit_days)
       return next
     })
-  }, [s.party, mode, type, byId, settings])
+  }, [s.party, s.branch, mode, type, byId, settings, branches])
+
+  // Supplier with a default TDS section → switch TDS on with that section; foreign-currency party → its currency.
+  useEffect(() => {
+    const party = byId[s.party] || byId[s.account]
+    if (!party) return
+    setS(prev => {
+      const next = { ...prev }
+      const wantNature = INVOICE[type]?.tds ? 'TDS' : INVOICE[type]?.tcs ? 'TCS' : null
+      const sec = tdsSections.find(x => x.id === party.tds_section)
+      if (mode === 'invoice' && wantNature && sec?.nature === wantNature && prev.tds.auto && !prev.tds.section) {
+        next.tds = { ...prev.tds, enabled: true, section: party.tds_section,
+          ledger: sec.payable_ledger || prev.tds.ledger || (wantNature === 'TCS' ? settings?.tcs_payable_ledger : settings?.tds_payable_ledger) || '' }
+      }
+      if (party.currency && party.currency_code !== 'INR' && !prev.currency) next.currency = party.currency
+      return next
+    })
+  }, [s.party, s.account, byId, mode, type, tdsSections, settings])
+
+  // Rate for the chosen currency on the voucher date
+  useEffect(() => {
+    if (!s.currency || s.exchangeRate) return
+    financeApi.forex('rate', { currency: s.currency, date: s.date }).then(r => { if (r.rate) setS(prev => (prev.exchangeRate ? prev : { ...prev, exchangeRate: String(Number(r.rate)) })) }).catch(() => {})
+  }, [s.currency, s.date, s.exchangeRate])
+
+  // What TDS applies: threshold, rate (company / individual / no PAN / lower-deduction certificate)
+  const taxablePaise = useMemo(() => s.items.reduce((a, i) => a + (i.ledger ? (INVOICE[type]?.tcs ? Math.round(toPaise(i.amount) * (1 + Number(i.gst_rate || 0) / 100)) : toPaise(i.amount)) : 0), 0), [s.items, type])
+  useEffect(() => {
+    if (mode !== 'invoice' || !(INVOICE[type]?.tds || INVOICE[type]?.tcs) || !s.tds.enabled || !s.tds.section || !s.party || !taxablePaise) return
+    const t = setTimeout(() => {
+      financeApi.tds('compute', { party: s.party, section: s.tds.section, amount: fromPaise(taxablePaise), date: s.date, voucher: voucherId || undefined })
+        .then(r => setS(prev => ({ ...prev, tds: { ...prev.tds, rate: r.applicable ? String(Number(r.rate)) : '0', base: r.applicable ? r.base : '0', reason: `${r.reason}${r.applicable ? ` Rate ${Number(r.rate)}% — ${r.rate_basis}.` : ''}`, ledger: prev.tds.ledger || r.payable_ledger || '' } })))
+        .catch(() => {})
+    }, 400)
+    return () => clearTimeout(t)
+  }, [mode, type, s.tds.enabled, s.tds.section, s.party, taxablePaise, s.date, voucherId])
+
+  // Stock in hand for the items on a sale / purchase return (shown under the item)
+  const stockKey = useMemo(() => (mode === 'invoice' && OUTWARD.includes(type)
+    ? [...new Set(s.items.filter(i => i.stock_item).map(i => `${i.stock_item}|${i.godown || ''}`))].sort().join(',') : ''), [mode, type, s.items])
+  useEffect(() => {
+    if (!stockKey) return
+    const t = setTimeout(() => {
+      Promise.all(stockKey.split(',').map(k => {
+        const [item, godown] = k.split('|')
+        return financeApi.stockOnHand({ items: item, godown: godown || undefined, date: s.date }).then(r => [k, r[item]]).catch(() => [k, null])
+      })).then(rs => setOnHand(Object.fromEntries(rs)))
+    }, 300)
+    return () => clearTimeout(t)
+  }, [stockKey, s.date])
 
   const lines = useMemo(() => buildLines(type, mode, s, settings), [type, mode, s, settings])
   const invoice = useMemo(() => (mode === 'invoice' ? computeInvoice(type, s, settings) : null), [mode, type, s, settings])
+
+  // Phase 2 controls: GST credit at risk on supplier payments, credit limits on sales (checked as you type).
+  const [controls, setControls] = useState([])
+  const controlKey = useMemo(() => {
+    if (!['PAYMENT', 'SALES'].includes(type)) return ''
+    const want = type === 'PAYMENT' ? 'VENDOR' : 'CUSTOMER'
+    const per = {}
+    lines.forEach(l => { if (l.side === 'DR' && byId[l.ledger]?.kind === want) per[l.ledger] = (per[l.ledger] || 0) + l.paise })
+    return Object.keys(per).length ? JSON.stringify(per) : ''
+  }, [type, lines, byId])
+  useEffect(() => {
+    if (!controlKey) { setControls([]); return }
+    const per = JSON.parse(controlKey)
+    const t = setTimeout(() => {
+      Promise.all(Object.entries(per).map(([id, p]) => (type === 'PAYMENT' ? financeApi.itcCheck(id, fromPaise(p), s.date) : financeApi.creditCheck(id, fromPaise(p)))
+        .then(r => ({ id, r })).catch(() => null)))
+        .then(rs => setControls(rs.filter(x => x && (x.r.warning || x.r.exceeded)).map(x => ({ ...x.r, id: x.id }))))
+    }, 450)
+    return () => clearTimeout(t)
+  }, [controlKey, type, s.date])
   const totalDr = lines.filter(l => l.side === 'DR').reduce((a, l) => a + l.paise, 0)
   const totalCr = lines.filter(l => l.side === 'CR').reduce((a, l) => a + l.paise, 0)
   const rule = rules.find(r => r.voucher_type === type)
@@ -382,13 +491,15 @@ export default function VoucherEntry({ role = 'employee' }) {
   const clientErrors = () => {
     const list = []
     if (!s.date) list.push('Enter the voucher date.')
+    if (s.currency && !Number(s.exchangeRate)) list.push('Enter the exchange rate for the foreign currency.')
+    if (s.autoReverseDate && s.autoReverseDate <= s.date) list.push('The automatic reversal date must be after the voucher date.')
     if (mode === 'account' && !s.account) list.push(`Choose the "${ACCOUNT[type].accountLabel}" ledger.`)
     if (mode === 'invoice') {
       const cfg = INVOICE[type]
       if (!s.party) list.push(`Choose the ${cfg.partyLabel.toLowerCase()}.`)
       if (!s.items.some(i => i.ledger && toPaise(i.amount) > 0)) list.push('Add at least one line with a ledger and amount.')
       if (cfg.billType === 'NEW_REF' && byId[s.party]?.is_bill_wise && !s.reference_number) list.push(`Enter the ${cfg.refLabel.toLowerCase()} — it becomes the bill reference.`)
-      if (cfg.tds && s.tds.enabled && (!s.tds.ledger || !Number(s.tds.rate))) list.push('Choose the TDS ledger and rate, or switch TDS off.')
+      if ((cfg.tds || cfg.tcs) && s.tds.enabled && (!s.tds.ledger || !Number(s.tds.rate))) list.push(`Choose the ${cfg.tcs ? 'TCS' : 'TDS'} ledger and rate, or switch it off.`)
       if (invoice?.roundOff && !settings?.round_off_ledger) list.push('Set a Round Off ledger in Finance settings.')
       if (invoice?.taxTotal && lines.some(l => l.tax && !l.ledger)) list.push('Set the GST ledgers in Finance settings.')
       if (type === 'EXPENSE' && !s.reference_number && !file && !loadedVoucher?.attachment) list.push('Enter the bill number or attach the bill.')
@@ -405,14 +516,18 @@ export default function VoucherEntry({ role = 'employee' }) {
     if (problems.length) { setErrors({ message: problems[0], errors: problems }); return }
     setSaving(true)
     setErrors(null)
-    const meta = { mode, account: s.account, rows: s.rows, journal: s.journal, party: s.party, items: s.items, interState: s.interState, interStateManual: s.interStateManual, tds: s.tds, roundOff: s.roundOff, dueDate: s.dueDate, againstBill: s.againstBill }
+    const meta = { mode, account: s.account, rows: s.rows, journal: s.journal, party: s.party, items: s.items, interState: s.interState, interStateManual: s.interStateManual, tds: s.tds, roundOff: s.roundOff, dueDate: s.dueDate, againstBill: s.againstBill, currency: s.currency, exchangeRate: s.exchangeRate }
+    const tags = Object.fromEntries(Object.entries(s.tags || {}).filter(([, v]) => v))
     const payload = {
       voucher_type: type, voucher_date: s.date, narration: s.narration, reference_number: s.reference_number,
       reference_date: s.reference_date || null, payment_mode: s.payment_mode, instrument_number: s.instrument_number,
       instrument_date: s.instrument_date || null, entry_mode: mode, entry_meta: meta,
+      currency: s.currency || null, exchange_rate: s.currency ? s.exchangeRate || null : null,
+      auto_reverse_date: s.autoReverseDate || null, branch: s.branch || null, tags,
       lines: lines.map(l => ({
         ledger: l.ledger, side: l.side, amount: fromPaise(l.paise), cost_centre: l.cost_centre || null,
         narration: l.narration || '', bill_type: l.bill_type || '', bill_reference: l.bill_reference || '', bill_due_date: l.bill_due_date || null,
+        fc_amount: l.fc !== undefined ? fromPaise(l.fc) : null,
       })),
     }
     let id = voucherId
@@ -476,6 +591,18 @@ export default function VoucherEntry({ role = 'employee' }) {
     </select>
   )
   const createLedgerFor = setter => name => setLedgerModal({ name, onSaved: l => { reloadLedgers(); setter(l) } })
+  const showStock = mode === 'invoice' && STOCK_TYPES.includes(type) && stockItems.length > 0 && !!settings?.inventory_enabled
+  const pickItem = (id, row) => {
+    const x = stockItems.find(i => i.id === id)
+    if (!x) return { stock_item: '' }
+    const selling = ['SALES', 'CREDIT_NOTE'].includes(type)
+    const price = Number(selling ? x.sale_rate : x.purchase_rate)
+    const rate = price ? String(price) : row.rate
+    const ledger = row.ledger || (selling ? x.sales_ledger : x.purchase_ledger) || ''
+    const qty = row.qty || '1'
+    return { stock_item: id, description: row.description || x.name, hsn: x.hsn || row.hsn, unit: x.unit, gst_rate: String(Number(x.gst_rate)), rate, ledger, qty,
+      ...(toPaise(rate) ? { amount: fromPaise(Math.round(Number(qty) * toPaise(rate))) } : {}) }
+  }
 
   return (
     <Page>
@@ -528,8 +655,15 @@ export default function VoucherEntry({ role = 'employee' }) {
         <div style={{ marginBottom: 14 }}><Alert tone="info">This voucher is shown line by line (Dr/Cr) because it was not created on this screen.</Alert></div>
       )}
 
+      {controls.map(c => (
+        <div key={c.id} style={{ marginBottom: 14 }}>
+          <Alert tone={c.blocked ? 'error' : 'warn'} title={type === 'PAYMENT' ? `GST credit at risk — ${byId[c.id]?.name || 'supplier'}` : `Over the credit limit — ${byId[c.id]?.name || 'customer'}`}>
+            {c.message}{c.blocked ? ' This voucher will not post until that changes.' : ''}
+          </Alert>
+        </div>
+      ))}
       <div className={`fin-entry-grid ${mode === 'account' ? '' : 'fin-entry-wide'}`}>
-        <div style={{ display: 'grid', gap: 14, minWidth: 0 }}>
+        <div style={{ display: 'grid', gap: 14, minWidth: 0, gridTemplateColumns: 'minmax(0, 1fr)' }}>
           {errors && (
             <Alert title={errors.savedAsDraft ? 'Saved as draft, but not posted' : 'Please fix the following'} onClose={() => setErrors(null)}>
               <ul style={{ margin: '2px 0 0', paddingLeft: 18 }}>
@@ -544,6 +678,24 @@ export default function VoucherEntry({ role = 'employee' }) {
               <Field label="Date" required>
                 <input id="v-date" type="date" className="fin-input" value={s.date} onChange={e => update({ date: e.target.value })} />
               </Field>
+
+              {branches.length > 0 && (
+                <Field label="Branch" hint={(() => { const b = branches.find(x => x.id === s.branch); return b ? (b.gstin ? `GSTIN ${b.gstin}` : 'Head-office GSTIN') : 'Head office' })()}>
+                  <select id="v-branch" className="fin-input" value={s.branch} onChange={e => update({ branch: e.target.value, interStateManual: false })}>
+                    <option value="">Head office</option>
+                    {branches.map(b => <option key={b.id} value={b.id}>{b.name} ({b.code})</option>)}
+                  </select>
+                </Field>
+              )}
+
+              {dims.map(d => (
+                <Field key={d.id} label={d.name} required={d.required_for.length > 0} hint={d.required_for.length ? `Needed on ${d.required_for.map(n => n.toLowerCase()).join(' / ')} lines` : 'Optional tag'}>
+                  <select className="fin-input" aria-label={d.name} value={s.tags?.[d.id] || ''} onChange={e => update(prev => ({ tags: { ...prev.tags, [d.id]: e.target.value } }))}>
+                    <option value="">—</option>
+                    {d.values.filter(v => v.is_active || v.id === s.tags?.[d.id]).map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
+                  </select>
+                </Field>
+              ))}
 
               {mode === 'account' && (
                 <Field label={ACCOUNT[type].accountLabel} required hint={byId[s.account] ? `Balance ${fmtDrCr(byId[s.account].balance)}` : ACCOUNT[type].accountHint}>
@@ -583,6 +735,24 @@ export default function VoucherEntry({ role = 'employee' }) {
                       <option key={b.bill_reference} value={b.bill_reference}>{b.bill_reference} · {fmtAmt(b.pending_abs)}</option>
                     ))}
                   </select>
+                </Field>
+              )}
+
+              {type === 'JOURNAL' && (
+                <Field label="Reverse automatically on" hint="For accruals / provisions — optional">
+                  <input id="v-autorev" type="date" className="fin-input" value={s.autoReverseDate} onChange={e => update({ autoReverseDate: e.target.value })} />
+                </Field>
+              )}
+
+              {mode !== 'journal' && currencies.length > 1 && (
+                <Field label="Currency" hint={s.currency ? 'Type amounts in this currency — rupees are worked out' : 'Rupees'}>
+                  <div style={{ display: 'grid', gridTemplateColumns: s.currency ? '90px 1fr' : '1fr', gap: 6 }}>
+                    <select id="v-currency" className="fin-input" value={s.currency} onChange={e => update({ currency: e.target.value, exchangeRate: '' })}>
+                      <option value="">INR</option>
+                      {currencies.filter(c => !c.is_base && c.is_active).map(c => <option key={c.id} value={c.id}>{c.code}</option>)}
+                    </select>
+                    {s.currency && <input id="v-rate" className="fin-input fin-num" inputMode="decimal" placeholder="₹ per unit" value={s.exchangeRate} onChange={e => update({ exchangeRate: e.target.value })} aria-label="Exchange rate" />}
+                  </div>
                 </Field>
               )}
 
@@ -698,13 +868,18 @@ export default function VoucherEntry({ role = 'employee' }) {
               )}
 
               {mode === 'invoice' && (
+                <>
+                  <datalist id="fin-uqc">{['NOS', 'PCS', 'KGS', 'MTR', 'LTR', 'SET', 'BOX', 'TON', 'SQM', 'OTH'].map(u => <option key={u} value={u} />)}</datalist>
                 <table className="fin-entry-table invoice">
                   <thead><tr>
                     <th style={{ ...th, width: 34 }}>#</th>
+                    {showStock && <th style={{ ...th, minWidth: 180 }}>Stock item</th>}
+                    {showStock && godowns.length > 0 && <th style={{ ...th, width: 130 }}>Godown</th>}
                     <th style={{ ...th, minWidth: 210 }}>{INVOICE[type].itemLabel}</th>
                     <th style={{ ...th, minWidth: 160 }}>Description</th>
                     <th style={{ ...th, width: 96 }}>HSN / SAC</th>
                     <th style={{ ...th, width: 84, textAlign: 'right' }}>Qty</th>
+                    <th style={{ ...th, width: 70 }}>Unit</th>
                     <th style={{ ...th, width: 116, textAlign: 'right' }}>Rate</th>
                     <th style={{ ...th, width: 150, textAlign: 'right' }}>Amount</th>
                     <th style={{ ...th, width: 82 }}>GST %</th>
@@ -718,6 +893,28 @@ export default function VoucherEntry({ role = 'employee' }) {
                       return (
                         <tr key={it.key}>
                           <td style={{ ...td, color: MUTED, fontSize: 12, paddingTop: 14 }}>{i + 1}</td>
+                          {showStock && (
+                            <td style={td}>
+                              <select className="fin-input" aria-label={`Stock item line ${i + 1}`} value={it.stock_item || ''} style={{ padding: '7px 8px', fontSize: 12.5 }}
+                                onChange={e => setItem(pickItem(e.target.value, it))}>
+                                <option value="">— not stock —</option>
+                                {stockItems.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
+                              </select>
+                              {it.stock_item && OUTWARD.includes(type) && onHand[`${it.stock_item}|${it.godown || ''}`] != null && (() => {
+                                const have = Number(onHand[`${it.stock_item}|${it.godown || ''}`])
+                                const short = Number(it.qty || 0) > have
+                                return <div style={{ fontSize: 11, marginTop: 3, color: short ? '#b42318' : MUTED, fontWeight: short ? 700 : 400 }}>In stock: {have.toLocaleString('en-IN')}{short ? ' — not enough' : ''}</div>
+                              })()}
+                            </td>
+                          )}
+                          {showStock && godowns.length > 0 && (
+                            <td style={td}>
+                              <select className="fin-input" aria-label={`Godown line ${i + 1}`} value={it.godown || ''} style={{ padding: '7px 8px', fontSize: 12.5 }} onChange={e => setItem({ godown: e.target.value })}>
+                                <option value="">—</option>
+                                {godowns.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+                              </select>
+                            </td>
+                          )}
                           <td style={td}>
                             <LedgerPicker compact ledgers={ledgers} value={it.ledger} filter={INVOICE[type].itemFilter}
                               onChange={id => setItem({ ledger: id })} onCreate={createLedgerFor(l => setItem({ ledger: l.id }))} />
@@ -726,11 +923,12 @@ export default function VoucherEntry({ role = 'employee' }) {
                           <td style={td}><input className="fin-input" aria-label={`HSN line ${i + 1}`} style={{ padding: '7px 10px' }} value={it.hsn} onChange={e => setItem({ hsn: e.target.value })} /></td>
                           <td style={td}><input className="fin-input fin-num" aria-label={`Quantity line ${i + 1}`} inputMode="decimal" style={{ padding: '7px 10px', textAlign: 'right' }} value={it.qty}
                             onChange={e => setItem({ qty: e.target.value, ...recompute(e.target.value, it.rate) })} /></td>
+                          <td style={td}><input className="fin-input" aria-label={`Unit line ${i + 1}`} list="fin-uqc" style={{ padding: '7px 6px', textTransform: 'uppercase' }} value={it.unit || ''} onChange={e => setItem({ unit: e.target.value.toUpperCase() })} /></td>
                           <td style={td}><AmountInput compact value={it.rate} aria-label={`Rate line ${i + 1}`} onChange={v => setItem({ rate: v, ...recompute(it.qty, v) })} /></td>
                           <td style={td}><AmountInput compact value={it.amount} aria-label={`Amount line ${i + 1}`} onChange={v => setItem({ amount: v })} /></td>
                           <td style={td}>
                             <select className="fin-input" aria-label={`GST rate line ${i + 1}`} value={it.gst_rate} onChange={e => setItem({ gst_rate: e.target.value })} style={{ padding: '7px 6px' }}>
-                              {['0', '0.25', '3', '5', '12', '18', '28'].map(r => <option key={r} value={r}>{r}%</option>)}
+                              {['0', '0.25', '3', '5', '12', '18', '28', '40'].map(r => <option key={r} value={r}>{r}%</option>)}
                             </select>
                           </td>
                           {showCostCentre && <td style={td}>{ccSelect(it.cost_centre, v => setItem({ cost_centre: v }))}</td>}
@@ -742,6 +940,7 @@ export default function VoucherEntry({ role = 'employee' }) {
                     })}
                   </tbody>
                 </table>
+                </>
               )}
             </div>
 
@@ -757,18 +956,26 @@ export default function VoucherEntry({ role = 'employee' }) {
                     <input id="v-roundoff" type="checkbox" checked={s.roundOff} onChange={e => update({ roundOff: e.target.checked })} />
                     Round off to nearest rupee
                   </label>
-                  {INVOICE[type].tds && (
+                  {(INVOICE[type].tds || INVOICE[type].tcs) && (
                     <div style={{ display: 'grid', gap: 8 }}>
                       <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13 }}>
                         <input id="v-tds" type="checkbox" checked={s.tds.enabled}
-                          onChange={e => update(prev => ({ tds: { ...prev.tds, enabled: e.target.checked, ledger: prev.tds.ledger || settings?.tds_payable_ledger || '' } }))} />
-                        Deduct TDS
+                          onChange={e => update(prev => ({ tds: { ...prev.tds, enabled: e.target.checked, auto: false, ledger: prev.tds.ledger || (INVOICE[type].tcs ? settings?.tcs_payable_ledger : settings?.tds_payable_ledger) || '' } }))} />
+                        {INVOICE[type].tcs ? 'Collect TCS' : 'Deduct TDS'}
                       </label>
+                      {s.tds.enabled && (
+                        <select className="fin-input" aria-label="TDS section" value={s.tds.section} style={{ padding: '7px 8px' }}
+                          onChange={e => { const sec = tdsSections.find(x => x.id === e.target.value); update(prev => ({ tds: { ...prev.tds, section: e.target.value, auto: false, base: '', reason: '', ledger: sec?.payable_ledger || prev.tds.ledger } })) }}>
+                          <option value="">Section — type the rate yourself</option>
+                          {tdsSections.filter(x => x.nature === (INVOICE[type].tcs ? 'TCS' : 'TDS')).map(x => <option key={x.id} value={x.id}>{x.code} · {x.description}</option>)}
+                        </select>
+                      )}
+                      {s.tds.enabled && s.tds.reason && <span style={{ fontSize: 11.5, color: MUTED, maxWidth: 320, lineHeight: 1.4 }}>{s.tds.reason}</span>}
                       {s.tds.enabled && (
                         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(160px, 1fr) 90px', gap: 8 }}>
                           <LedgerPicker compact ledgers={ledgers} value={s.tds.ledger} filter={l => l.kind === 'TAX'} onChange={id => update(prev => ({ tds: { ...prev.tds, ledger: id } }))} />
                           <input className="fin-input fin-num" aria-label="TDS rate percent" inputMode="decimal" placeholder="Rate %" value={s.tds.rate}
-                            style={{ padding: '7px 10px', textAlign: 'right' }} onChange={e => update(prev => ({ tds: { ...prev.tds, rate: e.target.value } }))} />
+                            style={{ padding: '7px 10px', textAlign: 'right' }} onChange={e => update(prev => ({ tds: { ...prev.tds, rate: e.target.value, base: prev.tds.section ? prev.tds.base : '' } }))} />
                         </div>
                       )}
                     </div>
@@ -782,7 +989,12 @@ export default function VoucherEntry({ role = 'employee' }) {
                   </>)}
                   {invoice.roundOff !== 0 && (<><dt style={{ color: MUTED }}>Round off</dt><dd className="fin-num" style={{ margin: 0 }}>{invoice.roundOff > 0 ? '+' : '−'}{fmtAmt(fromPaise(Math.abs(invoice.roundOff)))}</dd></>)}
                   <dt style={{ fontWeight: 700, color: PRIMARY, borderTop: `1px solid ${BORDER}`, paddingTop: 6 }}>Invoice total</dt>
-                  <dd className="fin-num" style={{ margin: 0, fontWeight: 700, fontSize: 15, color: PRIMARY, borderTop: `1px solid ${BORDER}`, paddingTop: 6 }}>₹{fmtAmt(fromPaise(invoice.total))}</dd>
+                  <dd className="fin-num" style={{ margin: 0, fontWeight: 700, fontSize: 15, color: PRIMARY, borderTop: `1px solid ${BORDER}`, paddingTop: 6 }}>{s.currency ? `${currencies.find(c => c.id === s.currency)?.code || ''} ${fmtAmt(fromPaise(invoice.total))}` : `₹${fmtAmt(fromPaise(invoice.total))}`}</dd>
+                  {s.currency && Number(s.exchangeRate) > 0 && (<><dt style={{ color: MUTED }}>In rupees @ {s.exchangeRate}</dt><dd className="fin-num" style={{ margin: 0 }}>₹{fmtAmt(fromPaise(Math.round(invoice.total * Number(s.exchangeRate))))}</dd></>)}
+                  {invoice.tcs > 0 && (<>
+                    <dt style={{ color: MUTED }}>Add TCS</dt><dd className="fin-num" style={{ margin: 0 }}>+{fmtAmt(fromPaise(invoice.tcs))}</dd>
+                    <dt style={{ fontWeight: 600 }}>Receivable from customer</dt><dd className="fin-num" style={{ margin: 0, fontWeight: 600 }}>{fmtAmt(fromPaise(invoice.partyAmount))}</dd>
+                  </>)}
                   {invoice.tds > 0 && (<>
                     <dt style={{ color: MUTED }}>Less TDS</dt><dd className="fin-num" style={{ margin: 0 }}>−{fmtAmt(fromPaise(invoice.tds))}</dd>
                     <dt style={{ fontWeight: 600 }}>{type === 'EXPENSE' ? 'Paid' : 'Payable to supplier'}</dt><dd className="fin-num" style={{ margin: 0, fontWeight: 600 }}>{fmtAmt(fromPaise(invoice.partyAmount))}</dd>

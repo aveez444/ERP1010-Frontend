@@ -3,11 +3,45 @@ import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { financeApi } from './financeApi'
 import {
-  ACCENT, BORDER, CR, DR, MUTED, PRIMARY, VOUCHER_TYPES, amountInWords, apiError, fmtAmt, fmtDate, fmtDateTime, financeBase, ic, useToast,
+  ACCENT, BORDER, CR, DR, MUTED, PRIMARY, VOUCHER_TYPES, amountInWords, apiError, fmtAmt, fmtDate, fmtDateTime, financeBase, ic, todayISO, useAccess, useToast,
 } from './financeCore'
 import {
-  Alert, Amount, Card, Icon, Page, ReasonModal, Spinner, StatusBadge, TypeBadge,
+  Alert, Amount, Card, Field, Grid, Icon, Modal, Page, ReasonModal, Spinner, StatusBadge, TypeBadge,
 } from './financeUI'
+import { printCheque } from './Payments'
+import { EDocModal } from './TaxGst'
+
+function MakeRecurring({ voucher, onClose, onDone }) {
+  const [f, setF] = useState({ name: '', frequency: 'MONTHLY', day_of_month: 1, start_date: todayISO(), end_date: '', auto_post: true, reverse_next_period: false })
+  const [err, setErr] = useState(null)
+  useEffect(() => {
+    if (!voucher) return
+    const d = new Date(`${voucher.voucher_date}T00:00:00`)
+    const next = new Date(d.getFullYear(), d.getMonth() + 1, Math.min(d.getDate(), 28))
+    setErr(null)
+    setF(x => ({ ...x, name: voucher.narration?.slice(0, 60) || `${voucher.voucher_type_label} ${voucher.party_name || ''}`.trim(), day_of_month: Math.min(d.getDate(), 28), start_date: next.toLocaleDateString('en-CA') }))
+  }, [voucher])
+  if (!voucher) return null
+  const save = () => financeApi.recurringFromVoucher({ voucher: voucher.id, ...f, end_date: f.end_date || null }).then(onDone).catch(e => setErr(apiError(e).message))
+  return (
+    <Modal open title="Make this voucher recurring" subtitle="The same Dr/Cr lines will be posted on the schedule below" onClose={onClose}
+      footer={<><button className="fin-btn fin-btn-outline" onClick={onClose}>Cancel</button><button className="fin-btn fin-btn-primary" disabled={!f.name} onClick={save}>Create schedule</button></>}>
+      <div style={{ display: 'grid', gap: 12 }}>
+        {err && <Alert>{err}</Alert>}
+        <Field label="Name"><input className="fin-input" value={f.name} onChange={e => setF({ ...f, name: e.target.value })} /></Field>
+        <Grid min={160}>
+          <Field label="Repeats"><select className="fin-input" value={f.frequency} onChange={e => setF({ ...f, frequency: e.target.value })}>
+            <option value="WEEKLY">Every week</option><option value="MONTHLY">Every month</option><option value="QUARTERLY">Every quarter</option><option value="HALF_YEARLY">Every six months</option><option value="YEARLY">Every year</option></select></Field>
+          <Field label="On day"><input type="number" min={1} max={31} className="fin-input" value={f.day_of_month} onChange={e => setF({ ...f, day_of_month: Number(e.target.value) })} /></Field>
+          <Field label="First run"><input type="date" className="fin-input" value={f.start_date} onChange={e => setF({ ...f, start_date: e.target.value })} /></Field>
+          <Field label="Stop after"><input type="date" className="fin-input" value={f.end_date} onChange={e => setF({ ...f, end_date: e.target.value })} /></Field>
+        </Grid>
+        <label style={{ display: 'flex', gap: 8, fontSize: 13 }}><input type="checkbox" checked={f.auto_post} onChange={e => setF({ ...f, auto_post: e.target.checked })} /> Post automatically</label>
+        <label style={{ display: 'flex', gap: 8, fontSize: 13 }}><input type="checkbox" checked={f.reverse_next_period} onChange={e => setF({ ...f, reverse_next_period: e.target.checked })} /> Reverse each one on the 1st of the next month</label>
+      </div>
+    </Modal>
+  )
+}
 
 const ACTION_LABELS = { CREATE: 'Created', UPDATE: 'Edited', SUBMIT: 'Sent for approval', APPROVE: 'Approved', REJECT: 'Rejected', POST: 'Posted', CANCEL: 'Cancelled', DELETE: 'Deleted' }
 
@@ -25,8 +59,9 @@ export default function VoucherDetail({ role = 'employee' }) {
   const navigate = useNavigate()
   const location = useLocation()
   const base = financeBase(role)
-  const isManager = role === 'manager'
+  const { can } = useAccess()
   const [toastNode, toast] = useToast()
+  const [eDoc, setEDoc] = useState(null)
   const [v, setV] = useState(null)
   const [audit, setAudit] = useState([])
   const [error, setError] = useState(null)
@@ -84,21 +119,38 @@ export default function VoucherDetail({ role = 'employee' }) {
               </button>
             </>
           )}
-          {v.status === 'PENDING_APPROVAL' && isManager && (
+          {v.status === 'PENDING_APPROVAL' && can('voucher.approve') && (
             <>
               <button className="fin-btn fin-btn-danger" disabled={busy} onClick={() => setModal('reject')}>Reject</button>
-              <button className="fin-btn fin-btn-success" disabled={busy} onClick={() => run(() => financeApi.approveVoucher(v.id), r => `Approved and posted ${r.voucher_number}`)}><Icon d={ic.check} size={14} /> Approve & post</button>
+              <button className="fin-btn fin-btn-success" disabled={busy} onClick={() => run(() => financeApi.approveVoucher(v.id), r => (r.status === 'POSTED' ? `Approved and posted ${r.voucher_number}` : 'Approved — waiting for the next approver'))}><Icon d={ic.check} size={14} /> {v.approval_chain?.length > 1 && v.approval_level + 1 < v.approval_chain.length ? `Approve step ${v.approval_level + 1}` : 'Approve & post'}</button>
             </>
           )}
-          {v.status === 'POSTED' && !v.reversal_of && isManager && (
+          {v.status === 'POSTED' && !v.reversal_of && can('voucher.cancel') && (
             <button className="fin-btn fin-btn-danger" disabled={busy} onClick={() => setModal('cancel')}><Icon d={ic.x} size={14} /> Cancel voucher</button>
+          )}
+          {v.status === 'POSTED' && !v.reversal_of && !v.auto_reverse_of && can('schedules.manage') && (
+            <button className="fin-btn fin-btn-outline" onClick={() => setModal('recurring')}><Icon d={ic.refresh} size={14} /> Make recurring</button>
+          )}
+          {v.status === 'POSTED' && ['SALES', 'CREDIT_NOTE', 'DEBIT_NOTE'].includes(v.voucher_type) && !v.reversal_of && (
+            <button className="fin-btn fin-btn-outline" onClick={() => setEDoc('einvoice')}>{v.einvoice ? 'E-invoice ✓' : 'E-invoice'}</button>
+          )}
+          {v.status === 'POSTED' && v.voucher_type === 'SALES' && !v.reversal_of && (
+            <button className="fin-btn fin-btn-outline" onClick={() => setEDoc('ewaybill')}>E-way bill</button>
+          )}
+          {['PAYMENT', 'CONTRA'].includes(v.voucher_type) && !v.reversal_of && !['CANCELLED', 'REJECTED'].includes(v.status) && can('payments.manage')
+            && v.lines.some(l => l.side === 'CR' && l.ledger_kind === 'BANK') && !(v.cheques || []).some(c => ['ISSUED', 'PRINTED', 'CLEARED'].includes(c.status)) && (
+            <button className="fin-btn fin-btn-outline" disabled={busy} onClick={() => run(async () => {
+              const d = await financeApi.issueCheque({ voucher: v.id })
+              if (printCheque(d)) await financeApi.chequeAction(d.id, 'printed')
+              return d
+            }, d => `Cheque ${d.number} written`)}><Icon d={ic.printer} size={14} /> Write &amp; print cheque</button>
           )}
           <button className="fin-btn fin-btn-outline" onClick={() => navigate(`${base}/vouchers/new/${v.voucher_type.toLowerCase()}`, { state: { duplicate: v } })}><Icon d={ic.copy} size={14} /> Duplicate</button>
           <button className="fin-btn fin-btn-outline" onClick={() => window.print()}><Icon d={ic.printer} size={14} /> Print</button>
         </div>
       </div>
 
-      <div style={{ display: 'grid', gap: 14 }}>
+      <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'minmax(0, 1fr)' }}>
         {v.status === 'REJECTED' && <Alert tone="warn" title="Rejected">{v.reject_reason} — edit the voucher and post it again.</Alert>}
         {v.status === 'PENDING_APPROVAL' && <Alert tone="info" title="Waiting for manager approval">It will post to the ledgers once approved.{v.created_by_name ? ` Entered by ${v.created_by_name}.` : ''}</Alert>}
         {v.status === 'CANCELLED' && (
@@ -110,6 +162,50 @@ export default function VoucherDetail({ role = 'employee' }) {
         )}
         {v.reversal_of && (
           <Alert tone="info">This voucher reverses <button className="fin-link" onClick={() => navigate(`${base}/vouchers/${v.reversal_of}`)}>{v.reversal_of_number}</button>.</Alert>
+        )}
+        {v.auto_reverse_of && (
+          <Alert tone="info">Automatic reversal of the accrual <button className="fin-link" onClick={() => navigate(`${base}/vouchers/${v.auto_reverse_of}`)}>{v.auto_reverse_of_number}</button>.</Alert>
+        )}
+        {v.auto_reverse_date && (
+          <Alert tone="info">{v.auto_reversals?.length
+            ? <>Reversed on {fmtDate(v.auto_reversals[0].voucher_date)} by <button className="fin-link" onClick={() => navigate(`${base}/vouchers/${v.auto_reversals[0].id}`)}>{v.auto_reversals[0].voucher_number}</button>.</>
+            : `This accrual reverses itself automatically on ${fmtDate(v.auto_reverse_date)}.`}</Alert>
+        )}
+        {v.recurring_name && <Alert tone="info">Created by the recurring schedule “{v.recurring_name}”.</Alert>}
+        {v.approval_chain?.length > 0 && (
+          <Card title="Approval steps" subtitle={v.status === 'PENDING_APPROVAL' ? `Step ${v.approval_level + 1} of ${v.approval_chain.length} is waiting` : undefined}>
+            <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              {v.approval_chain.map(stepInfo => (
+                <li key={stepInfo.step} style={{ flex: '1 1 200px', border: `1px solid ${stepInfo.approved_by ? '#abefc6' : BORDER}`, background: stepInfo.approved_by ? '#ecfdf3' : '#fff', borderRadius: 10, padding: '10px 12px' }}>
+                  <div style={{ fontSize: 11.5, fontWeight: 700, color: MUTED, textTransform: 'uppercase' }}>Step {stepInfo.step} · from ₹{fmtAmt(stepInfo.min_amount)}</div>
+                  <div style={{ fontSize: 13, fontWeight: 600, marginTop: 3 }}>{stepInfo.user_name || stepInfo.role_name}</div>
+                  <div style={{ fontSize: 12, color: stepInfo.approved_by ? '#067647' : MUTED }}>{stepInfo.approved_by ? `✓ ${stepInfo.approved_by} · ${fmtDateTime(stepInfo.approved_at)}` : 'Waiting'}</div>
+                </li>
+              ))}
+            </ol>
+          </Card>
+        )}
+        {v.tds_entries?.length > 0 && (
+          <Alert tone="info" title="TDS recorded">
+            {v.tds_entries.map(t => `Section ${t.section}: ₹${fmtAmt(t.amount)} on ₹${fmtAmt(t.base_amount)} @ ${Number(t.rate)}%${t.deposited ? ' — deposited' : ' — not yet deposited'}${t.is_cancelled ? ' (cancelled)' : ''}`).join(' · ')}
+          </Alert>
+        )}
+        {v.currency_code && <Alert tone="info">Foreign-currency voucher: {v.currency_code} at ₹{Number(v.exchange_rate)} — amounts below are in rupees.</Alert>}
+        {(v.branch_name || v.tag_labels?.length > 0) && (
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', fontSize: 12.5 }}>
+            {v.branch_name && <span style={{ background: '#eef5fd', color: '#1c5cab', borderRadius: 20, padding: '4px 12px', fontWeight: 600 }}>Branch: {v.branch_name}</span>}
+            {v.tag_labels?.map(t => <span key={t.dimension_id} style={{ background: '#f4f3ff', color: '#6941c6', borderRadius: 20, padding: '4px 12px', fontWeight: 600 }}>{t.dimension}: {t.value}</span>)}
+          </div>
+        )}
+        {v.cheques?.length > 0 && (
+          <Alert tone="info" title="Cheques">
+            {v.cheques.map(c => (
+              <span key={c.id} style={{ marginRight: 14 }}>{c.bank} no. <b>{c.number}</b> — {c.status.toLowerCase()}
+                {['ISSUED', 'PRINTED'].includes(c.status) && can('payments.manage') && <> <button className="fin-link" onClick={async () => {
+                  try { const d = await financeApi.chequePrint(c.id); if (printCheque(d)) { await financeApi.chequeAction(c.id, 'printed'); load() } else toast('Allow pop-ups for this site to print cheques.', 'error') } catch (e) { toast(apiError(e).message, 'error') }
+                }}>print</button></>}</span>
+            ))}
+          </Alert>
         )}
 
         {/* ── voucher document ── */}
@@ -202,6 +298,8 @@ export default function VoucherDetail({ role = 'employee' }) {
         </Card>
       </div>
 
+      <MakeRecurring voucher={modal === 'recurring' ? v : null} onClose={() => setModal(null)} onDone={() => { setModal(null); toast('Recurring schedule created'); navigate(`${base}/recurring`) }} />
+      {eDoc && <EDocModal kind={eDoc} voucher={v} can={can} onClose={() => setEDoc(null)} onSaved={() => { setEDoc(null); toast('Saved'); load() }} />}
       <ReasonModal open={modal === 'reject'} title="Reject voucher" subtitle="The person who entered it will see this reason." confirmLabel="Reject voucher" danger
         onClose={() => setModal(null)} onConfirm={reason => run(() => financeApi.rejectVoucher(v.id, reason), 'Voucher rejected').then(() => setModal(null))} />
       <ReasonModal open={modal === 'cancel'} title={`Cancel ${v.voucher_number}`} confirmLabel="Cancel voucher" danger

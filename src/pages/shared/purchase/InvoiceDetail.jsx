@@ -2,6 +2,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
+import { FinancePostingCard } from '../finance/FinanceLink'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -248,6 +249,9 @@ export default function InvoiceDetail({ role = 'employee' }) {
           </div>
         </div>
 
+        {/* ── ACCOUNTS: the Purchase voucher made when the bill was approved ── */}
+        <FinancePostingCard type="VENDOR_BILL" id={invoice.id} role={role} refreshKey={`${invoice.match_status}-${invoice.payment_status}`} style={{ marginBottom: 22 }} />
+
         {/* ── 3-WAY MATCHING RECONCILIATION PANEL ── */}
         <div style={{ ...card, marginBottom: 22, borderColor: invoice.match_status === 'MATCHED' ? '#86efac' : invoice.match_status === 'MISMATCH' ? '#fca5a5' : BORDER }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, borderBottom: `1px solid ${BORDER}`, paddingBottom: 12 }}>
@@ -256,7 +260,7 @@ export default function InvoiceDetail({ role = 'employee' }) {
                 Three-Way Match Reconciliation
               </h2>
               <p style={{ margin: '2px 0 0', fontSize: 12.5, color: '#64748b' }}>
-                Rule: PO Value = GRN Accepted Value = Vendor Invoiced Amount (Tolerance: ±₹1.00)
+                Rule: PO Value = Invoice Total, and GRN Accepted Value (qty × cost, before GST) = Invoice Amount before tax (Tolerance: ±₹1.00)
               </p>
             </div>
             <MatchBadge status={invoice.match_status} />

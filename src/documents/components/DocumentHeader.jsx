@@ -33,17 +33,17 @@ export default function DocumentHeader({ title, docNumber, docDate, data }) {
   return (
     <div className="doc-header-wrapper" style={{ marginBottom: '20px', borderBottom: `2.5px solid ${accentColor}`, paddingBottom: '14px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        {/* Left: Tenant Uploaded Logo & Company Name */}
+        {/* Left: Tenant Uploaded Logo */}
         <div style={{ display: 'flex', gap: '14px', alignItems: 'center' }}>
           {logoUri && (
             <img 
               src={logoUri} 
-              alt={companyName || 'Company Logo'} 
-              style={{ maxHeight: '60px', maxWidth: '210px', objectFit: 'contain' }} 
+              alt="Company Logo" 
+              style={{ maxHeight: '65px', maxWidth: '220px', objectFit: 'contain' }} 
             />
           )}
           <div>
-            {companyName && (
+            {!logoUri && companyName && companyName.toLowerCase() !== 'apocorp' && (
               <h2 style={{ margin: 0, fontSize: '15pt', fontWeight: 800, color: accentColor, letterSpacing: '0.5px' }}>
                 {companyName}
               </h2>

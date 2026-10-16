@@ -242,10 +242,11 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
   ]
 
   const handleExport = () => {
-    const headers = ["Enquiry Number", "Date", "Target Date", "Entity Name", "Prospective Value", "Phone", "Enq Type", "Location", "Status"]
+    const headers = ["Enquiry Number", "Date", "Target Date", "Entity Name", "Prospective Value", "Sales Rep", "Phone", "Enq Type", "Location", "Status"]
     const rows = filteredEnquiries.map(e => [
       e.enquiry_number, e.enquiry_date, e.target_submission_date,
       e.customer_detail?.company_name || "", e.prospective_value || "",
+      e.sales_rep_name || "Direct",
       e.customer_detail?.telephone_primary || "", e.enquiry_type || "",
       [e.customer_detail?.city, e.customer_detail?.country].filter(Boolean).join(", "),
       STATUS_LABELS[e.status] || e.status
@@ -657,18 +658,18 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
             <thead>
               <tr>
-                {["Enquiry Number", "Date", "Target Date Submission", "Entity Name", "Prospective Value", "Phone (Mobile)", "Enq. Type", "Location", "Status"]
+                {["Enquiry Number", "Date", "Target Date Submission", "Entity Name", "Prospective Value", "Sales Rep", "Phone (Mobile)", "Enq. Type", "Location", "Status"]
                   .map(h => <th key={h}>{h}</th>)}
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={9} style={{ padding: 32, textAlign: "center", color: "#94a3b8" }}>Loading...</td>
+                  <td colSpan={10} style={{ padding: 32, textAlign: "center", color: "#94a3b8" }}>Loading...</td>
                 </tr>
               ) : preview.length === 0 ? (
                 <tr>
-                  <td colSpan={9} style={{ padding: 32, textAlign: "center", color: "#94a3b8" }}>
+                  <td colSpan={10} style={{ padding: 32, textAlign: "center", color: "#94a3b8" }}>
                     {enquiries.length === 0 ? "No enquiries found" : "No enquiries match your filters"}
                   </td>
                 </tr>
@@ -679,6 +680,7 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
                   <td>{e.target_submission_date}</td>
                   <td>{e.customer_detail?.company_name}</td>
                   <td style={{ fontWeight: 500 }}>{fmt(e.prospective_value)}</td>
+                  <td>{e.sales_rep_name || (e.sales_rep ? `User ${e.sales_rep}` : 'Direct')}</td>
                   <td>{e.customer_detail?.telephone_primary}</td>
                   <td>{e.enquiry_type}</td>
                   <td>{[e.customer_detail?.city, e.customer_detail?.country].filter(Boolean).join(", ")}</td>

@@ -3,6 +3,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
 import apoCorpLogo from '../../assets/apoCorp-logo.png'
 import { buildFinanceNav } from '../../pages/shared/finance/financeNav'
+import { loadAccess } from '../../pages/shared/finance/financeCore'
 
 /* ─────────────────────────────────────────────
    SVG ICONS
@@ -506,7 +507,16 @@ export default function Sidebar({ role = 'employee' }) {
   const navigate = useNavigate()
   const location = useLocation()
 
-  const navModules = buildNavModules(role)
+  // Finance shows only for people with a Finance role (ERP employees start with "No Access")
+  const [hasFinance, setHasFinance] = useState(true)
+  useEffect(() => {
+    let alive = true
+    // Hide only when the server says "no Finance role" — if the check itself fails, keep the menu (pages show the error)
+    loadAccess().then(a => { if (alive) setHasFinance(!!a?.failed || (a?.capabilities || []).length > 0) })
+    return () => { alive = false }
+  }, [])
+
+  const navModules = buildNavModules(role).filter(m => hasFinance || m.moduleLabel !== 'Finance & Accounts')
 
   const isPathMatch = (currentPath, targetPath) => {
     if (!targetPath) return false

@@ -8,6 +8,7 @@ import {
 import {
   Alert, Amount, Card, DateRangeBar, EmptyState, Icon, Page, PageBanner, Spinner,
 } from './financeUI'
+import { BranchFilter } from './p3UI'
 
 function flattenTree(nodes, open, out = []) {
   nodes.forEach(n => {
@@ -29,7 +30,8 @@ export default function TrialBalance({ role = 'employee' }) {
   const [from, setFrom] = useState(fyStartISO())
   const [to, setTo] = useState(todayISO())
   const [includeZero, setIncludeZero] = useState(false)
-  const { data, error: loadError, loading: fetching } = useAsync(() => financeApi.trialBalance({ from_date: from, to_date: to, include_zero: includeZero ? 1 : 0 }), [from, to, includeZero])
+  const [branch, setBranch] = useState('')
+  const { data, error: loadError, loading: fetching } = useAsync(() => financeApi.trialBalance({ from_date: from, to_date: to, include_zero: includeZero ? 1 : 0, branch: branch || undefined }), [from, to, includeZero, branch])
   const loading = fetching && !data
   const error = loadError ? apiError(loadError, 'Could not load the trial balance.').message : null
   const [open, setOpen] = useState({})
@@ -57,6 +59,7 @@ export default function TrialBalance({ role = 'employee' }) {
       <Card style={{ marginBottom: 14 }}>
         <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'flex-end' }} className="fin-no-print">
           <DateRangeBar from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t) }} />
+          <BranchFilter value={branch} onChange={setBranch} />
           <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13, color: MUTED, paddingBottom: 8 }}>
             <input id="tb-zero" type="checkbox" checked={includeZero} onChange={e => setIncludeZero(e.target.checked)} /> Show zero balances
           </label>

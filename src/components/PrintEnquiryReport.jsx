@@ -163,6 +163,7 @@ export const printEnquiryReport = (filteredEnquiries, stats) => {
                 <th>Target Date</th>
                 <th>Entity Name</th>
                 <th>Prospective Value</th>
+                <th>Sales Rep</th>
                 <th>Phone</th>
                 <th>Type</th>
                 <th>Location</th>
@@ -177,6 +178,7 @@ export const printEnquiryReport = (filteredEnquiries, stats) => {
                   <td>${enquiry.target_submission_date || '-'}</td>
                   <td>${enquiry.customer_detail?.company_name || '-'}</td>
                   <td style="font-weight: 500;">₹${fmt(enquiry.prospective_value)}</td>
+                  <td>${enquiry.sales_rep_name || 'Direct'}</td>
                   <td>${enquiry.customer_detail?.telephone_primary || '-'}</td>
                   <td>${enquiry.enquiry_type || '-'}</td>
                   <td>${[enquiry.customer_detail?.city, enquiry.customer_detail?.country].filter(Boolean).join(', ') || '-'}</td>
@@ -189,7 +191,7 @@ export const printEnquiryReport = (filteredEnquiries, stats) => {
               `).join('')}
               ${filteredEnquiries.length === 0 ? `
                 <tr>
-                  <td colspan="9" style="text-align: center; padding: 40px;">
+                  <td colspan="10" style="text-align: center; padding: 40px;">
                     No enquiries found
                   </td>
                 </tr>

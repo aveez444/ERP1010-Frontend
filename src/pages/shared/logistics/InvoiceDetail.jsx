@@ -3,6 +3,7 @@ import { useEffect, useState, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import api from '../../../api/axios'
 import EditInvoiceModal from '../../../components/EditInvoiceModal'  // ← Import the enhanced modal
+import { FinancePostingCard } from '../finance/FinanceLink'
 
 const PRIMARY = '#122C41'
 const BORDER  = '#e2e8f0'
@@ -104,7 +105,7 @@ function CancelInvoiceModal({ invoice, onClose, onDone }) {
       onDone()
       onClose()
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to cancel invoice.')
+      alert(err.response?.data?.error || err.response?.data?.detail || 'Failed to cancel invoice.')
     } finally {
       setSaving(false)
     }
@@ -466,22 +467,14 @@ export default function InvoiceDetail({ role = 'manager' }) {
     }
   }
 
-  const handleDownloadInvoice = async () => {
-    try {
-      const res = await api.get(`/logistics/invoices/${id}/pdf/?download=true`, {
-        responseType: 'blob'
-      })
-      const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }))
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `${invoice?.invoice_number || 'Invoice'}.pdf`
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      window.URL.revokeObjectURL(url)
-    } catch (err) {
-      alert('Failed to download invoice PDF.')
-    }
+  const handleOpenPrintPreview = () => {
+    const currentPath = window.location.pathname
+    const prefix = currentPath.includes('/manager') ? '/manager' : (currentPath.includes('/employee') ? '/employee' : `/${role}`)
+    window.open(`${prefix}/print-preview/invoice/${id}`, '_blank')
+  }
+
+  const handleDownloadInvoice = () => {
+    handleOpenPrintPreview()
   }
 
   const handleDownloadEInvoicePdf = async () => {
@@ -560,12 +553,29 @@ export default function InvoiceDetail({ role = 'manager' }) {
 
           {/* Action buttons */}
           <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-            {/* Print — always available */}
-            <button onClick={() => window.print()} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 18px', background: 'rgba(255,255,255,.12)', color: '#fff', border: '1.5px solid rgba(255,255,255,.3)', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT }}>
-              <Icon d={ic.print} color="#fff" /> Print
+            {/* Print / Preview — React Document Engine with Letterhead */}
+            <button
+              onClick={handleOpenPrintPreview}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '8px 18px',
+                background: 'rgba(255,255,255,.12)',
+                color: '#fff',
+                border: '1.5px solid rgba(255,255,255,.3)',
+                borderRadius: 8,
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+                fontFamily: FONT
+              }}
+              title="Preview and print Tax Invoice with company letterhead"
+            >
+              <Icon d={ic.print} color="#fff" /> Print / Preview
             </button>
 
-            {/* Download Invoice PDF — always available */}
+            {/* Download Invoice PDF — React Document Engine */}
             <button
               onClick={handleDownloadInvoice}
               style={{
@@ -582,6 +592,7 @@ export default function InvoiceDetail({ role = 'manager' }) {
                 cursor: 'pointer',
                 fontFamily: FONT
               }}
+              title="Save Tax Invoice as PDF via Document Engine"
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -640,6 +651,9 @@ export default function InvoiceDetail({ role = 'manager' }) {
 
       {/* Body */}
       <div style={{ maxWidth: 1200, margin: '0 auto', padding: '28px 32px', display: 'flex', flexDirection: 'column', gap: 18, animation: 'fadeUp .3s ease' }}>
+
+        {/* ── Accounts: the Sales voucher made when the invoice was confirmed ── */}
+        <FinancePostingCard type="SALES_INVOICE" id={invoice.id} role={role} refreshKey={invoice.status} />
 
         {/* ── Row 1: Invoice Info + Order Info ── */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>

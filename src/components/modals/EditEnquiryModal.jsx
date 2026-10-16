@@ -72,6 +72,7 @@ export default function EditEnquiryModal({ enquiry, onClose, onSaved }) {
     status: enquiry.status || 'NEW',
     region: enquiry.region || '',
     regional_manager: enquiry.regional_manager || '',
+    sales_rep: enquiry.sales_rep?.id || enquiry.sales_rep || '',
     emd_amount: enquiry.emd_amount || '',
     dd_pbg: enquiry.dd_pbg || '',
     emd_due_date: enquiry.emd_due_date || '',
@@ -144,6 +145,7 @@ export default function EditEnquiryModal({ enquiry, onClose, onSaved }) {
           ? parseFloat(form.prospective_value)
           : null,
         regional_manager: form.regional_manager || null,
+        sales_rep: form.sales_rep || null,
         emd_amount: form.enquiry_type === 'TENDER' && form.emd_amount ? parseFloat(form.emd_amount) : null,
         dd_pbg: form.enquiry_type === 'TENDER' ? form.dd_pbg : '',
         emd_due_date: form.enquiry_type === 'TENDER' ? form.emd_due_date || null : null,
@@ -474,6 +476,25 @@ export default function EditEnquiryModal({ enquiry, onClose, onSaved }) {
                         (Manager)
                       </option>
                     ))}
+                </select>
+              </Field>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 16 }}>
+              <Field label="Sales Representative (Field / Site)">
+                <select
+                  style={selectBase}
+                  value={form.sales_rep}
+                  onChange={e => sf('sales_rep', e.target.value)}
+                >
+                  <option value="">— Direct Enquiry (None) —</option>
+                  {users.map(u => (
+                    <option key={u.id} value={u.id}>
+                      {u.first_name || u.last_name
+                        ? `${u.first_name} ${u.last_name}`.trim()
+                        : u.username} {u.role ? `(${u.role})` : ''}
+                    </option>
+                  ))}
                 </select>
               </Field>
             </div>

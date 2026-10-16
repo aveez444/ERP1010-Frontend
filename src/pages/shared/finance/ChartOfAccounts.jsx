@@ -76,12 +76,12 @@ export default function ChartOfAccounts({ role = 'employee' }) {
     }
   }, [])
   useEffect(() => { if (settings?.is_initialized) load() }, [settings, load])
-  useHotkeys({ 'Alt+C': () => setLedgerModal({}) }, !ledgerModal && !groupModal)
 
   // Reset to page 1 whenever filter criteria change
   useEffect(() => {
     setPage(1)
   }, [selectedGroup, search, kind, showInactive, pageSize])
+  useHotkeys({ 'Alt+C': () => setLedgerModal({}) }, !ledgerModal && !groupModal)
 
   const tree = useMemo(() => groupOptions(groups), [groups])
   const descendants = useMemo(() => {
@@ -186,87 +186,55 @@ export default function ChartOfAccounts({ role = 'employee' }) {
               action={<button className="fin-btn fin-btn-primary" onClick={() => setLedgerModal({ groupId: selectedGroup })}><Icon d={ic.plus} size={14} /> New ledger</button>} />
           ) : (
             <>
-              <div style={{ overflowX: 'auto' }}>
-                <table className="fin-table">
-                  <thead><tr><th>Ledger</th><th>Group</th><th>Type</th><th style={{ textAlign: 'right' }}>Balance</th><th /></tr></thead>
-                  <tbody>
-                    {paginated.map(l => (
-                      <tr key={l.id} className="fin-row fin-row-click" onClick={() => navigate(`${base}/ledgers/${l.id}`)} style={{ opacity: l.is_active ? 1 : 0.55 }}>
-                        <td>
-                          <div style={{ fontWeight: 600, color: '#0f172a' }}>{l.name}{l.is_system && <span title="System ledger" style={{ marginLeft: 6, color: '#94a3b8' }}><Icon d={ic.lock} size={12} /></span>}</div>
-                          <div style={{ fontSize: 11.5, color: MUTED }}>{l.code}{l.gstin ? ` · ${l.gstin}` : ''}{!l.is_active ? ' · inactive' : ''}</div>
-                        </td>
-                        <td style={{ color: MUTED }}>{l.group_name}</td>
-                        <td><span style={{ fontSize: 12, color: '#475569', background: '#f1f5f9', padding: '2px 8px', borderRadius: 6 }}>{KIND_LABEL[l.kind]}</span></td>
-                        <td style={{ textAlign: 'right' }}><Amount value={l.balance} drcr strong /></td>
-                        <td onClick={e => e.stopPropagation()} style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
-                          <button className="fin-btn fin-btn-ghost" title="Edit" aria-label={`Edit ${l.name}`} onClick={() => financeApi.ledger(l.id).then(full => setLedgerModal({ ledger: full })).catch(e => toast(apiError(e).message, 'error'))}><Icon d={ic.edit} size={14} /></button>
-                          {!l.is_system && <button className="fin-btn fin-btn-ghost" title="Delete" aria-label={`Delete ${l.name}`} onClick={() => remove(l)}><Icon d={ic.trash} size={14} /></button>}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+            <div style={{ overflowX: 'auto' }}>
+              <table className="fin-table">
+                <thead><tr><th>Ledger</th><th>Group</th><th>Type</th><th style={{ textAlign: 'right' }}>Balance</th><th /></tr></thead>
+                <tbody>
+                  {paginated.map(l => (
+                    <tr key={l.id} className="fin-row fin-row-click" onClick={() => navigate(`${base}/ledgers/${l.id}`)} style={{ opacity: l.is_active ? 1 : 0.55 }}>
+                      <td>
+                        <div style={{ fontWeight: 600, color: '#0f172a' }}>{l.name}{l.is_system && <span title="System ledger" style={{ marginLeft: 6, color: '#94a3b8' }}><Icon d={ic.lock} size={12} /></span>}</div>
+                        <div style={{ fontSize: 11.5, color: MUTED }}>{l.code}{l.gstin ? ` · ${l.gstin}` : ''}{!l.is_active ? ' · inactive' : ''}</div>
+                      </td>
+                      <td style={{ color: MUTED }}>{l.group_name}</td>
+                      <td><span style={{ fontSize: 12, color: '#475569', background: '#f1f5f9', padding: '2px 8px', borderRadius: 6 }}>{KIND_LABEL[l.kind]}</span></td>
+                      <td style={{ textAlign: 'right' }}><Amount value={l.balance} drcr strong /></td>
+                      <td onClick={e => e.stopPropagation()} style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
+                        <button className="fin-btn fin-btn-ghost" title="Edit" aria-label={`Edit ${l.name}`} onClick={() => financeApi.ledger(l.id).then(full => setLedgerModal({ ledger: full })).catch(e => toast(apiError(e).message, 'error'))}><Icon d={ic.edit} size={14} /></button>
+                        {!l.is_system && <button className="fin-btn fin-btn-ghost" title="Delete" aria-label={`Delete ${l.name}`} onClick={() => remove(l)}><Icon d={ic.trash} size={14} /></button>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Pagination Footer */}
+            <div style={{
+              display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px',
+              borderTop: `1px solid ${BORDER}`, backgroundColor: '#fafbfc', fontSize: 13, color: MUTED, flexWrap: 'wrap', gap: 12,
+            }}>
+              <div>
+                Showing {visible.length ? startIndex + 1 : 0}–{endIndex} of {visible.length} ledgers
+                {visible.length !== ledgers.length && ` (filtered from ${ledgers.length} total)`}
               </div>
-
-              {/* Pagination Footer */}
-              <div style={{
-                display: 'flex',
-                justify: 'space-between',
-                alignItems: 'center',
-                padding: '12px 16px',
-                borderTop: `1px solid ${BORDER}`,
-                backgroundColor: '#fafbfc',
-                fontSize: 13,
-                color: MUTED,
-                flexWrap: 'wrap',
-                gap: 12
-              }}>
-                <div>
-                  Showing {visible.length ? startIndex + 1 : 0}–{endIndex} of {visible.length} ledgers
-                  {visible.length !== ledgers.length && ` (filtered from ${ledgers.length} total)`}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <span>Per page:</span>
+                  <select className="fin-input" style={{ width: 70, height: 32, padding: '2px 6px', fontSize: 12 }} value={pageSize}
+                    onChange={e => setPageSize(Number(e.target.value))}>
+                    {[25, 50, 100, 250, 500].map(n => <option key={n} value={n}>{n}</option>)}
+                  </select>
                 </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <span>Per page:</span>
-                    <select
-                      className="fin-input"
-                      style={{ width: 70, height: 32, padding: '2px 6px', fontSize: 12 }}
-                      value={pageSize}
-                      onChange={e => setPageSize(Number(e.target.value))}
-                    >
-                      <option value={25}>25</option>
-                      <option value={50}>50</option>
-                      <option value={100}>100</option>
-                      <option value={250}>250</option>
-                      <option value={500}>500</option>
-                    </select>
-                  </div>
-
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <button
-                      className="fin-btn fin-btn-outline fin-btn-sm"
-                      disabled={currentPage <= 1}
-                      onClick={() => setPage(p => Math.max(1, p - 1))}
-                      style={{ padding: '4px 10px' }}
-                    >
-                      ‹ Prev
-                    </button>
-                    <span style={{ padding: '0 8px', fontWeight: 600, color: '#334155' }}>
-                      {currentPage} / {totalPages}
-                    </span>
-                    <button
-                      className="fin-btn fin-btn-outline fin-btn-sm"
-                      disabled={currentPage >= totalPages}
-                      onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                      style={{ padding: '4px 10px' }}
-                    >
-                      Next ›
-                    </button>
-                  </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <button className="fin-btn fin-btn-outline fin-btn-sm" disabled={currentPage <= 1}
+                    onClick={() => setPage(p => Math.max(1, p - 1))} style={{ padding: '4px 10px' }}>‹ Prev</button>
+                  <span style={{ padding: '0 8px', fontWeight: 600, color: '#334155' }}>{currentPage} / {totalPages}</span>
+                  <button className="fin-btn fin-btn-outline fin-btn-sm" disabled={currentPage >= totalPages}
+                    onClick={() => setPage(p => Math.min(totalPages, p + 1))} style={{ padding: '4px 10px' }}>Next ›</button>
                 </div>
               </div>
+            </div>
             </>
           )}
         </Card>

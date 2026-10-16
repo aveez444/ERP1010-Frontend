@@ -33,6 +33,7 @@ const ic = {
   file:      'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6',
   check:     'M20 6L9 17l-5-5',
   attach:    'M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66L9.41 17.41a2 2 0 0 1-2.83-2.83l8.49-8.49',
+  plus:      'M12 5v14M5 12h14',
 }
 
 const STATUS_COLORS = {
@@ -219,6 +220,142 @@ function RegretModal({ enquiry, onClose, onSuccess }) {
   )
 }
 
+// ─── Enquiry Follow Up Modal ──────────────────────────────────────────────────
+function EnquiryFollowUpModal({ enquiry, onClose, onSuccess }) {
+  const customer = enquiry.customer_detail || {}
+  const primaryPoc = customer.pocs?.find(p => p.is_primary) || customer.pocs?.[0] || {}
+
+  const [form, setForm] = useState({
+    follow_up_date: new Date().toISOString().slice(0, 10),
+    contact_person: enquiry.poc_name || enquiry.poc_detail?.name || primaryPoc.name || '',
+    contact_phone: enquiry.poc_phone || enquiry.poc_detail?.phone || primaryPoc.phone || customer.telephone_primary || '',
+    contact_email: enquiry.poc_email || enquiry.poc_detail?.email || primaryPoc.email || customer.email || '',
+    remarks: '',
+  })
+  const [saving, setSaving] = useState(false)
+
+  const handleSubmit = async () => {
+    if (!form.follow_up_date) {
+      alert('Please select a follow-up date')
+      return
+    }
+    setSaving(true)
+    try {
+      await api.post(`/enquiries/${enquiry.id}/add_follow_up/`, form)
+      onSuccess()
+    } catch (e) {
+      console.error(e)
+      alert(e.response?.data ? JSON.stringify(e.response.data, null, 2) : 'Failed to add follow-up')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const baseInput = {
+    width: '100%',
+    padding: '10px 13px',
+    border: `1px solid ${BORDER}`,
+    borderRadius: 8,
+    fontSize: 13.5,
+    fontFamily: FONT,
+    color: TEXT,
+    outline: 'none',
+    boxSizing: 'border-box',
+  }
+
+  return (
+    <div style={{ position:'fixed', inset:0, background:'rgba(15,23,42,.5)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1000, backdropFilter:'blur(4px)', padding: 16 }}>
+      <div style={{ background:'#fff', borderRadius:16, width:'100%', maxWidth:520, padding:'28px', boxShadow:'0 25px 60px rgba(0,0,0,.2)' }}>
+        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom: 20, paddingBottom: 14, borderBottom: '1px solid #f1f5f9' }}>
+          <div>
+            <h2 style={{ fontSize:18, fontWeight:700, color:PRIMARY, margin:0, fontFamily:FONT }}>Add Enquiry Follow Up</h2>
+            <div style={{ fontSize:12.5, color:'#6b7280', marginTop:3, fontFamily:FONT }}>Enquiry: {enquiry.enquiry_number}</div>
+          </div>
+          <button onClick={onClose} style={{ background:'none', border:'none', cursor:'pointer', color:'#9ca3af', padding:4, display:'flex' }}>
+            <Icon d={ic.xCircle} size={20} color="#9ca3af" />
+          </button>
+        </div>
+
+        <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
+          <div>
+            <label style={{ display:'block', fontSize:11.5, fontWeight:600, color:LABEL, marginBottom:6, fontFamily:FONT, textTransform:'uppercase', letterSpacing:'.04em' }}>
+              Follow Up Date *
+            </label>
+            <input
+              type="date"
+              style={baseInput}
+              value={form.follow_up_date}
+              onChange={e => setForm(p => ({ ...p, follow_up_date: e.target.value }))}
+            />
+          </div>
+
+          <div>
+            <label style={{ display:'block', fontSize:11.5, fontWeight:600, color:LABEL, marginBottom:6, fontFamily:FONT, textTransform:'uppercase', letterSpacing:'.04em' }}>
+              Contact Person
+            </label>
+            <input
+              type="text"
+              style={baseInput}
+              value={form.contact_person}
+              placeholder="e.g. John Doe"
+              onChange={e => setForm(p => ({ ...p, contact_person: e.target.value }))}
+            />
+          </div>
+
+          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
+            <div>
+              <label style={{ display:'block', fontSize:11.5, fontWeight:600, color:LABEL, marginBottom:6, fontFamily:FONT, textTransform:'uppercase', letterSpacing:'.04em' }}>
+                Contact Phone
+              </label>
+              <input
+                type="text"
+                style={baseInput}
+                value={form.contact_phone}
+                placeholder="+91..."
+                onChange={e => setForm(p => ({ ...p, contact_phone: e.target.value }))}
+              />
+            </div>
+            <div>
+              <label style={{ display:'block', fontSize:11.5, fontWeight:600, color:LABEL, marginBottom:6, fontFamily:FONT, textTransform:'uppercase', letterSpacing:'.04em' }}>
+                Contact Email
+              </label>
+              <input
+                type="email"
+                style={baseInput}
+                value={form.contact_email}
+                placeholder="name@company.com"
+                onChange={e => setForm(p => ({ ...p, contact_email: e.target.value }))}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label style={{ display:'block', fontSize:11.5, fontWeight:600, color:LABEL, marginBottom:6, fontFamily:FONT, textTransform:'uppercase', letterSpacing:'.04em' }}>
+              Remarks / Interaction Notes
+            </label>
+            <textarea
+              rows={3}
+              style={{ ...baseInput, resize:'vertical' }}
+              value={form.remarks}
+              placeholder="Notes on client discussion, site visit observations, next steps..."
+              onChange={e => setForm(p => ({ ...p, remarks: e.target.value }))}
+            />
+          </div>
+        </div>
+
+        <div style={{ display:'flex', gap:10, marginTop: 24, paddingTop: 16, borderTop: '1px solid #f1f5f9' }}>
+          <button onClick={onClose} style={{ flex:1, padding:'11px 0', borderRadius:9, border:`1px solid ${BORDER}`, background:'#fff', color:'#4b5563', fontSize:13.5, fontWeight:600, cursor:'pointer', fontFamily:FONT }}>
+            Cancel
+          </button>
+          <button onClick={handleSubmit} disabled={saving} style={{ flex:1, padding:'11px 0', borderRadius:9, border:'none', background:PRIMARY, color:'#fff', fontSize:13.5, fontWeight:700, cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? .7 : 1, fontFamily:FONT }}>
+            {saving ? 'Saving...' : 'Add Follow Up'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // ─── Main Detail Page ─────────────────────────────────────────────────────────
 export default function EnquiryDetail({ basePath = '/employee/enquiries' }) {
   const { id } = useParams()
@@ -230,6 +367,7 @@ export default function EnquiryDetail({ basePath = '/employee/enquiries' }) {
   const [poReceivedOpen, setPoReceivedOpen] = useState(false)
   const [regretOpen, setRegretOpen] = useState(false)
   const [quoteOpen, setQuoteOpen]   = useState(false)
+  const [followUpOpen, setFollowUpOpen] = useState(false)
   const [toast, setToast] = useState(null)
 
   const load = () => {
@@ -300,6 +438,7 @@ export default function EnquiryDetail({ basePath = '/employee/enquiries' }) {
           </div>
         </div>
         <div style={{ display:'flex', gap:10, alignItems:'center' }}>
+
           <button onClick={() => setEditOpen(true)} style={outlineBtn}>
             <Icon d={ic.edit} size={14} color={PRIMARY} /> Edit
           </button>
@@ -428,11 +567,13 @@ export default function EnquiryDetail({ basePath = '/employee/enquiries' }) {
             <InfoRow label="Enquiry Number" value={enquiry.enquiry_number} />
             <InfoRow label="Product / Item" value={enquiry.product_name} />
             <InfoRow label="Prospective Value" value={enquiry.prospective_value ? `${enquiry.currency || 'INR'} ${new Intl.NumberFormat('en-IN').format(enquiry.prospective_value)}` : '—'} />
+            <InfoRow label="Inside Sales (Reg.)" value={enquiry.created_by_name || '—'} />
+            <InfoRow label="Sales Rep (Site)" value={enquiry.sales_rep_name || 'Direct Enquiry'} />
             <InfoRow label="Enquiry Assigned to" value={enquiry.assigned_to_name || '—'} />
-            <InfoRow label="Enquiry Type" value={enquiry.enquiry_type || '—'} />
-            <InfoRow label="Source of Enquiry" value={enquiry.source_of_enquiry || '—'} />
             <InfoRow label="Region" value={getRegionLabel(enquiry.region)} />
             <InfoRow label="Regional Manager" value={enquiry.regional_manager_name || '—'} />
+            <InfoRow label="Enquiry Type" value={enquiry.enquiry_type || '—'} />
+            <InfoRow label="Source of Enquiry" value={enquiry.source_of_enquiry || '—'} />
             <InfoRow label="Priority" value={enquiry.priority === 'LOW' ? 'Low' : enquiry.priority === 'MEDIUM' ? 'Medium' : enquiry.priority === 'HIGH' ? 'High' : enquiry.priority} />
             <InfoRow label="Due Date" value={enquiry.due_date} />
             <InfoRow label="Target Date Submission" value={enquiry.target_submission_date} />
@@ -560,7 +701,81 @@ export default function EnquiryDetail({ basePath = '/employee/enquiries' }) {
             </div>
           </div>
         )}
+
+        {/* Follow Ups */}
+        <div style={card}>
+          <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:16, paddingBottom:10, borderBottom:'1.5px solid #eef0f4' }}>
+            <div style={{ fontSize:'15px', fontWeight:700, color:PRIMARY, fontFamily:FONT, margin:0 }}>
+              Follow Ups ({enquiry.follow_ups?.length || 0})
+            </div>
+            <button
+              onClick={() => setFollowUpOpen(true)}
+              style={{
+                display:'inline-flex', alignItems:'center', gap:5,
+                background:PRIMARY, color:'#fff', border:'none',
+                borderRadius:6, padding:'6px 14px', fontSize:12.5,
+                fontWeight:600, cursor:'pointer', fontFamily:FONT
+              }}
+            >
+              <Icon d={ic.plus} size={13} color="#fff" /> Add Follow Up
+            </button>
+          </div>
+
+          {!enquiry.follow_ups || enquiry.follow_ups.length === 0 ? (
+            <div style={{ textAlign:'center', padding:'24px 16px', color:'#9ca3af', fontSize:13.5, background:'#f9fafb', borderRadius:8, border:'1px dashed #d1d5db' }}>
+              No follow-ups recorded yet. Click <strong>+ Add Follow Up</strong> to log site visits, calls, or client discussions.
+            </div>
+          ) : (
+            <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
+              {enquiry.follow_ups.map((fu, idx) => (
+                <div key={fu.id || idx} style={{ border:'1px solid #e5e7eb', borderRadius:8, padding:'14px 16px', background:'#fcfcfd' }}>
+                  <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:8, flexWrap:'wrap', gap:8 }}>
+                    <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                      <span style={{ fontSize:12, fontWeight:700, background:'#e0e7ff', color:'#3730a3', padding:'2px 8px', borderRadius:4, fontFamily:FONT }}>
+                        #{enquiry.follow_ups.length - idx}
+                      </span>
+                      <span style={{ fontSize:13.5, fontWeight:700, color:PRIMARY, fontFamily:FONT }}>
+                        {fu.follow_up_date}
+                      </span>
+                      {fu.follow_up_by_name && (
+                        <span style={{ fontSize:12, color:'#6b7280', fontFamily:FONT }}>
+                          by <strong style={{ color:'#374151' }}>{fu.follow_up_by_name}</strong>
+                        </span>
+                      )}
+                    </div>
+                    {(fu.contact_person || fu.contact_phone || fu.contact_email) && (
+                      <div style={{ display:'flex', alignItems:'center', gap:12, fontSize:12.5, color:'#4b5563', fontFamily:FONT }}>
+                        {fu.contact_person && <span><strong>Contact:</strong> {fu.contact_person}</span>}
+                        {fu.contact_phone && <span><strong>Phone:</strong> {fu.contact_phone}</span>}
+                        {fu.contact_email && <span><strong>Email:</strong> {fu.contact_email}</span>}
+                      </div>
+                    )}
+                  </div>
+                  {fu.remarks ? (
+                    <div style={{ fontSize:13, color:'#374151', lineHeight:1.5, background:'#fff', padding:'8px 12px', borderRadius:6, border:'1px solid #f3f4f6', whiteSpace:'pre-wrap' }}>
+                      {fu.remarks}
+                    </div>
+                  ) : (
+                    <div style={{ fontSize:12.5, color:'#9ca3af', fontStyle:'italic' }}>No remarks recorded.</div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
+
+      {followUpOpen && (
+        <EnquiryFollowUpModal
+          enquiry={enquiry}
+          onClose={() => setFollowUpOpen(false)}
+          onSuccess={() => {
+            setFollowUpOpen(false)
+            setToast('Follow-up recorded successfully!')
+            load()
+          }}
+        />
+      )}
 
       {editOpen && (
         <EditEnquiryModal

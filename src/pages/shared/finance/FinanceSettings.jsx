@@ -5,17 +5,29 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { INDIAN_STATES } from '../../../constants/indianStates'
 import { financeApi } from './financeApi'
 import {
-  BORDER, MUTED, PRIMARY, VOUCHER_TYPES, apiError, fmtAmt, fmtDate, fmtDateTime, financeBase, fyStartISO, ic, useLedgers, useToast,
+  BORDER, MUTED, PRIMARY, VOUCHER_TYPES, apiError, fmtAmt, fmtDate, fmtDateTime, financeBase, fyStartISO, ic, useAccess, useLedgers, useToast,
 } from './financeCore'
+import { ApprovalLevels, Backups, CompanyDetails, Currencies, ImportData, UsersRoles } from './SettingsExtra'
+import { AutomationSettings } from './SettingsP2'
+import { Branches, PhoneAndGroup, Tags } from './SettingsP3'
 import {
   Alert, AmountInput, Card, EmptyState, Field, Grid, Icon, LedgerPicker, Page, PageBanner, Pagination, Spinner, StatusBadge,
 } from './financeUI'
 
 const TABS = [
   { key: 'general', label: 'General' },
+  { key: 'company', label: 'Company details' },
+  { key: 'automation', label: 'Automation & AI' },
+  { key: 'branches', label: 'Branches & GSTINs' },
+  { key: 'tags', label: 'Analysis tags' },
+  { key: 'phone', label: 'Phone & group' },
   { key: 'years', label: 'Financial years & periods' },
   { key: 'approvals', label: 'Approval rules' },
+  { key: 'users', label: 'Users & roles' },
+  { key: 'currencies', label: 'Currencies' },
   { key: 'cost-centres', label: 'Cost centres' },
+  { key: 'import', label: 'Import data' },
+  { key: 'backups', label: 'Backups' },
   { key: 'audit', label: 'Audit log' },
 ]
 
@@ -189,9 +201,9 @@ function Approvals({ isManager, toast }) {
   }
   if (!rules) return <Spinner />
   return (
-    <Card title="Who approves what" subtitle="A voucher waits for a manager when approval is on and its amount is at or above the threshold. Nobody can approve their own voucher." padded={false}>
+    <Card title="Who approves what" subtitle="Step 1 is any approver. Add a second or third step for big amounts — each step must be a different person, and nobody can approve their own voucher." padded={false}>
       <table className="fin-table">
-        <thead><tr><th>Voucher type</th><th>Approval</th><th style={{ width: 220 }}>Required from amount (₹)</th><th>Meaning</th></tr></thead>
+        <thead><tr><th>Voucher type</th><th>Approval</th><th style={{ width: 200 }}>Step 1 from (₹)</th><th>Meaning</th><th>Further steps (second approver …)</th></tr></thead>
         <tbody>
           {rules.map(r => (
             <tr key={r.id} className="fin-row">
@@ -204,6 +216,7 @@ function Approvals({ isManager, toast }) {
               </td>
               <td><AmountInput compact aria-label={`Threshold for ${r.voucher_type_label}`} disabled={!isManager || !r.is_active} value={r.min_amount} onChange={v => v !== r.min_amount && save(r, { min_amount: v || '0' })} /></td>
               <td style={{ color: MUTED, fontSize: 12.5 }}>{!r.is_active ? 'Posts immediately' : Number(r.min_amount) === 0 ? 'Every voucher needs approval' : `Needs approval from ₹${fmtAmt(r.min_amount)}`}</td>
+              <td>{r.is_active ? <ApprovalLevels rule={r} canEdit={isManager} toast={toast} /> : <span style={{ color: MUTED, fontSize: 12 }}>—</span>}</td>
             </tr>
           ))}
         </tbody>
@@ -281,7 +294,8 @@ function AuditLog({ toast, base }) {
 /* ─────────────── Page ─────────────── */
 export default function FinanceSettings({ role = 'employee' }) {
   const base = financeBase(role)
-  const isManager = role === 'manager'
+  const { can } = useAccess()
+  const isManager = can('settings.manage')
   const [params, setParams] = useSearchParams()
   const tab = params.get('tab') || 'general'
   const [settings, setSettings] = useState(null)
@@ -305,9 +319,18 @@ export default function FinanceSettings({ role = 'employee' }) {
               <button key={t.key} role="tab" aria-selected={tab === t.key} className={`fin-tab ${tab === t.key ? 'fin-tab-active' : ''}`} onClick={() => setParams({ tab: t.key })}>{t.label}</button>
             ))}
           </div>
-          {!isManager && <div style={{ marginBottom: 14 }}><Alert tone="info">You can view settings. Only managers can change them.</Alert></div>}
+          {!isManager && <div style={{ marginBottom: 14 }}><Alert tone="info">You can view settings. Your role cannot change them.</Alert></div>}
           {tab === 'general' && <General settings={settings} isManager={isManager} onSaved={setSettings} toast={toast} />}
-          {tab === 'years' && <Years isManager={isManager} toast={toast} />}
+          {tab === 'company' && <CompanyDetails settings={settings} canEdit={isManager} onSaved={setSettings} toast={toast} />}
+          {tab === 'automation' && <AutomationSettings settings={settings} canEdit={can('settings.manage')} onSaved={setSettings} toast={toast} />}
+          {tab === 'branches' && <Branches canEdit={isManager} toast={toast} />}
+          {tab === 'tags' && <Tags canEdit={can('masters.manage')} toast={toast} />}
+          {tab === 'phone' && <PhoneAndGroup canEdit={isManager} toast={toast} />}
+          {tab === 'users' && <UsersRoles canManage={can('users.manage')} toast={toast} />}
+          {tab === 'currencies' && <Currencies canEdit={can('masters.manage')} canRevalue={can('voucher.approve')} toast={toast} />}
+          {tab === 'import' && <ImportData canImport={can('data.import')} toast={toast} />}
+          {tab === 'backups' && <Backups canBackup={can('data.backup')} toast={toast} />}
+          {tab === 'years' && <Years isManager={can('periods.close')} toast={toast} />}
           {tab === 'approvals' && <Approvals isManager={isManager} toast={toast} />}
           {tab === 'cost-centres' && <CostCentres toast={toast} />}
           {tab === 'audit' && <AuditLog toast={toast} base={base} />}
