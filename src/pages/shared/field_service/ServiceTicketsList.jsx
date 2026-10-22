@@ -60,10 +60,19 @@ export default function ServiceTicketsList({ role = 'manager' }) {
   }, [activeTab, selectedRegion, selectedPriority])
 
   useEffect(() => {
-    if (searchParams.get('createForContract')) {
+    const contractId = searchParams.get('createForContract')
+    if (contractId && contracts.length > 0) {
+      const targetContract = contracts.find(c => String(c.id) === String(contractId))
+      if (targetContract && (targetContract.has_ticket || targetContract.ticket_id)) {
+        alert(`A service ticket (${targetContract.ticket_number || 'already dispatched'}) already exists for contract ${targetContract.contract_number}. Each service contract can only have 1 ticket.`)
+        setShowCreateModal(false)
+        return
+      }
+      setShowCreateModal(true)
+    } else if (contractId) {
       setShowCreateModal(true)
     }
-  }, [searchParams])
+  }, [searchParams, contracts])
 
   const fetchTickets = async () => {
     setLoading(true)
@@ -512,11 +521,14 @@ export default function ServiceTicketsList({ role = 'manager' }) {
                   style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: `1px solid ${BORDER}`, fontSize: 13 }}
                 >
                   <option value="">None (Ad-hoc breakdown / non-contract)</option>
-                  {contracts.map(sc => (
-                    <option key={sc.id} value={sc.id}>
-                      {sc.contract_number} — {sc.service_type} ({sc.remaining_man_days || 0} man-days left)
-                    </option>
-                  ))}
+                  {contracts.map(sc => {
+                    const isTaken = sc.has_ticket || !!sc.ticket_number
+                    return (
+                      <option key={sc.id} value={sc.id} disabled={isTaken}>
+                        {sc.contract_number} — {sc.service_type} {isTaken ? `(Already Dispatched: ${sc.ticket_number})` : `(${sc.remaining_man_days || 0} man-days left)`}
+                      </option>
+                    )
+                  })}
                 </select>
               </div>
 

@@ -28,7 +28,8 @@ export default function ServiceQuotationDetail({ role = 'manager' }) {
 
   // Modal: Add Line Item
   const [showAddLineModal, setShowAddLineModal] = useState(false)
-  const [lineForm, setLineForm] = useState({
+  const [editingLineIndex, setEditingLineIndex] = useState(null)
+  const defaultLineForm = {
     line_type: 'SERVICE',
     service_type: 'AMC',
     sac_code: '998719',
@@ -41,7 +42,8 @@ export default function ServiceQuotationDetail({ role = 'manager' }) {
     man_days: 0,
     unit_price: 0,
     tax_percent: 18,
-  })
+  }
+  const [lineForm, setLineForm] = useState(defaultLineForm)
 
   // Modal: Accept Quotation & Record PO
   const [showAcceptModal, setShowAcceptModal] = useState(false)
@@ -71,44 +73,66 @@ export default function ServiceQuotationDetail({ role = 'manager' }) {
     }
   }
 
-  // Add line item locally and sync with backend
-  const handleAddLineItem = async () => {
-    if (!lineForm.item_name.trim()) {
+  const handleOpenAddModal = () => {
+    setEditingLineIndex(null)
+    setLineForm(defaultLineForm)
+    setShowAddLineModal(true)
+  }
+
+  const handleOpenEditModal = (idx) => {
+    const item = lineItems[idx]
+    if (!item) return
+    setEditingLineIndex(idx)
+    setLineForm({
+      id: item.id,
+      line_type: item.line_type || 'SERVICE',
+      service_type: item.service_type || 'AMC',
+      sac_code: item.sac_code || '998719',
+      part_no: item.part_no || '',
+      hsn_code: item.hsn_code || '9027',
+      item_name: item.item_name || '',
+      description: item.description || '',
+      quantity: item.quantity != null ? parseFloat(item.quantity) : 1,
+      unit: item.unit || 'LOT',
+      man_days: item.man_days != null ? parseFloat(item.man_days) : 0,
+      unit_price: item.unit_price != null ? parseFloat(item.unit_price) : 0,
+      tax_percent: item.tax_percent != null ? parseFloat(item.tax_percent) : 18,
+    })
+    setShowAddLineModal(true)
+  }
+
+  // Save line item (either new or edited) and sync with backend
+  const handleSaveLineItem = async () => {
+    if (!lineForm.item_name || !lineForm.item_name.trim()) {
       return alert('Please enter line item name')
     }
 
     const qty = parseFloat(lineForm.quantity) || 1
     const price = parseFloat(lineForm.unit_price) || 0
     const taxPct = parseFloat(lineForm.tax_percent) || 0
-    const taxAmt = (qty * price * taxPct) / 100
-    const total = qty * price + taxAmt
+    const baseTotal = qty * price
+    const taxAmt = (baseTotal * taxPct) / 100
 
-    const newLine = {
+    const updatedLine = {
       ...lineForm,
       quantity: qty,
       unit_price: price,
       tax_percent: taxPct,
       tax_amount: taxAmt,
-      line_total: total,
+      line_total: baseTotal,
     }
 
-    const updatedLines = [...lineItems, newLine]
+    let updatedLines
+    if (editingLineIndex !== null && editingLineIndex >= 0) {
+      updatedLines = lineItems.map((l, i) => i === editingLineIndex ? updatedLine : l)
+    } else {
+      updatedLines = [...lineItems, updatedLine]
+    }
+
     setLineItems(updatedLines)
     setShowAddLineModal(false)
-    setLineForm({
-      line_type: 'SERVICE',
-      service_type: 'AMC',
-      sac_code: '998719',
-      part_no: '',
-      hsn_code: '9027',
-      item_name: '',
-      description: '',
-      quantity: 1,
-      unit: 'LOT',
-      man_days: 0,
-      unit_price: 0,
-      tax_percent: 18,
-    })
+    setEditingLineIndex(null)
+    setLineForm(defaultLineForm)
 
     // Persist lines to backend
     await saveLineItems(updatedLines)
@@ -130,7 +154,8 @@ export default function ServiceQuotationDetail({ role = 'manager' }) {
       setQuotation(res.data)
       setLineItems(res.data.line_items || [])
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to update line items')
+      alert(err.response?.data?.error || err.response?.data?.detail || 'Failed to update line items')
+      fetchQuotation()
     } finally {
       setSaving(false)
     }
@@ -243,18 +268,36 @@ export default function ServiceQuotationDetail({ role = 'manager' }) {
 
   const canEditLines = quotation.review_status !== 'APPROVED' && quotation.client_status !== 'ACCEPTED'
 
+  const computedServiceTotal = lineItems
+    .filter(l => l.line_type === 'SERVICE')
+    .reduce((sum, l) => {
+      const base = l.line_total != null ? parseFloat(l.line_total) : ((parseFloat(l.quantity) || 0) * (parseFloat(l.unit_price) || 0))
+      return sum + (isNaN(base) ? 0 : base)
+    }, 0)
+
+  const computedSpareTotal = lineItems
+    .filter(l => l.line_type !== 'SERVICE')
+    .reduce((sum, l) => {
+      const base = l.line_total != null ? parseFloat(l.line_total) : ((parseFloat(l.quantity) || 0) * (parseFloat(l.unit_price) || 0))
+      return sum + (isNaN(base) ? 0 : base)
+    }, 0)
+
+  const computedTaxTotal = lineItems.reduce((sum, l) => {
+    let taxVal = parseFloat(l.tax_amount)
+    if (isNaN(taxVal) || taxVal === 0) {
+      const base = (parseFloat(l.quantity) || 0) * (parseFloat(l.unit_price) || 0)
+      taxVal = (base * (parseFloat(l.tax_percent) || 18)) / 100
+    }
+    return sum + (isNaN(taxVal) ? 0 : taxVal)
+  }, 0)
+
+  const computedGrandTotal = computedServiceTotal + computedSpareTotal + computedTaxTotal
+
+  const modalSubtotal = (parseFloat(lineForm.quantity) || 0) * (parseFloat(lineForm.unit_price) || 0)
+  const modalTax = (modalSubtotal * (parseFloat(lineForm.tax_percent) || 18)) / 100
+
   return (
     <div style={{ fontFamily: FONT, color: '#1e293b', paddingBottom: 40 }}>
-      {/* Back button */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-        <button
-          onClick={() => navigate(`${basePath}/quotations`)}
-          style={{ background: 'none', border: 'none', color: '#2563eb', fontSize: 13, fontWeight: 600, cursor: 'pointer', padding: 0 }}
-        >
-          ← Back to Service Quotations
-        </button>
-      </div>
-
       {/* Header Document Card */}
       <div style={{ background: '#fff', borderRadius: 14, border: `1px solid ${BORDER}`, padding: '24px 28px', marginBottom: 20 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 16 }}>
@@ -279,9 +322,41 @@ export default function ServiceQuotationDetail({ role = 'manager' }) {
               )}
             </div>
 
-            <h1 style={{ fontSize: 26, fontWeight: 800, margin: '0 0 4px', color: PRIMARY }}>
-              {quotation.quotation_number}
-            </h1>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '0 0 4px' }}>
+              <button
+                onClick={() => navigate(`${basePath}/quotations`)}
+                title="Back to Service Quotations"
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 9,
+                  border: '1.5px solid #e5e7eb',
+                  background: '#fff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
+                  transition: 'all 0.15s',
+                  flexShrink: 0,
+                }}
+                onMouseEnter={e => {
+                  e.currentTarget.style.borderColor = '#cbd5e1'
+                  e.currentTarget.style.background = '#f8fafc'
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.borderColor = '#e5e7eb'
+                  e.currentTarget.style.background = '#fff'
+                }}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M19 12H5M12 19l-7-7 7-7" />
+                </svg>
+              </button>
+              <h1 style={{ fontSize: 26, fontWeight: 800, margin: 0, color: PRIMARY }}>
+                {quotation.quotation_number}
+              </h1>
+            </div>
             <div style={{ fontSize: 15, fontWeight: 600, color: '#334155' }}>
               Customer: <strong>{quotation.customer_name}</strong>
             </div>
@@ -344,7 +419,25 @@ export default function ServiceQuotationDetail({ role = 'manager' }) {
               <button
                 disabled={actionInProgress}
                 onClick={handleSendToClient}
-                style={{ background: '#2563eb', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 16px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
+                style={{
+                  background: PRIMARY,
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: 8,
+                  padding: '8px 16px',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: actionInProgress ? 'not-allowed' : 'pointer',
+                  opacity: actionInProgress ? 0.7 : 1,
+                  transition: 'background 0.15s, box-shadow 0.15s',
+                  boxShadow: '0 2px 6px rgba(18,44,65,0.2)',
+                }}
+                onMouseEnter={e => {
+                  if (!actionInProgress) e.currentTarget.style.background = '#1a3f5c'
+                }}
+                onMouseLeave={e => {
+                  if (!actionInProgress) e.currentTarget.style.background = PRIMARY
+                }}
               >
                 Mark Sent to Customer
               </button>
@@ -376,7 +469,25 @@ export default function ServiceQuotationDetail({ role = 'manager' }) {
               <button
                 disabled={actionInProgress}
                 onClick={handleGenerateSOA}
-                style={{ background: '#7e22ce', color: '#fff', border: 'none', borderRadius: 8, padding: '10px 18px', fontSize: 13, fontWeight: 800, cursor: 'pointer', boxShadow: '0 2px 8px rgba(126,34,206,0.3)' }}
+                style={{
+                  background: PRIMARY,
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: 8,
+                  padding: '10px 18px',
+                  fontSize: 13,
+                  fontWeight: 700,
+                  cursor: actionInProgress ? 'not-allowed' : 'pointer',
+                  opacity: actionInProgress ? 0.7 : 1,
+                  transition: 'background 0.15s, box-shadow 0.15s',
+                  boxShadow: '0 2px 6px rgba(18,44,65,0.25)',
+                }}
+                onMouseEnter={e => {
+                  if (!actionInProgress) e.currentTarget.style.background = '#1a3f5c'
+                }}
+                onMouseLeave={e => {
+                  if (!actionInProgress) e.currentTarget.style.background = PRIMARY
+                }}
               >
                 Generate Service OA (SOA)
               </button>
@@ -426,7 +537,7 @@ export default function ServiceQuotationDetail({ role = 'manager' }) {
 
           {canEditLines && (
             <button
-              onClick={() => setShowAddLineModal(true)}
+              onClick={handleOpenAddModal}
               style={{
                 background: PRIMARY,
                 color: '#fff',
@@ -507,12 +618,42 @@ export default function ServiceQuotationDetail({ role = 'manager' }) {
                       </td>
                       {canEditLines && (
                         <td style={{ padding: '10px 14px', textAlign: 'right' }}>
-                          <button
-                            onClick={() => handleRemoveLineItem(idx)}
-                            style={{ background: 'none', border: 'none', color: '#dc2626', fontSize: 16, cursor: 'pointer', padding: 0 }}
-                          >
-                            &times;
-                          </button>
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditModal(idx)}
+                              title="Edit line item"
+                              style={{
+                                background: '#f1f5f9',
+                                border: `1px solid ${BORDER}`,
+                                borderRadius: 6,
+                                padding: '4px 8px',
+                                fontSize: 11,
+                                fontWeight: 600,
+                                color: PRIMARY,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveLineItem(idx)}
+                              title="Remove line item"
+                              style={{
+                                background: '#fef2f2',
+                                border: '1px solid #fecaca',
+                                borderRadius: 6,
+                                color: '#dc2626',
+                                fontSize: 14,
+                                cursor: 'pointer',
+                                padding: '2px 8px',
+                                lineHeight: '14px',
+                              }}
+                            >
+                              &times;
+                            </button>
+                          </div>
                         </td>
                       )}
                     </tr>
@@ -528,19 +669,19 @@ export default function ServiceQuotationDetail({ role = 'manager' }) {
           <div style={{ width: 340, background: '#f8fafc', padding: 16, borderRadius: 10, border: `1px solid ${BORDER}` }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, fontSize: 13 }}>
               <span style={{ color: '#64748b' }}>Total Services:</span>
-              <strong style={{ color: PRIMARY }}>{fmtAmt(quotation.service_total)}</strong>
+              <strong style={{ color: PRIMARY }}>{fmtAmt(computedServiceTotal)}</strong>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, fontSize: 13 }}>
               <span style={{ color: '#64748b' }}>Total Spares / Parts:</span>
-              <strong style={{ color: PRIMARY }}>{fmtAmt(quotation.spare_total)}</strong>
+              <strong style={{ color: PRIMARY }}>{fmtAmt(computedSpareTotal)}</strong>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, fontSize: 13 }}>
               <span style={{ color: '#64748b' }}>GST / Taxes:</span>
-              <strong style={{ color: '#0369a1' }}>{fmtAmt(quotation.tax_amount)}</strong>
+              <strong style={{ color: '#0369a1' }}>{fmtAmt(computedTaxTotal)}</strong>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: `2px solid ${BORDER}`, paddingTop: 10, marginTop: 10, fontSize: 16 }}>
               <span style={{ fontWeight: 800, color: PRIMARY }}>Grand Total:</span>
-              <span style={{ fontWeight: 800, color: PRIMARY }}>{fmtAmt(quotation.grand_total)}</span>
+              <span style={{ fontWeight: 800, color: PRIMARY }}>{fmtAmt(computedGrandTotal)}</span>
             </div>
           </div>
         </div>
@@ -584,7 +725,9 @@ export default function ServiceQuotationDetail({ role = 'manager' }) {
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ background: '#fff', borderRadius: 14, padding: 24, width: 520, maxWidth: '94%' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: PRIMARY }}>Add Quotation Line Item</h3>
+              <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: PRIMARY }}>
+                {editingLineIndex !== null ? 'Edit Quotation Line Item' : 'Add Quotation Line Item'}
+              </h3>
               <button onClick={() => setShowAddLineModal(false)} style={{ background: 'none', border: 'none', fontSize: 18, cursor: 'pointer', color: '#64748b' }}>&times;</button>
             </div>
 
@@ -675,14 +818,15 @@ export default function ServiceQuotationDetail({ role = 'manager' }) {
               />
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, marginBottom: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.2fr 1fr', gap: 10, marginBottom: 14 }}>
               <div>
                 <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', display: 'block', marginBottom: 4 }}>Quantity</label>
                 <input
                   type="number"
-                  min="1"
+                  min="0.01"
+                  step="any"
                   value={lineForm.quantity}
-                  onChange={e => setLineForm({ ...lineForm, quantity: parseFloat(e.target.value) || 1 })}
+                  onChange={e => setLineForm({ ...lineForm, quantity: parseFloat(e.target.value) || 0 })}
                   style={{ width: '100%', padding: 8, borderRadius: 6, border: `1px solid ${BORDER}`, fontSize: 13, boxSizing: 'border-box' }}
                 />
               </div>
@@ -699,10 +843,39 @@ export default function ServiceQuotationDetail({ role = 'manager' }) {
                 <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', display: 'block', marginBottom: 4 }}>Unit Price (₹)</label>
                 <input
                   type="number"
+                  min="0"
+                  step="any"
                   value={lineForm.unit_price}
                   onChange={e => setLineForm({ ...lineForm, unit_price: parseFloat(e.target.value) || 0 })}
                   style={{ width: '100%', padding: 8, borderRadius: 6, border: `1px solid ${BORDER}`, fontSize: 13, boxSizing: 'border-box' }}
                 />
+              </div>
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', display: 'block', marginBottom: 4 }}>Tax (%)</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  value={lineForm.tax_percent}
+                  onChange={e => setLineForm({ ...lineForm, tax_percent: parseFloat(e.target.value) || 0 })}
+                  style={{ width: '100%', padding: 8, borderRadius: 6, border: `1px solid ${BORDER}`, fontSize: 13, boxSizing: 'border-box' }}
+                />
+              </div>
+            </div>
+
+            {/* Live Calculation Preview Box */}
+            <div style={{ background: '#f8fafc', padding: '12px 16px', borderRadius: 8, border: `1px solid ${BORDER}`, marginBottom: 16, fontSize: 12 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#475569', marginBottom: 4 }}>
+                <span>Subtotal ({lineForm.quantity || 0} × {fmtAmt(lineForm.unit_price || 0)}):</span>
+                <strong>{fmtAmt(modalSubtotal)}</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#475569', marginBottom: 4 }}>
+                <span>GST Tax ({lineForm.tax_percent || 0}%):</span>
+                <strong>{fmtAmt(modalTax)}</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: `1px solid ${BORDER}`, paddingTop: 6, marginTop: 4, fontWeight: 700, color: PRIMARY, fontSize: 13 }}>
+                <span>Total Line Amount (with Tax):</span>
+                <span>{fmtAmt(modalSubtotal + modalTax)}</span>
               </div>
             </div>
 
@@ -716,10 +889,10 @@ export default function ServiceQuotationDetail({ role = 'manager' }) {
               </button>
               <button
                 type="button"
-                onClick={handleAddLineItem}
+                onClick={handleSaveLineItem}
                 style={{ background: PRIMARY, color: '#fff', border: 'none', borderRadius: 6, padding: '8px 18px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
               >
-                Save Line Item
+                {editingLineIndex !== null ? 'Update Line Item' : 'Save Line Item'}
               </button>
             </div>
           </div>

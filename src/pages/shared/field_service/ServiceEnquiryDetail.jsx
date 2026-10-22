@@ -13,6 +13,7 @@ import {
   SERVICE_QUOTATION_REVIEW_STATUS,
   SERVICE_QUOTATION_CLIENT_STATUS,
 } from './fieldServiceConstants'
+import CreateServiceQuoteModal from './CreateServiceQuoteModal'
 
 export default function ServiceEnquiryDetail({ role = 'manager' }) {
   const { id } = useParams()
@@ -22,7 +23,7 @@ export default function ServiceEnquiryDetail({ role = 'manager' }) {
   const [enquiry, setEnquiry] = useState(null)
   const [quotations, setQuotations] = useState([])
   const [loading, setLoading] = useState(true)
-  const [generatingQuote, setGeneratingQuote] = useState(false)
+  const [showCreateQuoteModal, setShowCreateQuoteModal] = useState(false)
 
   useEffect(() => {
     fetchEnquiryDetail()
@@ -44,20 +45,6 @@ export default function ServiceEnquiryDetail({ role = 'manager' }) {
     }
   }
 
-  const handleGenerateQuotation = async () => {
-    if (!window.confirm('Generate a draft Service Quotation for this enquiry?')) return
-    setGeneratingQuote(true)
-    try {
-      const res = await api.post(`/field-service/enquiries/${id}/generate-quotation/`)
-      alert(`Quotation ${res.data.quotation_number} generated successfully!`)
-      navigate(`${basePath}/quotations/${res.data.quotation_id}`)
-    } catch (err) {
-      alert(err.response?.data?.error || 'Failed to generate quotation')
-    } finally {
-      setGeneratingQuote(false)
-    }
-  }
-
   if (loading) {
     return <div style={{ padding: 40, fontFamily: FONT, textAlign: 'center', color: '#64748b' }}>Loading enquiry details...</div>
   }
@@ -66,26 +53,92 @@ export default function ServiceEnquiryDetail({ role = 'manager' }) {
     return <div style={{ padding: 40, fontFamily: FONT, textAlign: 'center', color: '#dc2626' }}>Enquiry not found.</div>
   }
 
+  const hasQuotation = quotations.length > 0 || (enquiry.quotations_count && enquiry.quotations_count > 0) || ['QUOTED', 'PO_RECEIVED', 'CLOSED'].includes(enquiry.status)
   const st = SERVICE_ENQUIRY_STATUS[enquiry.status] || { bg: '#f1f5f9', color: '#475569', label: enquiry.status }
   const originCfg = SERVICE_ENQUIRY_ORIGIN[enquiry.origin] || { label: enquiry.origin, bg: '#f1f5f9', color: '#475569' }
 
   return (
     <div style={{ fontFamily: FONT, color: '#1e293b', paddingBottom: 40 }}>
-      {/* Top Navigation Breadcrumb */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-        <button
-          onClick={() => navigate(`${basePath}/enquiries`)}
-          style={{ background: 'none', border: 'none', color: '#2563eb', fontSize: 13, fontWeight: 600, cursor: 'pointer', padding: 0 }}
-        >
-          ← Back to Service Enquiries
-        </button>
-      </div>
+      <style>{`
+        .btn-outline {
+          border: 1.5px solid ${BORDER};
+          background: #fff;
+          color: #374151;
+          padding: 9px 16px;
+          border-radius: 8px;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+          font-family: ${FONT};
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          transition: all 0.15s;
+          white-space: nowrap;
+          box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+        }
+        .btn-outline:hover {
+          background: #f8fafc;
+          border-color: #cbd5e1;
+          color: ${PRIMARY};
+        }
+
+        .btn-primary {
+          background: ${PRIMARY};
+          color: #fff;
+          border: none;
+          padding: 9px 18px;
+          border-radius: 8px;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+          font-family: ${FONT};
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          transition: background 0.15s, box-shadow 0.15s;
+          white-space: nowrap;
+          box-shadow: 0 2px 6px rgba(18,44,65,0.2);
+        }
+        .btn-primary:hover:not(:disabled) {
+          background: #1a3f5c;
+          box-shadow: 0 4px 10px rgba(18,44,65,0.25);
+        }
+        .btn-primary:disabled {
+          opacity: 0.65;
+          cursor: not-allowed;
+        }
+
+        .btn-secondary {
+          background: #fff;
+          color: ${PRIMARY};
+          border: 1px solid ${BORDER};
+          padding: 6px 12px;
+          border-radius: 6px;
+          font-size: 12px;
+          font-weight: 600;
+          cursor: pointer;
+          font-family: ${FONT};
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          transition: all 0.15s;
+        }
+        .btn-secondary:hover:not(:disabled) {
+          background: #f8fafc;
+          border-color: #cbd5e1;
+        }
+        .btn-secondary:disabled {
+          opacity: 0.65;
+          cursor: not-allowed;
+        }
+      `}</style>
 
       {/* Header Card */}
       <div style={{ background: '#fff', borderRadius: 14, border: `1px solid ${BORDER}`, padding: '24px 28px', marginBottom: 20 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 16 }}>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
               <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#64748b' }}>
                 Service Enquiry
               </span>
@@ -115,9 +168,41 @@ export default function ServiceEnquiryDetail({ role = 'manager' }) {
               </span>
             </div>
 
-            <h1 style={{ fontSize: 24, fontWeight: 800, margin: '0 0 8px', color: PRIMARY }}>
-              {enquiry.enquiry_number}
-            </h1>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8, flexWrap: 'wrap' }}>
+              <button
+                onClick={() => navigate(`${basePath}/enquiries`)}
+                title="Back to Service Enquiries"
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 9,
+                  border: '1.5px solid #e5e7eb',
+                  background: '#fff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
+                  transition: 'all 0.15s',
+                  flexShrink: 0,
+                }}
+                onMouseEnter={e => {
+                  e.currentTarget.style.borderColor = '#cbd5e1'
+                  e.currentTarget.style.background = '#f8fafc'
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.borderColor = '#e5e7eb'
+                  e.currentTarget.style.background = '#fff'
+                }}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M19 12H5M12 19l-7-7 7-7" />
+                </svg>
+              </button>
+              <h1 style={{ fontSize: 24, fontWeight: 800, margin: 0, color: PRIMARY }}>
+                {enquiry.enquiry_number}
+              </h1>
+            </div>
             <div style={{ fontSize: 16, fontWeight: 600, color: '#334155' }}>
               {enquiry.subject}
             </div>
@@ -129,46 +214,42 @@ export default function ServiceEnquiryDetail({ role = 'manager' }) {
           <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
             <button
               onClick={() => window.print()}
-              style={{
-                background: '#fff',
-                border: `1.5px solid ${BORDER}`,
-                borderRadius: 8,
-                padding: '10px 16px',
-                fontSize: 13,
-                fontWeight: 600,
-                color: PRIMARY,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-              }}
+              className="btn-outline"
             >
               Print RFQ
             </button>
 
-            {['NEW', 'UNDER_REVIEW', 'QUOTED'].includes(enquiry.status) && (
+            {hasQuotation ? (
               <button
-                disabled={generatingQuote}
-                onClick={handleGenerateQuotation}
+                disabled
                 style={{
-                  background: '#10b981',
-                  color: '#fff',
-                  border: 'none',
+                  background: '#e2e8f0',
+                  color: '#64748b',
+                  border: '1px solid #cbd5e1',
                   borderRadius: 8,
-                  padding: '10px 18px',
+                  padding: '9px 18px',
                   fontSize: 13,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  boxShadow: '0 2px 8px rgba(16,185,129,0.3)',
-                  display: 'flex',
+                  fontWeight: 600,
+                  cursor: 'not-allowed',
+                  fontFamily: FONT,
+                  display: 'inline-flex',
                   alignItems: 'center',
-                  gap: 8,
+                  gap: 7,
+                  whiteSpace: 'nowrap',
+                  boxShadow: 'none',
                 }}
+                title="A service quotation has already been generated for this enquiry"
               >
-                {generatingQuote ? 'Generating...' : 'Generate Service Quotation'}
+                ✓ Quoted
               </button>
-            )}
+            ) : ['NEW', 'UNDER_REVIEW'].includes(enquiry.status) ? (
+              <button
+                onClick={() => setShowCreateQuoteModal(true)}
+                className="btn-primary"
+              >
+                + Generate Service Quotation
+              </button>
+            ) : null}
           </div>
         </div>
       </div>
@@ -295,41 +376,22 @@ export default function ServiceEnquiryDetail({ role = 'manager' }) {
         </div>
       </div>
 
-      {/* Generated Service Quotations Section */}
+      {/* Generated Service Quotation Section */}
       <div style={{ background: '#fff', borderRadius: 14, border: `1px solid ${BORDER}`, padding: '20px 24px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <div>
             <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: PRIMARY }}>
-              Linked Service Quotations ({quotations.length})
+              Linked Service Quotation {quotations.length > 0 ? `(${quotations[0].quotation_number})` : '(0)'}
             </h2>
             <span style={{ fontSize: 12, color: '#64748b' }}>
-              Commercial offers submitted for this service enquiry
+              Commercial offer generated for this service enquiry
             </span>
           </div>
-
-          {['NEW', 'UNDER_REVIEW', 'QUOTED'].includes(enquiry.status) && (
-            <button
-              onClick={handleGenerateQuotation}
-              disabled={generatingQuote}
-              style={{
-                background: '#f1f5f9',
-                border: `1px solid ${BORDER}`,
-                borderRadius: 6,
-                padding: '6px 12px',
-                fontSize: 12,
-                fontWeight: 600,
-                color: PRIMARY,
-                cursor: 'pointer',
-              }}
-            >
-              + Create Another Quotation
-            </button>
-          )}
         </div>
 
         {quotations.length === 0 ? (
           <div style={{ padding: '30px 0', textAlign: 'center', color: '#94a3b8', fontSize: 13, background: '#f8fafc', borderRadius: 8, border: '1px dashed #cbd5e1' }}>
-            No quotations generated for this enquiry yet. Click "Generate Service Quotation" to build an offer.
+            No quotation generated for this enquiry yet. Click "Generate Service Quotation" above to build an offer.
           </div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
@@ -384,15 +446,8 @@ export default function ServiceEnquiryDetail({ role = 'manager' }) {
                             e.stopPropagation()
                             navigate(`${basePath}/quotations/${q.id}`)
                           }}
-                          style={{
-                            background: '#f1f5f9',
-                            border: `1px solid ${BORDER}`,
-                            borderRadius: 6,
-                            padding: '4px 10px',
-                            fontSize: 11,
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                          }}
+                          className="btn-secondary"
+                          style={{ padding: '4px 10px', fontSize: 11 }}
                         >
                           View Offer →
                         </button>
@@ -405,6 +460,23 @@ export default function ServiceEnquiryDetail({ role = 'manager' }) {
           </div>
         )}
       </div>
+
+      {/* Create Quotation Modal */}
+      {showCreateQuoteModal && (
+        <CreateServiceQuoteModal
+          open={showCreateQuoteModal}
+          enquiry={enquiry}
+          onClose={() => setShowCreateQuoteModal(false)}
+          onSuccess={(newQuote) => {
+            setShowCreateQuoteModal(false)
+            fetchEnquiryDetail()
+            if (newQuote?.id) {
+              navigate(`${basePath}/quotations/${newQuote.id}`)
+            }
+          }}
+          role={role}
+        />
+      )}
     </div>
   )
 }

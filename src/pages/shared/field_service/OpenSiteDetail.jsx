@@ -394,30 +394,25 @@ export default function OpenSiteDetail({ role = 'manager' }) {
         tbody.detail-tbody tr:last-child td {
           border-bottom: none;
         }
+
+        .thin-scrollbar::-webkit-scrollbar {
+          height: 6px;
+          width: 6px;
+        }
+        .thin-scrollbar::-webkit-scrollbar-track {
+          background: #f1f5f9;
+          border-radius: 99px;
+        }
+        .thin-scrollbar::-webkit-scrollbar-thumb {
+          background: #cbd5e1;
+          border-radius: 99px;
+        }
+        .thin-scrollbar::-webkit-scrollbar-thumb:hover {
+          background: #94a3b8;
+        }
       `}</style>
 
       <div style={{ maxWidth: 1280, margin: '0 auto' }}>
-
-        {/* ── BREADCRUMB ── */}
-        <div style={{ marginBottom: 16 }}>
-          <button
-            onClick={() => navigate(`${basePath}/open-sites`)}
-            style={{
-              background: 'none',
-              border: 'none',
-              color: '#2563eb',
-              fontSize: 13,
-              fontWeight: 600,
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              padding: 0,
-            }}
-          >
-            ← Back to Site Tracking
-          </button>
-        </div>
 
         {/* ── DOCUMENT SUMMARY HEADER CARD (SALES & MARKETING PATTERN) ── */}
         <div style={{
@@ -436,11 +431,41 @@ export default function OpenSiteDetail({ role = 'manager' }) {
                 textTransform: 'uppercase',
                 letterSpacing: '0.08em',
                 color: '#64748b',
-                marginBottom: 6,
+                marginBottom: 8,
               }}>
                 Site Tracking & Commissioning File
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 6 }}>
+                <button
+                  onClick={() => navigate(`${basePath}/open-sites`)}
+                  title="Back to Site Tracking"
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 9,
+                    border: '1.5px solid #e5e7eb',
+                    background: '#fff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
+                    transition: 'all 0.15s',
+                    flexShrink: 0,
+                  }}
+                  onMouseEnter={e => {
+                    e.currentTarget.style.borderColor = '#cbd5e1'
+                    e.currentTarget.style.background = '#f8fafc'
+                  }}
+                  onMouseLeave={e => {
+                    e.currentTarget.style.borderColor = '#e5e7eb'
+                    e.currentTarget.style.background = '#fff'
+                  }}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M19 12H5M12 19l-7-7 7-7" />
+                  </svg>
+                </button>
                 <h1 style={{
                   fontSize: 26,
                   fontWeight: 800,
@@ -785,16 +810,26 @@ export default function OpenSiteDetail({ role = 'manager' }) {
               )}
 
               {/* Table */}
-              <div style={{ borderRadius: 8, overflow: 'hidden', border: `1px solid ${BORDER}` }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+              <div
+                className="thin-scrollbar"
+                style={{
+                  borderRadius: 8,
+                  overflowX: 'auto',
+                  border: `1px solid ${BORDER}`,
+                  WebkitOverflowScrolling: 'touch',
+                  scrollbarWidth: 'thin',
+                  scrollbarColor: '#cbd5e1 #f1f5f9',
+                }}
+              >
+                <table style={{ width: '100%', minWidth: 780, borderCollapse: 'collapse', textAlign: 'left' }}>
                   <thead className="detail-thead">
                     <tr>
-                      <th>Dispatch Ref #</th>
-                      <th>Item / Equipment Name</th>
-                      <th>Part / Model #</th>
-                      <th style={{ textAlign: 'right' }}>Qty & Unit</th>
-                      <th>Dispatch Date</th>
-                      <th>Delivery Challan / DC</th>
+                      <th style={{ whiteSpace: 'nowrap' }}>Dispatch Ref #</th>
+                      <th style={{ minWidth: 180 }}>Item / Equipment Name</th>
+                      <th style={{ whiteSpace: 'nowrap' }}>Part / Model #</th>
+                      <th style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>Qty & Unit</th>
+                      <th style={{ whiteSpace: 'nowrap' }}>Dispatch Date</th>
+                      <th style={{ whiteSpace: 'nowrap' }}>Delivery Challan / DC</th>
                     </tr>
                   </thead>
                   <tbody className="detail-tbody">
@@ -812,22 +847,22 @@ export default function OpenSiteDetail({ role = 'manager' }) {
                           onMouseEnter={e => (e.currentTarget.style.background = '#f4f7fb')}
                           onMouseLeave={e => (e.currentTarget.style.background = '#fff')}
                         >
-                          <td style={{ fontSize: 12.5, fontFamily: 'monospace', color: PRIMARY, fontWeight: 600 }}>
+                          <td style={{ fontSize: 12.5, fontFamily: 'monospace', color: PRIMARY, fontWeight: 600, whiteSpace: 'nowrap' }}>
                             {item.back_order_number || site.primary_back_order_number || 'BO-DIRECT'}
                           </td>
                           <td style={{ fontSize: 13, fontWeight: 600, color: '#1e293b' }}>
                             {item.description || item.item_name || 'Standard Equipment'}
                           </td>
-                          <td style={{ fontSize: 12.5, color: '#64748b', fontFamily: 'monospace' }}>
+                          <td style={{ fontSize: 12.5, color: '#64748b', fontFamily: 'monospace', whiteSpace: 'nowrap' }}>
                             {item.part_number || item.model || '—'}
                           </td>
-                          <td style={{ fontSize: 13, textAlign: 'right', fontWeight: 700, color: PRIMARY }}>
+                          <td style={{ fontSize: 13, textAlign: 'right', fontWeight: 700, color: PRIMARY, whiteSpace: 'nowrap' }}>
                             {item.quantity} {item.unit || 'NOS'}
                           </td>
-                          <td style={{ fontSize: 12.5, color: '#475569' }}>
+                          <td style={{ fontSize: 12.5, color: '#475569', whiteSpace: 'nowrap' }}>
                             {fmtDate(item.dispatched_date || item.dispatch_date)}
                           </td>
-                          <td style={{ fontSize: 12.5, color: '#475569' }}>
+                          <td style={{ fontSize: 12.5, color: '#475569', whiteSpace: 'nowrap' }}>
                             {item.challan_number || item.dc_reference || (
                               <span style={{ color: '#94a3b8' }}>DC-PENDING</span>
                             )}
@@ -1490,7 +1525,7 @@ export default function OpenSiteDetail({ role = 'manager' }) {
                       {ticketForm.secondary_engineers.length} selected
                     </span>
                   </div>
-                  <div style={{ maxHeight: 120, overflowY: 'auto', border: `1px solid ${BORDER}`, borderRadius: 6, padding: '6px 10px', background: '#f8fafc', display: 'flex', flexDirection: 'column', gap: 5 }}>
+                  <div className="thin-scrollbar" style={{ maxHeight: 120, overflowY: 'auto', border: `1px solid ${BORDER}`, borderRadius: 6, padding: '6px 10px', background: '#f8fafc', display: 'flex', flexDirection: 'column', gap: 5 }}>
                     {engineers
                       .filter(eng => String(eng.user || eng.user_detail?.id || eng.id) !== String(ticketForm.assigned_engineer))
                       .map(eng => {

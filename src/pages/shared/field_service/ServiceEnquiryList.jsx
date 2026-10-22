@@ -15,6 +15,7 @@ import {
   SERVICE_TYPES,
   REGIONS,
 } from './fieldServiceConstants'
+import CreateServiceQuoteModal from './CreateServiceQuoteModal'
 
 export default function ServiceEnquiryList({ role = 'manager' }) {
   const navigate = useNavigate()
@@ -28,6 +29,7 @@ export default function ServiceEnquiryList({ role = 'manager' }) {
 
   // New Enquiry Modal State
   const [showCreateModal, setShowCreateModal] = useState(false)
+  const [selectedEnquiryForQuote, setSelectedEnquiryForQuote] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const [form, setForm] = useState({
     customer: '',
@@ -92,18 +94,6 @@ export default function ServiceEnquiryList({ role = 'manager' }) {
       alert(err.response?.data?.error || err.response?.data?.detail || 'Failed to create enquiry')
     } finally {
       setSubmitting(false)
-    }
-  }
-
-  const handleGenerateQuotation = async (enquiryId, e) => {
-    e.stopPropagation()
-    if (!window.confirm('Generate a draft Service Quotation for this enquiry?')) return
-    try {
-      const res = await api.post(`/field-service/enquiries/${enquiryId}/generate-quotation/`)
-      alert(`Quotation ${res.data.quotation_number} generated successfully!`)
-      navigate(`${basePath}/quotations/${res.data.quotation_id}`)
-    } catch (err) {
-      alert(err.response?.data?.error || 'Failed to generate quotation')
     }
   }
 
@@ -362,24 +352,48 @@ export default function ServiceEnquiryList({ role = 'manager' }) {
                             View
                           </button>
 
-                          {['NEW', 'UNDER_REVIEW'].includes(enq.status) && (
+                          {enq.status === 'QUOTED' || (enq.quotations_count && enq.quotations_count > 0) ? (
                             <button
-                              onClick={(e) => handleGenerateQuotation(enq.id, e)}
+                              disabled
                               style={{
-                                background: '#10b981',
+                                background: '#e2e8f0',
+                                border: '1px solid #cbd5e1',
+                                borderRadius: 6,
+                                padding: '5px 12px',
+                                fontSize: 11,
+                                fontWeight: 600,
+                                cursor: 'not-allowed',
+                                color: '#64748b',
+                                whiteSpace: 'nowrap',
+                              }}
+                              title="Quotation already generated for this enquiry"
+                            >
+                              ✓ Quoted
+                            </button>
+                          ) : ['NEW', 'UNDER_REVIEW'].includes(enq.status) ? (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setSelectedEnquiryForQuote(enq)
+                              }}
+                              style={{
+                                background: PRIMARY,
                                 border: 'none',
                                 borderRadius: 6,
-                                padding: '5px 10px',
+                                padding: '5px 12px',
                                 fontSize: 11,
                                 fontWeight: 700,
                                 cursor: 'pointer',
                                 color: '#fff',
                                 whiteSpace: 'nowrap',
+                                transition: 'background 0.15s',
                               }}
+                              onMouseEnter={(e) => (e.currentTarget.style.background = '#1a3f5c')}
+                              onMouseLeave={(e) => (e.currentTarget.style.background = PRIMARY)}
                             >
                               Generate Quote
                             </button>
-                          )}
+                          ) : null}
                         </div>
                       </td>
                     </tr>
@@ -572,6 +586,23 @@ export default function ServiceEnquiryList({ role = 'manager' }) {
             </form>
           </div>
         </div>
+      )}
+
+      {/* Create Quotation Modal */}
+      {selectedEnquiryForQuote && (
+        <CreateServiceQuoteModal
+          open={!!selectedEnquiryForQuote}
+          enquiry={selectedEnquiryForQuote}
+          onClose={() => setSelectedEnquiryForQuote(null)}
+          onSuccess={(newQuote) => {
+            setSelectedEnquiryForQuote(null)
+            fetchEnquiries()
+            if (newQuote?.id) {
+              navigate(`${basePath}/quotations/${newQuote.id}`)
+            }
+          }}
+          role={role}
+        />
       )}
     </div>
   )
