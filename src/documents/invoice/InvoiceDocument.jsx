@@ -225,34 +225,19 @@ export default function InvoiceDocument({ data }) {
         <table className="doc-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '8pt' }}>
           <thead>
             <tr style={{ backgroundColor: '#122C41', color: '#ffffff' }}>
-              <th style={{ width: '28px', textAlign: 'center', padding: '6px 4px' }}>#</th>
-              <th style={{ textAlign: 'left', padding: '6px 8px' }}>Description of Goods / Scope of Supply</th>
-              <th style={{ width: '65px', textAlign: 'center', padding: '6px 4px' }}>HSN/SAC</th>
-              <th style={{ width: '45px', textAlign: 'right', padding: '6px 6px' }}>Qty</th>
-              <th style={{ width: '45px', textAlign: 'center', padding: '6px 4px' }}>Unit</th>
-              <th style={{ width: '80px', textAlign: 'right', padding: '6px 8px' }}>Rate (₹)</th>
-              <th style={{ width: '85px', textAlign: 'right', padding: '6px 8px' }}>Taxable (₹)</th>
-
-              {/* Show CGST & SGST only when intra-state */}
-              {isIntraState && (
-                <>
-                  <th style={{ width: '75px', textAlign: 'right', padding: '6px 6px' }}>CGST (₹)</th>
-                  <th style={{ width: '75px', textAlign: 'right', padding: '6px 6px' }}>SGST (₹)</th>
-                </>
-              )}
-
-              {/* Show IGST only when inter-state */}
-              {isInterState && (
-                <th style={{ width: '85px', textAlign: 'right', padding: '6px 6px' }}>IGST (₹)</th>
-              )}
-
-              <th style={{ width: '95px', textAlign: 'right', padding: '6px 8px' }}>Total (₹)</th>
+              <th style={{ width: '30px', textAlign: 'center', padding: '7px 4px' }}>#</th>
+              <th style={{ textAlign: 'left', padding: '7px 10px' }}>Description of Goods / Scope of Supply</th>
+              <th style={{ width: '75px', textAlign: 'center', padding: '7px 6px' }}>HSN/SAC</th>
+              <th style={{ width: '50px', textAlign: 'right', padding: '7px 6px' }}>Qty</th>
+              <th style={{ width: '50px', textAlign: 'center', padding: '7px 6px' }}>Unit</th>
+              <th style={{ width: '90px', textAlign: 'right', padding: '7px 8px' }}>Unit Rate (₹)</th>
+              <th style={{ width: '100px', textAlign: 'right', padding: '7px 8px' }}>Total (₹)</th>
             </tr>
           </thead>
           <tbody>
             {items.length === 0 ? (
               <tr>
-                <td colSpan={isIntraState ? 10 : 9} style={{ textAlign: 'center', color: '#94a3b8', padding: '16px' }}>
+                <td colSpan={7} style={{ textAlign: 'center', color: '#94a3b8', padding: '16px' }}>
                   No invoice line items recorded.
                 </td>
               </tr>
@@ -260,21 +245,15 @@ export default function InvoiceDocument({ data }) {
               items.map((item, idx) => {
                 const qty = item.quantity || 0
                 const unitPrice = item.unit_price || 0
-                const taxable = item.taxable_amount || (qty * unitPrice)
-                const taxPct = parseFloat(item.tax_percent || (data.cgst_rate ? data.cgst_rate * 2 : 18))
-                const halfRate = (taxPct / 2).toFixed(1).replace('.0', '')
-                const cgstAmt = item.cgst_amount != null ? item.cgst_amount : (taxable * (taxPct / 200))
-                const sgstAmt = item.sgst_amount != null ? item.sgst_amount : (taxable * (taxPct / 200))
-                const igstAmt = item.igst_amount != null ? item.igst_amount : (taxable * (taxPct / 100))
-                const lineTotal = item.total || (taxable + (isIntraState ? (cgstAmt + sgstAmt) : igstAmt))
+                const lineTotal = item.taxable_amount != null ? item.taxable_amount : (qty * unitPrice)
 
                 return (
                   <tr key={idx} style={{ borderBottom: '1px solid #e2e8f0', backgroundColor: idx % 2 === 0 ? '#ffffff' : '#fafbfc' }}>
                     <td style={{ textAlign: 'center', color: '#64748b', verticalAlign: 'top', padding: '7px 4px' }}>
                       {idx + 1}
                     </td>
-                    <td style={{ verticalAlign: 'top', padding: '7px 8px' }}>
-                      <div style={{ fontWeight: 700, color: '#0f172a', lineHeight: '1.3' }}>
+                    <td style={{ verticalAlign: 'top', padding: '7px 10px' }}>
+                      <div style={{ fontWeight: 700, color: '#0f172a', lineHeight: '1.35', fontSize: '8.5pt' }}>
                         {item.description || 'Equipment Supply'}
                       </div>
                       {(item.part_no || item.customer_part_no || item.job_code) && (
@@ -285,44 +264,18 @@ export default function InvoiceDocument({ data }) {
                         </div>
                       )}
                     </td>
-                    <td style={{ textAlign: 'center', color: '#475569', fontSize: '8pt', verticalAlign: 'top', padding: '7px 4px' }}>
+                    <td style={{ textAlign: 'center', color: '#475569', fontSize: '8pt', verticalAlign: 'top', padding: '7px 6px' }}>
                       {item.hsn_code || '—'}
                     </td>
                     <td style={{ textAlign: 'right', fontWeight: 600, verticalAlign: 'top', padding: '7px 6px' }}>
                       {qty}
                     </td>
-                    <td style={{ textAlign: 'center', color: '#64748b', fontSize: '8pt', verticalAlign: 'top', padding: '7px 4px' }}>
+                    <td style={{ textAlign: 'center', color: '#64748b', fontSize: '8pt', verticalAlign: 'top', padding: '7px 6px' }}>
                       {item.unit || 'NOS'}
                     </td>
                     <td style={{ textAlign: 'right', verticalAlign: 'top', padding: '7px 8px' }}>
                       {fmt(unitPrice)}
                     </td>
-                    <td style={{ textAlign: 'right', fontWeight: 600, verticalAlign: 'top', padding: '7px 8px' }}>
-                      {fmt(taxable)}
-                    </td>
-
-                    {/* CGST + SGST Columns */}
-                    {isIntraState && (
-                      <>
-                        <td style={{ textAlign: 'right', verticalAlign: 'top', padding: '7px 6px', fontSize: '8pt' }}>
-                          <div>{fmt(cgstAmt)}</div>
-                          <div style={{ fontSize: '7pt', color: '#64748b' }}>@{halfRate}%</div>
-                        </td>
-                        <td style={{ textAlign: 'right', verticalAlign: 'top', padding: '7px 6px', fontSize: '8pt' }}>
-                          <div>{fmt(sgstAmt)}</div>
-                          <div style={{ fontSize: '7pt', color: '#64748b' }}>@{halfRate}%</div>
-                        </td>
-                      </>
-                    )}
-
-                    {/* IGST Column */}
-                    {isInterState && (
-                      <td style={{ textAlign: 'right', verticalAlign: 'top', padding: '7px 6px', fontSize: '8pt' }}>
-                        <div>{fmt(igstAmt)}</div>
-                        <div style={{ fontSize: '7pt', color: '#64748b' }}>@{taxPct}%</div>
-                      </td>
-                    )}
-
                     <td style={{ textAlign: 'right', fontWeight: 700, color: '#0f172a', verticalAlign: 'top', padding: '7px 8px' }}>
                       {fmt(lineTotal)}
                     </td>
