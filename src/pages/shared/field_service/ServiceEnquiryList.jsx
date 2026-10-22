@@ -15,6 +15,7 @@ import {
   SERVICE_TYPES,
   REGIONS,
 } from './fieldServiceConstants'
+import CreateServiceQuoteModal from './CreateServiceQuoteModal'
 
 export default function ServiceEnquiryList({ role = 'manager' }) {
   const navigate = useNavigate()
@@ -28,6 +29,7 @@ export default function ServiceEnquiryList({ role = 'manager' }) {
 
   // New Enquiry Modal State
   const [showCreateModal, setShowCreateModal] = useState(false)
+  const [selectedEnquiryForQuote, setSelectedEnquiryForQuote] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const [form, setForm] = useState({
     customer: '',
@@ -95,18 +97,6 @@ export default function ServiceEnquiryList({ role = 'manager' }) {
     }
   }
 
-  const handleGenerateQuotation = async (enquiryId, e) => {
-    e.stopPropagation()
-    if (!window.confirm('Generate a draft Service Quotation for this enquiry?')) return
-    try {
-      const res = await api.post(`/field-service/enquiries/${enquiryId}/generate-quotation/`)
-      alert(`Quotation ${res.data.quotation_number} generated successfully!`)
-      navigate(`${basePath}/quotations/${res.data.quotation_id}`)
-    } catch (err) {
-      alert(err.response?.data?.error || 'Failed to generate quotation')
-    }
-  }
-
   // Filter local search
   const filtered = enquiries.filter(item => {
     if (!search) return true
@@ -161,15 +151,15 @@ export default function ServiceEnquiryList({ role = 'manager' }) {
         <button
           onClick={() => setShowCreateModal(true)}
           style={{
-            background: '#2563eb',
-            color: '#fff',
+            background: '#fff',
+            color: PRIMARY,
             border: 'none',
             borderRadius: 8,
             padding: '10px 20px',
             fontSize: 13,
             fontWeight: 700,
             cursor: 'pointer',
-            boxShadow: '0 2px 8px rgba(37,99,235,0.3)',
+            boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
             display: 'flex',
             alignItems: 'center',
             gap: 8,
@@ -187,23 +177,23 @@ export default function ServiceEnquiryList({ role = 'manager' }) {
         </div>
 
         <div style={{ background: '#fff', padding: '16px 20px', borderRadius: 12, border: `1px solid ${BORDER}` }}>
-          <div style={{ fontSize: 12, color: '#2563eb', fontWeight: 600 }}>New (Unquoted)</div>
-          <div style={{ fontSize: 24, fontWeight: 800, color: '#2563eb', marginTop: 4 }}>{newCount}</div>
+          <div style={{ fontSize: 12, color: '#64748b', fontWeight: 600 }}>New (Unquoted)</div>
+          <div style={{ fontSize: 24, fontWeight: 800, color: PRIMARY, marginTop: 4 }}>{newCount}</div>
         </div>
 
         <div style={{ background: '#fff', padding: '16px 20px', borderRadius: 12, border: `1px solid ${BORDER}` }}>
-          <div style={{ fontSize: 12, color: '#7e22ce', fontWeight: 600 }}>Quoted / Review</div>
-          <div style={{ fontSize: 24, fontWeight: 800, color: '#7e22ce', marginTop: 4 }}>{quotedCount}</div>
+          <div style={{ fontSize: 12, color: '#64748b', fontWeight: 600 }}>Quoted / Review</div>
+          <div style={{ fontSize: 24, fontWeight: 800, color: PRIMARY, marginTop: 4 }}>{quotedCount}</div>
         </div>
 
         <div style={{ background: '#fff', padding: '16px 20px', borderRadius: 12, border: `1px solid ${BORDER}` }}>
-          <div style={{ fontSize: 12, color: '#059669', fontWeight: 600 }}>PO Received / Won</div>
-          <div style={{ fontSize: 24, fontWeight: 800, color: '#059669', marginTop: 4 }}>{poCount}</div>
+          <div style={{ fontSize: 12, color: '#64748b', fontWeight: 600 }}>PO Received / Won</div>
+          <div style={{ fontSize: 24, fontWeight: 800, color: PRIMARY, marginTop: 4 }}>{poCount}</div>
         </div>
 
         <div style={{ background: '#fff', padding: '16px 20px', borderRadius: 12, border: `1px solid ${BORDER}` }}>
-          <div style={{ fontSize: 12, color: '#ea580c', fontWeight: 600 }}>From On-Site Visits</div>
-          <div style={{ fontSize: 24, fontWeight: 800, color: '#ea580c', marginTop: 4 }}>{visitReqCount}</div>
+          <div style={{ fontSize: 12, color: '#64748b', fontWeight: 600 }}>From On-Site Visits</div>
+          <div style={{ fontSize: 24, fontWeight: 800, color: PRIMARY, marginTop: 4 }}>{visitReqCount}</div>
         </div>
       </div>
 
@@ -265,15 +255,15 @@ export default function ServiceEnquiryList({ role = 'manager' }) {
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
               <thead>
-                <tr style={{ background: '#f8fafc', borderBottom: `1px solid ${BORDER}`, textAlign: 'left', color: '#64748b', fontSize: 11, textTransform: 'uppercase' }}>
-                  <th style={{ padding: '12px 16px' }}>Enquiry #</th>
-                  <th style={{ padding: '12px 16px' }}>Date</th>
-                  <th style={{ padding: '12px 16px' }}>Customer</th>
-                  <th style={{ padding: '12px 16px' }}>Subject / Scope</th>
-                  <th style={{ padding: '12px 16px' }}>Origin</th>
-                  <th style={{ padding: '12px 16px' }}>Est. Value</th>
-                  <th style={{ padding: '12px 16px' }}>Status</th>
-                  <th style={{ padding: '12px 16px', textAlign: 'right' }}>Actions</th>
+                <tr style={{ background: PRIMARY, color: '#e2e8f0', textAlign: 'left', fontSize: 11.5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  <th style={{ padding: '13px 16px', borderRadius: '8px 0 0 0', fontWeight: 600 }}>Enquiry #</th>
+                  <th style={{ padding: '13px 16px', fontWeight: 600 }}>Date</th>
+                  <th style={{ padding: '13px 16px', fontWeight: 600 }}>Customer</th>
+                  <th style={{ padding: '13px 16px', fontWeight: 600 }}>Subject / Scope</th>
+                  <th style={{ padding: '13px 16px', fontWeight: 600 }}>Origin</th>
+                  <th style={{ padding: '13px 16px', fontWeight: 600 }}>Est. Value</th>
+                  <th style={{ padding: '13px 16px', fontWeight: 600 }}>Status</th>
+                  <th style={{ padding: '13px 16px', textAlign: 'right', borderRadius: '0 8px 0 0', fontWeight: 600 }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -362,24 +352,48 @@ export default function ServiceEnquiryList({ role = 'manager' }) {
                             View
                           </button>
 
-                          {['NEW', 'UNDER_REVIEW'].includes(enq.status) && (
+                          {enq.status === 'QUOTED' || (enq.quotations_count && enq.quotations_count > 0) ? (
                             <button
-                              onClick={(e) => handleGenerateQuotation(enq.id, e)}
+                              disabled
                               style={{
-                                background: '#10b981',
+                                background: '#e2e8f0',
+                                border: '1px solid #cbd5e1',
+                                borderRadius: 6,
+                                padding: '5px 12px',
+                                fontSize: 11,
+                                fontWeight: 600,
+                                cursor: 'not-allowed',
+                                color: '#64748b',
+                                whiteSpace: 'nowrap',
+                              }}
+                              title="Quotation already generated for this enquiry"
+                            >
+                              ✓ Quoted
+                            </button>
+                          ) : ['NEW', 'UNDER_REVIEW'].includes(enq.status) ? (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setSelectedEnquiryForQuote(enq)
+                              }}
+                              style={{
+                                background: PRIMARY,
                                 border: 'none',
                                 borderRadius: 6,
-                                padding: '5px 10px',
+                                padding: '5px 12px',
                                 fontSize: 11,
                                 fontWeight: 700,
                                 cursor: 'pointer',
                                 color: '#fff',
                                 whiteSpace: 'nowrap',
+                                transition: 'background 0.15s',
                               }}
+                              onMouseEnter={(e) => (e.currentTarget.style.background = '#1a3f5c')}
+                              onMouseLeave={(e) => (e.currentTarget.style.background = PRIMARY)}
                             >
-                              ⚡ Quote
+                              Generate Quote
                             </button>
-                          )}
+                          ) : null}
                         </div>
                       </td>
                     </tr>
@@ -404,7 +418,7 @@ export default function ServiceEnquiryList({ role = 'manager' }) {
                 onClick={() => setShowCreateModal(false)}
                 style={{ background: 'none', border: 'none', fontSize: 20, cursor: 'pointer', color: '#64748b' }}
               >
-                ✕
+                &times;
               </button>
             </div>
 
@@ -572,6 +586,23 @@ export default function ServiceEnquiryList({ role = 'manager' }) {
             </form>
           </div>
         </div>
+      )}
+
+      {/* Create Quotation Modal */}
+      {selectedEnquiryForQuote && (
+        <CreateServiceQuoteModal
+          open={!!selectedEnquiryForQuote}
+          enquiry={selectedEnquiryForQuote}
+          onClose={() => setSelectedEnquiryForQuote(null)}
+          onSuccess={(newQuote) => {
+            setSelectedEnquiryForQuote(null)
+            fetchEnquiries()
+            if (newQuote?.id) {
+              navigate(`${basePath}/quotations/${newQuote.id}`)
+            }
+          }}
+          role={role}
+        />
       )}
     </div>
   )

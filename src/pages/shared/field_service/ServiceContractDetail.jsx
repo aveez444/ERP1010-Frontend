@@ -37,7 +37,7 @@ export default function ServiceContractDetail({ role = 'manager' }) {
     try {
       const [res, tRes, vRes] = await Promise.all([
         api.get(`/field-service/contracts/${id}/`),
-        api.get(`/field-service/tickets/?customer=${id}`).catch(() => ({ data: [] })),
+        api.get(`/field-service/tickets/?service_contract=${id}`).catch(() => ({ data: [] })),
         api.get(`/field-service/visits/?service_contract=${id}`).catch(() => ({ data: [] })),
       ])
       setContract(res.data)
@@ -80,43 +80,133 @@ export default function ServiceContractDetail({ role = 'manager' }) {
   const percent = sold > 0 ? Math.min(100, Math.round((used / sold) * 100)) : 0
   const isOverrun = used > sold
 
+  const linkedTicket = tickets[0] || (contract.ticket_id ? {
+    id: contract.ticket_id,
+    ticket_number: contract.ticket_number,
+    status: contract.ticket_status,
+    assigned_engineer_name: contract.assigned_engineer_name
+  } : null)
+  const hasTicket = !!linkedTicket || !!contract.has_ticket || !!contract.ticket_id
+
   return (
     <div style={{ fontFamily: FONT, color: '#1e293b' }}>
       {/* Top Bar */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-        <button
-          onClick={() => navigate(`${basePath}/contracts`)}
-          style={{
-            background: 'none',
-            border: 'none',
-            color: '#1a7fd4',
-            fontSize: 13,
-            fontWeight: 600,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-          }}
-        >
-          ← Back to Service Contracts
-        </button>
-
-        <div style={{ display: 'flex', gap: 10 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <button
-            onClick={() => navigate(`${basePath}/tickets?createForContract=${contract.id}&customer=${contract.customer}`)}
+            onClick={() => navigate(`${basePath}/contracts`)}
+            title="Back to Service Contracts"
             style={{
-              background: PRIMARY,
-              color: '#fff',
-              border: 'none',
+              width: 36,
+              height: 36,
+              borderRadius: 9,
+              border: '1.5px solid #e5e7eb',
+              background: '#fff',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
+              transition: 'all 0.15s',
+              flexShrink: 0,
+            }}
+            onMouseEnter={e => {
+              e.currentTarget.style.borderColor = '#cbd5e1'
+              e.currentTarget.style.background = '#f8fafc'
+            }}
+            onMouseLeave={e => {
+              e.currentTarget.style.borderColor = '#e5e7eb'
+              e.currentTarget.style.background = '#fff'
+            }}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M19 12H5M12 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: PRIMARY }}>
+              {contract.contract_number}
+            </h1>
+            <span
+              style={{
+                background: st.bg,
+                color: st.color,
+                padding: '4px 12px',
+                borderRadius: 20,
+                fontSize: 12,
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              <span style={{ width: 6, height: 6, borderRadius: '50%', background: st.dot }} />
+              {st.label}
+            </span>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+          <button
+            onClick={() => window.print()}
+            style={{
+              background: '#fff',
+              border: `1.5px solid ${BORDER}`,
               borderRadius: 8,
               padding: '8px 16px',
               fontSize: 12,
-              fontWeight: 700,
+              fontWeight: 600,
+              color: PRIMARY,
               cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
             }}
           >
-            + Dispatch New Ticket
+            Print Contract
           </button>
+
+          {hasTicket ? (
+            <button
+              onClick={() => navigate(`${basePath}/tickets/${linkedTicket.id}`)}
+              style={{
+                background: '#eff6ff',
+                color: '#1d4ed8',
+                border: '1.5px solid #bfdbfe',
+                borderRadius: 8,
+                padding: '8px 16px',
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+                boxShadow: '0 1px 3px rgba(29, 78, 216, 0.08)',
+              }}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />
+              </svg>
+              View Linked Ticket ({linkedTicket.ticket_number})
+            </button>
+          ) : (
+            <button
+              onClick={() => navigate(`${basePath}/tickets?createForContract=${contract.id}&customer=${contract.customer}`)}
+              style={{
+                background: PRIMARY,
+                color: '#fff',
+                border: 'none',
+                borderRadius: 8,
+                padding: '8px 16px',
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              + Dispatch New Ticket
+            </button>
+          )}
         </div>
       </div>
 
@@ -124,31 +214,10 @@ export default function ServiceContractDetail({ role = 'manager' }) {
       <div style={{ background: '#fff', borderRadius: 14, border: `1px solid ${BORDER}`, padding: '24px 28px', marginBottom: 24 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 16 }}>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <h1 style={{ fontSize: 22, fontWeight: 800, margin: 0, color: PRIMARY }}>
-                {contract.contract_number}
-              </h1>
-              <span
-                style={{
-                  background: st.bg,
-                  color: st.color,
-                  padding: '4px 12px',
-                  borderRadius: 20,
-                  fontSize: 12,
-                  fontWeight: 700,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                }}
-              >
-                <span style={{ width: 6, height: 6, borderRadius: '50%', background: st.dot }} />
-                {st.label}
-              </span>
-            </div>
-            <div style={{ fontSize: 16, fontWeight: 600, color: '#334155', marginTop: 6 }}>
+            <div style={{ fontSize: 16, fontWeight: 600, color: '#334155' }}>
               {contract.customer_name} ({contract.customer_code})
             </div>
-            <div style={{ fontSize: 13, color: '#64748b', marginTop: 2 }}>
+            <div style={{ fontSize: 13, color: '#64748b', marginTop: 4 }}>
               Service: <strong>{SERVICE_TYPES[contract.service_type] || contract.service_type}</strong> | Billing: {contract.billing_unit} ({contract.billing_frequency})
             </div>
           </div>
@@ -217,6 +286,101 @@ export default function ServiceContractDetail({ role = 'manager' }) {
         </div>
       </div>
 
+      {/* Linked Service Ticket Section (1 Contract = 1 Ticket Rule) */}
+      <div style={{ background: '#fff', borderRadius: 14, border: `1px solid ${BORDER}`, padding: '20px 24px', marginBottom: 24 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: PRIMARY }}>
+                Linked Service Ticket
+              </h2>
+              {hasTicket ? (
+                <span style={{ fontSize: 11, background: '#dcfce7', color: '#15803d', padding: '2px 8px', borderRadius: 10, fontWeight: 700 }}>
+                  1/1 Dispatched
+                </span>
+              ) : (
+                <span style={{ fontSize: 11, background: '#fef3c7', color: '#b45309', padding: '2px 8px', borderRadius: 10, fontWeight: 700 }}>
+                  0/1 Dispatched
+                </span>
+              )}
+            </div>
+            <span style={{ fontSize: 12, color: '#64748b' }}>
+              Each service contract allows exactly 1 ticket to drive field operations and engineer dispatch.
+            </span>
+          </div>
+
+          {hasTicket ? (
+            <button
+              onClick={() => navigate(`${basePath}/tickets/${linkedTicket.id}`)}
+              style={{
+                background: PRIMARY,
+                color: '#fff',
+                border: 'none',
+                borderRadius: 6,
+                padding: '7px 14px',
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              Open Ticket {linkedTicket.ticket_number} →
+            </button>
+          ) : (
+            <button
+              onClick={() => navigate(`${basePath}/tickets?createForContract=${contract.id}&customer=${contract.customer}`)}
+              style={{
+                background: PRIMARY,
+                color: '#fff',
+                border: 'none',
+                borderRadius: 6,
+                padding: '7px 14px',
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              + Dispatch Ticket
+            </button>
+          )}
+        </div>
+
+        {hasTicket ? (
+          <div style={{ background: '#f8fafc', border: `1px solid ${BORDER}`, borderRadius: 10, padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14 }}>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <span style={{ fontSize: 16, fontWeight: 800, color: PRIMARY }}>
+                  {linkedTicket.ticket_number}
+                </span>
+                <span style={{ fontSize: 11, background: '#e0f2fe', color: '#0369a1', padding: '2px 8px', borderRadius: 10, fontWeight: 700 }}>
+                  {linkedTicket.status_display || linkedTicket.status || 'Active'}
+                </span>
+                {linkedTicket.ticket_type_display && (
+                  <span style={{ fontSize: 11, background: '#f1f5f9', color: '#475569', padding: '2px 8px', borderRadius: 10, fontWeight: 600 }}>
+                    {linkedTicket.ticket_type_display}
+                  </span>
+                )}
+              </div>
+              <div style={{ fontSize: 12.5, color: '#475569', marginTop: 6 }}>
+                <strong>Assigned Lead Engineer:</strong> {linkedTicket.assigned_engineer_name || linkedTicket.assigned_engineer_detail?.full_name || 'Unassigned'}
+                {linkedTicket.site_location ? ` | Location: ${linkedTicket.site_location}` : ''}
+              </div>
+            </div>
+
+            <div style={{ fontSize: 12, color: '#15803d', fontWeight: 600, background: '#f0fdf4', padding: '6px 12px', borderRadius: 6, border: '1px solid #bbf7d0', display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span>✓</span>
+              <span>Contract ticket dispatched. No additional tickets can be created for this contract.</span>
+            </div>
+          </div>
+        ) : (
+          <div style={{ padding: '20px 0', textAlign: 'center', color: '#94a3b8', fontSize: 13, background: '#f8fafc', borderRadius: 8, border: '1px dashed #cbd5e1' }}>
+            No service ticket has been dispatched yet for this contract. Click "+ Dispatch Ticket" to create one.
+          </div>
+        )}
+      </div>
+
       {/* Covered Instruments Section */}
       <div style={{ background: '#fff', borderRadius: 14, border: `1px solid ${BORDER}`, padding: '20px 24px', marginBottom: 24 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
@@ -251,10 +415,10 @@ export default function ServiceContractDetail({ role = 'manager' }) {
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
               <thead>
-                <tr style={{ background: '#f8fafc', borderBottom: `1px solid ${BORDER}`, textAlign: 'left', color: '#64748b', fontSize: 11, textTransform: 'uppercase' }}>
-                  <th style={{ padding: '10px 14px' }}>Instrument Tag</th>
-                  <th style={{ padding: '10px 14px' }}>Analyzer / Equipment Description</th>
-                  <th style={{ padding: '10px 14px' }}>Serial Number</th>
+                <tr style={{ background: PRIMARY, color: '#e2e8f0', textAlign: 'left', fontSize: 11.5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  <th style={{ padding: '12px 14px', borderRadius: '8px 0 0 0', fontWeight: 600 }}>Instrument Tag</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>Analyzer / Equipment Description</th>
+                  <th style={{ padding: '12px 14px', textAlign: 'right', borderRadius: '0 8px 0 0', fontWeight: 600 }}>Serial Number</th>
                 </tr>
               </thead>
               <tbody>

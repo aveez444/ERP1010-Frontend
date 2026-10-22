@@ -15,7 +15,12 @@ const CLIENT_STATUS_LABELS = {
   REJECTED_BY_CLIENT: "Rejected by Client"
 }
 
-const fmt = n => n ? `₹${Number(n).toLocaleString('en-IN')}` : '—'
+const fmt = (n, curr = 'INR') => {
+  if (!n) return '—'
+  const c = curr || 'INR'
+  const prefix = c === 'INR' ? '₹' : `${c} `
+  return `${prefix}${Number(n).toLocaleString('en-IN')}`
+}
 
 export const printQuotationReport = (quotations, stats, isExternal = false) => {
   // Get current date for the report
@@ -270,7 +275,7 @@ export const printQuotationReport = (quotations, stats, isExternal = false) => {
                     <td style="font-weight: 500;">${customer.company_name || '-'}</td>
                     <td>${contactInfo}</td>
                     <td>${location}</td>
-                    <td style="font-weight: 500;">${fmt(quotation.grand_total)}</td>
+                    <td style="font-weight: 500;">${fmt(quotation.grand_total, quotation.currency)}</td>
                     ${!isExternal ? `<td style="color: #64748b;">${quotation.manager_remark || 'NIL'}</td>` : ''}
                     <td>
                       <span class="print-status-badge status-${isExternal ? quotation.client_status : quotation.review_status}">

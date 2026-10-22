@@ -202,6 +202,7 @@ import EngineerDetail from './pages/shared/field_service/EngineerDetail'
 import ServiceProfitability from './pages/shared/field_service/ServiceProfitability'
 import ServiceDocsControl from './pages/shared/field_service/ServiceDocsControl'
 import OpenSitesList from './pages/shared/field_service/OpenSitesList'
+import OpenSiteDetail from './pages/shared/field_service/OpenSiteDetail'
 import ServiceEnquiryList from './pages/shared/field_service/ServiceEnquiryList'
 import ServiceEnquiryDetail from './pages/shared/field_service/ServiceEnquiryDetail'
 import ServiceQuotationList from './pages/shared/field_service/ServiceQuotationList'
@@ -377,6 +378,7 @@ const router = createBrowserRouter([
       { path: 'field-service/contracts', element: <ServiceContractsList role="employee" /> },
       { path: 'field-service/contracts/:id', element: <ServiceContractDetail role="employee" /> },
       { path: 'field-service/open-sites', element: <OpenSitesList role="employee" /> },
+      { path: 'field-service/open-sites/:id', element: <OpenSiteDetail role="employee" /> },
       { path: 'field-service/engineers/:id', element: <EngineerDetail role="employee" /> },
       { path: 'field-service/documents', element: <ServiceDocsControl role="employee" /> },
 
@@ -552,6 +554,7 @@ const router = createBrowserRouter([
       { path: 'field-service/contracts', element: <ServiceContractsList role="manager" /> },
       { path: 'field-service/contracts/:id', element: <ServiceContractDetail role="manager" /> },
       { path: 'field-service/open-sites', element: <OpenSitesList role="manager" /> },
+      { path: 'field-service/open-sites/:id', element: <OpenSiteDetail role="manager" /> },
       { path: 'field-service/engineers', element: <EngineerList role="manager" /> },
       { path: 'field-service/engineers/:id', element: <EngineerDetail role="manager" /> },
       { path: 'field-service/profitability', element: <ServiceProfitability role="manager" /> },

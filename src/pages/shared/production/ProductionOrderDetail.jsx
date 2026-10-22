@@ -218,6 +218,35 @@ export default function ProductionOrderDetail({ role = 'employee' }) {
     }
   }
 
+  const [releasing, setReleasing] = useState(false)
+  const [populating, setPopulating] = useState(false)
+
+  const handleReleaseOrder = async () => {
+    setReleasing(true)
+    try {
+      await api.post(`${PRODUCTION_BASE}/orders/${id}/release/`)
+      showToast(`Order ${order.production_order_number} released to shop floor!`)
+      loadOrder()
+    } catch (e) {
+      showToast(e.response?.data?.detail || 'Could not release order.', 'error')
+    } finally {
+      setReleasing(false)
+    }
+  }
+
+  const handlePopulateRouting = async () => {
+    setPopulating(true)
+    try {
+      await api.post(`${PRODUCTION_BASE}/orders/${id}/populate-routing/`)
+      showToast('Routing operations populated successfully!')
+      loadOrder()
+    } catch (e) {
+      showToast(e.response?.data?.detail || 'Could not populate routing operations.', 'error')
+    } finally {
+      setPopulating(false)
+    }
+  }
+
   const TABS = useMemo(() => {
     const t = [
       { key: 'routing', label: 'Routing', icon: ic.layers },
@@ -280,9 +309,21 @@ export default function ProductionOrderDetail({ role = 'employee' }) {
               </p>
             </div>
           </div>
-          <button className="btn-outline" style={btnOutline} onClick={loadOrder}>
-            <Icon d={ic.refresh} size={14} color="#6b7280" /> Refresh
-          </button>
+          <div style={{ display: 'flex', gap: 10 }}>
+            {role === 'manager' && order.status === 'PLANNING' && (
+              <button
+                className="btn-primary"
+                style={{ ...btnPrimary, background: '#16a34a' }}
+                onClick={handleReleaseOrder}
+                disabled={releasing}
+              >
+                <Icon d={ic.check} size={14} color="#fff" /> {releasing ? 'Releasing...' : 'Release Order'}
+              </button>
+            )}
+            <button className="btn-outline" style={btnOutline} onClick={loadOrder}>
+              <Icon d={ic.refresh} size={14} color="#6b7280" /> Refresh
+            </button>
+          </div>
         </div>
 
         {/* ── SUMMARY ROW ── */}
@@ -340,6 +381,9 @@ export default function ProductionOrderDetail({ role = 'employee' }) {
             onLogProgress={op => setLogModalOp(op)}
             onRaiseHold={op => setHoldModalOp(op)}
             onResolveHold={handleResolveHold}
+            onPopulateRouting={handlePopulateRouting}
+            canPopulate={role === 'manager'}
+            populating={populating}
           />
         )}
         {activeTab === 'log' && <DailyLogTab operations={order.operations || []} />}
@@ -358,8 +402,21 @@ export default function ProductionOrderDetail({ role = 'employee' }) {
 // ROUTING TAB
 // ════════════════════════════════════════════════════════════════════════════
 
-function RoutingTab({ operations, canManageHolds, onLogProgress, onRaiseHold, onResolveHold }) {
-  if (operations.length === 0) return <div style={card}><EmptyHint text="No operations on this order yet — routing may not have been assigned." /></div>
+function RoutingTab({ operations, canManageHolds, onLogProgress, onRaiseHold, onResolveHold, onPopulateRouting, canPopulate, populating }) {
+  if (operations.length === 0) {
+    return (
+      <div style={{ ...card, textAlign: 'center', padding: '40px 20px' }}>
+        <p style={{ margin: '0 0 14px', fontSize: 13.5, color: '#6b7280' }}>
+          No operations on this order yet — the routing template may have had no steps when this order was created.
+        </p>
+        {canPopulate && (
+          <button className="btn-primary" style={btnPrimary} onClick={onPopulateRouting} disabled={populating}>
+            <Icon d={ic.refresh} size={14} color="#fff" /> {populating ? 'Applying...' : 'Apply Routing Template Steps'}
+          </button>
+        )}
+      </div>
+    )
+  }
 
   const sorted = [...operations].sort((a, b) => a.sequence - b.sequence)
 

@@ -18,6 +18,7 @@ const ic = {
   arrowLeft: 'M19 12H5M12 19l-7-7 7-7',
   check: 'M20 6L9 17l-5-5',
   upload: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12',
+  x: 'M18 6L6 18M6 6l12 12',
 }
 
 const card = {
@@ -37,7 +38,8 @@ const btnOutline = {
   display: 'inline-flex', alignItems: 'center', gap: 7,
 }
 
-export default function InvoiceCreate({ role = 'employee' }) {
+export default function InvoiceCreate({ role = 'employee', onClose = null, onSuccess = null }) {
+
   const navigate = useNavigate()
 
   const [vendors, setVendors] = useState([])
@@ -156,7 +158,13 @@ export default function InvoiceCreate({ role = 'employee' }) {
         headers: { 'Content-Type': 'multipart/form-data' },
       })
 
-      navigate(`/${role}/purchase/invoices/${res.data.id}`)
+      if (onSuccess) {
+        onSuccess(res.data)
+      } else if (onClose) {
+        onClose()
+      } else {
+        navigate(`/${role}/purchase/invoices/${res.data.id}`)
+      }
     } catch (err) {
       console.error('Error creating vendor invoice:', err)
       const data = err.response?.data
@@ -173,33 +181,16 @@ export default function InvoiceCreate({ role = 'employee' }) {
     }
   }
 
-  return (
-    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh', padding: '24px 28px' }}>
-      <div style={{ maxWidth: 900, margin: '0 auto' }}>
-        {/* Back and Title */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 20 }}>
-          <button
-            className="btn-outline"
-            style={{ ...btnOutline, padding: '8px 12px' }}
-            onClick={() => navigate(`/${role}/purchase/invoices`)}
-          >
-            <Icon d={ic.arrowLeft} size={15} /> Back
-          </button>
-          <div>
-            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: PRIMARY }}>Record Vendor Invoice</h1>
-            <p style={{ margin: '2px 0 0', fontSize: 13, color: '#64748b' }}>
-              Enter billed amounts and match with PO and GRN for 3-way reconciliation
-            </p>
-          </div>
+  const formContent = (
+    <div>
+      {error && (
+        <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', padding: '12px 16px', borderRadius: 8, marginBottom: 18, fontSize: 13.5 }}>
+          {error}
         </div>
+      )}
 
-        {error && (
-          <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', padding: '12px 16px', borderRadius: 8, marginBottom: 18, fontSize: 13.5 }}>
-            {error}
-          </div>
-        )}
+      <form onSubmit={handleSubmit} style={onClose ? { background: '#fff' } : card}>
 
-        <form onSubmit={handleSubmit} style={card}>
           <h3 style={{ margin: '0 0 18px', fontSize: 15, fontWeight: 700, color: PRIMARY, borderBottom: `1px solid ${BORDER}`, paddingBottom: 10 }}>
             1. PO & GRN Association
           </h3>
@@ -387,7 +378,7 @@ export default function InvoiceCreate({ role = 'employee' }) {
               type="button"
               className="btn-outline"
               style={btnOutline}
-              onClick={() => navigate(`/${role}/purchase/invoices`)}
+              onClick={() => (onClose ? onClose() : navigate(`/${role}/purchase/invoices`))}
               disabled={submitting}
             >
               Cancel
@@ -403,7 +394,98 @@ export default function InvoiceCreate({ role = 'employee' }) {
             </button>
           </div>
         </form>
+    </div>
+  )
+
+  if (onClose) {
+    return (
+      <div style={{
+        position: 'fixed',
+        inset: 0,
+        backgroundColor: 'rgba(15, 23, 42, 0.65)',
+        backdropFilter: 'blur(4px)',
+        zIndex: 1000,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 20,
+      }}>
+        <div style={{
+          background: '#fff',
+          borderRadius: 16,
+          width: '100%',
+          maxWidth: 920,
+          maxHeight: '90vh',
+          display: 'flex',
+          flexDirection: 'column',
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+          overflow: 'hidden',
+          fontFamily: FONT,
+        }}>
+          {/* Header */}
+          <div style={{
+            padding: '18px 24px',
+            borderBottom: `1px solid ${BORDER}`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            background: '#f8fafc',
+            flexShrink: 0,
+          }}>
+            <div>
+              <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: PRIMARY }}>Record Vendor Invoice</h2>
+              <p style={{ margin: '2px 0 0', fontSize: 12.5, color: '#64748b' }}>
+                Enter billed amounts and match with PO and GRN for 3-way reconciliation
+              </p>
+            </div>
+            <button
+              onClick={onClose}
+              style={{
+                background: 'none',
+                border: 'none',
+                cursor: 'pointer',
+                color: '#64748b',
+                padding: 6,
+                display: 'flex',
+                borderRadius: 6,
+              }}
+            >
+              <Icon d={ic.x} size={20} />
+            </button>
+          </div>
+
+          {/* Body */}
+          <div style={{ padding: '24px', overflowY: 'auto', flex: 1 }}>
+            {formContent}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh', padding: '24px 28px' }}>
+      <div style={{ maxWidth: 900, margin: '0 auto' }}>
+        {/* Back and Title */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 20 }}>
+          <button
+            className="btn-outline"
+            style={{ ...btnOutline, padding: '8px 12px' }}
+            onClick={() => navigate(`/${role}/purchase/invoices`)}
+          >
+            <Icon d={ic.arrowLeft} size={15} /> Back
+          </button>
+          <div>
+            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: PRIMARY }}>Record Vendor Invoice</h1>
+            <p style={{ margin: '2px 0 0', fontSize: 13, color: '#64748b' }}>
+              Enter billed amounts and match with PO and GRN for 3-way reconciliation
+            </p>
+          </div>
+        </div>
+
+        {formContent}
       </div>
     </div>
   )
 }
+

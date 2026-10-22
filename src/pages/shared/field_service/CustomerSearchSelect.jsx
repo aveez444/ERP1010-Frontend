@@ -137,12 +137,12 @@ export default function CustomerSearchSelect({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: 14,
+                fontSize: 13,
                 fontWeight: 700,
                 flexShrink: 0,
               }}
             >
-              🏢
+              {(selectedCustomer.company_name || 'C')[0].toUpperCase()}
             </div>
             <div style={{ minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -182,7 +182,7 @@ export default function CustomerSearchSelect({
               flexShrink: 0,
             }}
           >
-            Change ✕
+            Change
           </button>
         </div>
       ) : (
@@ -200,7 +200,10 @@ export default function CustomerSearchSelect({
               transition: 'border-color 0.15s, box-shadow 0.15s',
             }}
           >
-            <span style={{ color: '#94a3b8', marginRight: 8, fontSize: 14 }}>🔍</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: 8, flexShrink: 0 }}>
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
             <input
               type="text"
               required={required && !value}

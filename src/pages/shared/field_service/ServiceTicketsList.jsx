@@ -51,6 +51,7 @@ export default function ServiceTicketsList({ role = 'manager' }) {
 
   const [assignForm, setAssignForm] = useState({
     engineer_id: '',
+    secondary_engineers: [],
   })
 
   useEffect(() => {
@@ -59,10 +60,19 @@ export default function ServiceTicketsList({ role = 'manager' }) {
   }, [activeTab, selectedRegion, selectedPriority])
 
   useEffect(() => {
-    if (searchParams.get('createForContract')) {
+    const contractId = searchParams.get('createForContract')
+    if (contractId && contracts.length > 0) {
+      const targetContract = contracts.find(c => String(c.id) === String(contractId))
+      if (targetContract && (targetContract.has_ticket || targetContract.ticket_id)) {
+        alert(`A service ticket (${targetContract.ticket_number || 'already dispatched'}) already exists for contract ${targetContract.contract_number}. Each service contract can only have 1 ticket.`)
+        setShowCreateModal(false)
+        return
+      }
+      setShowCreateModal(true)
+    } else if (contractId) {
       setShowCreateModal(true)
     }
-  }, [searchParams])
+  }, [searchParams, contracts])
 
   const fetchTickets = async () => {
     setLoading(true)
@@ -150,24 +160,28 @@ export default function ServiceTicketsList({ role = 'manager' }) {
 
   const handleAssignEngineer = async (e) => {
     e.preventDefault()
-    if (!assignForm.engineer_id) return alert('Please select an engineer')
+    if (!assignForm.engineer_id) return alert('Please select a lead engineer')
     try {
       await api.post(`/field-service/tickets/${selectedTicketForAssign.id}/assign/`, {
         assigned_engineer: assignForm.engineer_id,
+        secondary_engineers: assignForm.secondary_engineers,
       })
       setShowAssignModal(false)
       setSelectedTicketForAssign(null)
       fetchTickets()
-      alert('Engineer assigned successfully!')
+      alert('Field engineers assigned successfully!')
     } catch (err) {
-      alert(err.response?.data?.detail || 'Failed to assign engineer')
+      alert(err.response?.data?.detail || err.response?.data?.assigned_engineer || 'Failed to assign engineer')
     }
   }
 
   const openAssignModal = (ticket, e) => {
     e.stopPropagation()
     setSelectedTicketForAssign(ticket)
-    setAssignForm({ engineer_id: ticket.assigned_engineer || '' })
+    setAssignForm({
+      engineer_id: ticket.assigned_engineer || '',
+      secondary_engineers: (ticket.secondary_engineers || []).map(x => (typeof x === 'object' ? x.id : x)),
+    })
     setShowAssignModal(true)
   }
 
@@ -240,10 +254,10 @@ export default function ServiceTicketsList({ role = 'manager' }) {
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {[
               { key: '', label: 'All Tickets' },
-              { key: 'UNASSIGNED', label: 'Unassigned ⚠️' },
+              { key: 'UNASSIGNED', label: 'Unassigned' },
               { key: 'ASSIGNED', label: 'Assigned' },
               { key: 'IN_PROGRESS', label: 'In Progress' },
-              { key: 'RESOLVED', label: 'Resolved' },
+              { key: 'RESOLVED', label: 'Resolved (Under Review)' },
               { key: 'CLOSED', label: 'Closed' },
             ].map(tab => {
               const active = activeTab === tab.key
@@ -308,7 +322,7 @@ export default function ServiceTicketsList({ role = 'manager' }) {
               <option value="LOW">Low</option>
               <option value="MEDIUM">Medium</option>
               <option value="HIGH">High</option>
-              <option value="CRITICAL">Critical ⚡</option>
+              <option value="CRITICAL">Critical</option>
             </select>
 
             {/* Search */}
@@ -376,7 +390,7 @@ export default function ServiceTicketsList({ role = 'manager' }) {
                         {t.ticket_number}
                         {t.is_sla_breached && (
                           <div style={{ color: '#dc2626', fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 3 }}>
-                            <span>⚠️ SLA OVERDUE</span>
+                            <span>SLA OVERDUE</span>
                           </div>
                         )}
                       </td>
@@ -407,7 +421,28 @@ export default function ServiceTicketsList({ role = 'manager' }) {
                       </td>
                       <td style={{ padding: '14px' }}>
                         {t.assigned_engineer_name ? (
-                          <div style={{ fontWeight: 600, color: PRIMARY }}>{t.assigned_engineer_name}</div>
+                          <div>
+                            <div style={{ fontWeight: 600, color: PRIMARY }}>{t.assigned_engineer_name}</div>
+                            {t.secondary_engineers_detail && t.secondary_engineers_detail.length > 0 && (
+                              <div
+                                title={t.secondary_engineers_detail.map(s => s.full_name || s.username).join(', ')}
+                                style={{
+                                  fontSize: 10.5,
+                                  color: '#0369a1',
+                                  background: '#e0f2fe',
+                                  borderRadius: 10,
+                                  padding: '1px 6px',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 3,
+                                  marginTop: 3,
+                                  fontWeight: 600,
+                                }}
+                              >
+                                <span>+{t.secondary_engineers_detail.length} supporting</span>
+                              </div>
+                            )}
+                          </div>
                         ) : (
                           <span style={{ color: '#dc2626', fontWeight: 700, fontSize: 12 }}>
                             Unassigned
@@ -486,11 +521,14 @@ export default function ServiceTicketsList({ role = 'manager' }) {
                   style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: `1px solid ${BORDER}`, fontSize: 13 }}
                 >
                   <option value="">None (Ad-hoc breakdown / non-contract)</option>
-                  {contracts.map(sc => (
-                    <option key={sc.id} value={sc.id}>
-                      {sc.contract_number} — {sc.service_type} ({sc.remaining_man_days || 0} man-days left)
-                    </option>
-                  ))}
+                  {contracts.map(sc => {
+                    const isTaken = sc.has_ticket || !!sc.ticket_number
+                    return (
+                      <option key={sc.id} value={sc.id} disabled={isTaken}>
+                        {sc.contract_number} — {sc.service_type} {isTaken ? `(Already Dispatched: ${sc.ticket_number})` : `(${sc.remaining_man_days || 0} man-days left)`}
+                      </option>
+                    )
+                  })}
                 </select>
               </div>
 
@@ -548,7 +586,7 @@ export default function ServiceTicketsList({ role = 'manager' }) {
                     <option value="LOW">Low</option>
                     <option value="MEDIUM">Medium</option>
                     <option value="HIGH">High</option>
-                    <option value="CRITICAL">Critical ⚡</option>
+                    <option value="CRITICAL">Critical</option>
                   </select>
                 </div>
 
@@ -632,26 +670,34 @@ export default function ServiceTicketsList({ role = 'manager' }) {
       {/* ── MODAL: ASSIGN ENGINEER ───────────────────────────────────── */}
       {showAssignModal && selectedTicketForAssign && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div style={{ background: '#fff', borderRadius: 14, padding: 24, width: 480, maxWidth: '92%' }}>
+          <div style={{ background: '#fff', borderRadius: 14, padding: 24, width: 500, maxWidth: '94%' }}>
             <h3 style={{ fontSize: 17, fontWeight: 700, margin: '0 0 8px', color: PRIMARY }}>
-              Assign Engineer to {selectedTicketForAssign.ticket_number}
+              Assign Field Service Team to {selectedTicketForAssign.ticket_number}
             </h3>
             <div style={{ fontSize: 12, color: '#64748b', marginBottom: 16 }}>
               Client: <strong>{selectedTicketForAssign.customer_name}</strong> | Region: <strong>{selectedTicketForAssign.region}</strong>
             </div>
 
             <form onSubmit={handleAssignEngineer}>
-              <div style={{ marginBottom: 18 }}>
+              {/* Primary Lead Engineer */}
+              <div style={{ marginBottom: 16 }}>
                 <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', display: 'block', marginBottom: 6 }}>
-                  Select Field Engineer (Sorted by Region & Current Load)
+                  Lead Field Engineer *
                 </label>
                 <select
                   value={assignForm.engineer_id}
-                  onChange={e => setAssignForm({ engineer_id: e.target.value })}
+                  onChange={e => {
+                    const newId = e.target.value
+                    setAssignForm(prev => ({
+                      ...prev,
+                      engineer_id: newId,
+                      secondary_engineers: prev.secondary_engineers.filter(x => String(x) !== String(newId)),
+                    }))
+                  }}
                   required
                   style={{ width: '100%', padding: '10px', borderRadius: 6, border: `1px solid ${BORDER}`, fontSize: 13 }}
                 >
-                  <option value="">Select engineer...</option>
+                  <option value="">Select lead engineer...</option>
                   {engineers.map(eng => {
                     const userId = eng.user || eng.id
                     const displayName = eng.user_detail?.full_name || eng.user_detail?.username || eng.username || `Employee #${userId}`
@@ -659,13 +705,79 @@ export default function ServiceTicketsList({ role = 'manager' }) {
                     const isSameRegion = region.toUpperCase() === (selectedTicketForAssign.region || '').toUpperCase()
                     return (
                       <option key={userId} value={userId}>
-                        {isSameRegion ? '⭐ ' : ''}{displayName} — {region} ({eng.active_ticket_count || 0} active tickets, Tier: {eng.skill_level || 'MID'})
+                        {isSameRegion ? '[Primary Region] ' : ''}{displayName} — {region} ({eng.active_ticket_count || 0} active tickets, Tier: {eng.skill_level || 'MID'})
                       </option>
                     )
                   })}
                 </select>
                 <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
-                  ⭐ Indicates engineer assigned to primary region of this ticket ({selectedTicketForAssign.region}).
+                  The lead engineer owns site visits, customer sign-off, and primary reports.
+                </div>
+              </div>
+
+              {/* Supporting Engineers (Secondary) */}
+              <div style={{ marginBottom: 18 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: '#475569' }}>
+                    Supporting Team Members (Secondary)
+                  </label>
+                  <span style={{ fontSize: 11, color: '#64748b', fontWeight: 600 }}>
+                    {assignForm.secondary_engineers.length} selected
+                  </span>
+                </div>
+                <div style={{ maxHeight: 150, overflowY: 'auto', border: `1px solid ${BORDER}`, borderRadius: 8, padding: '8px 10px', background: '#f8fafc', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {engineers
+                    .filter(eng => String(eng.user || eng.id) !== String(assignForm.engineer_id))
+                    .map(eng => {
+                      const uid = eng.user || eng.id
+                      const isChecked = assignForm.secondary_engineers.some(x => String(x) === String(uid))
+                      const displayName = eng.user_detail?.full_name || eng.user_detail?.username || eng.username || `Employee #${uid}`
+                      const region = eng.primary_region || 'WEST'
+                      return (
+                        <label
+                          key={uid}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 8,
+                            fontSize: 12.5,
+                            cursor: 'pointer',
+                            padding: '4px 6px',
+                            borderRadius: 6,
+                            background: isChecked ? '#eff6ff' : '#fff',
+                            border: `1px solid ${isChecked ? '#bfdbfe' : '#e2e8f0'}`,
+                            color: isChecked ? '#1d4ed8' : '#334155',
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={e => {
+                              if (e.target.checked) {
+                                setAssignForm(prev => ({ ...prev, secondary_engineers: [...prev.secondary_engineers, uid] }))
+                              } else {
+                                setAssignForm(prev => ({
+                                  ...prev,
+                                  secondary_engineers: prev.secondary_engineers.filter(x => String(x) !== String(uid)),
+                                }))
+                              }
+                            }}
+                          />
+                          <span style={{ fontWeight: isChecked ? 600 : 400 }}>{displayName}</span>
+                          <span style={{ fontSize: 11, color: '#64748b', marginLeft: 'auto' }}>
+                            {region} · Tier {eng.skill_level || 'MID'}
+                          </span>
+                        </label>
+                      )
+                    })}
+                  {engineers.filter(eng => String(eng.user || eng.id) !== String(assignForm.engineer_id)).length === 0 && (
+                    <div style={{ fontSize: 12, color: '#94a3b8', textAlign: 'center', padding: '12px 0' }}>
+                      No additional engineers available to assign.
+                    </div>
+                  )}
+                </div>
+                <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
+                  Supporting engineers gain visibility on their portal to assist during on-site activities.
                 </div>
               </div>
 
@@ -681,7 +793,7 @@ export default function ServiceTicketsList({ role = 'manager' }) {
                   type="submit"
                   style={{ background: PRIMARY, color: '#fff', border: 'none', borderRadius: 6, padding: '8px 16px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
                 >
-                  Confirm Assignment
+                  Confirm Team Assignment
                 </button>
               </div>
             </form>

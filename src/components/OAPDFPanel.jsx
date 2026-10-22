@@ -233,7 +233,8 @@ export default function OAPDFPanel({
         Print / Save PDF
       </button>
 
-      {/* Preview PDF */}
+      {/* Preview PDF (Commented out - uncomment to re-enable) */}
+      {/*
       <button
         onClick={() => setPreviewOpen(true)}
         style={outlineBtn}
@@ -245,8 +246,10 @@ export default function OAPDFPanel({
         </svg>
         Preview PDF
       </button>
+      */}
 
-      {/* Download PDF */}
+      {/* Download PDF (Commented out - uncomment to re-enable) */}
+      {/*
       <button
         onClick={handleDirectDownload}
         disabled={downloading}
@@ -263,8 +266,10 @@ export default function OAPDFPanel({
         }
         {downloading ? 'Downloading…' : 'Download PDF'}
       </button>
+      */}
 
       {/* Modals */}
+      {/*
       {previewOpen && (
         <PDFPreviewModal
           oaId={oaId}
@@ -272,6 +277,7 @@ export default function OAPDFPanel({
           onClose={() => setPreviewOpen(false)}
         />
       )}
+      */}
     </>
   )
 }

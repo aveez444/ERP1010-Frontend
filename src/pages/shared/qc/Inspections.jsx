@@ -109,7 +109,7 @@ function StatCard({ label, value, icon, color = PRIMARY }) {
 
 export default function Inspections({ role = 'employee' }) {
   const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const refIdFilter = searchParams.get('reference_id')
 
   const [orders, setOrders] = useState([])
@@ -141,7 +141,13 @@ export default function Inspections({ role = 'employee' }) {
       setOrders(list)
     } catch (err) {
       console.error('Failed to load QC orders:', err)
-      setError(err.response?.data?.detail || 'Failed to load inspection orders.')
+      const errDetail =
+        err.response?.data?.detail ||
+        err.response?.data?.error ||
+        (typeof err.response?.data === 'string' && err.response?.data.length < 200 ? err.response?.data : null) ||
+        err.message ||
+        'Failed to load inspection orders.'
+      setError(errDetail)
     } finally {
       setLoading(false)
     }
@@ -178,6 +184,9 @@ export default function Inspections({ role = 'employee' }) {
     setSearch('')
     setDateFrom('')
     setDateTo('')
+    if (refIdFilter) {
+      setSearchParams({})
+    }
   }
 
   const hasActiveFilters = Boolean(statusFilter || qcTypeFilter || outcomeFilter || search || dateFrom || dateTo || refIdFilter)
@@ -211,26 +220,6 @@ export default function Inspections({ role = 'employee' }) {
               </p>
             </div>
             <div style={{ display: 'flex', gap: 10 }}>
-              <button
-                onClick={fetchOrders}
-                style={{
-                  background: 'rgba(255,255,255,0.15)',
-                  border: '1px solid rgba(255,255,255,0.3)',
-                  padding: '10px 18px',
-                  borderRadius: 9,
-                  fontWeight: 600,
-                  fontSize: 13,
-                  cursor: 'pointer',
-                  color: '#fff',
-                  fontFamily: FONT,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  backdropFilter: 'blur(4px)',
-                }}
-              >
-                <Icon d={ic.refresh} size={14} color="#fff" /> Refresh
-              </button>
               <button
                 onClick={() => navigate(`/${role}/qc/ncrs`)}
                 style={{
@@ -378,34 +367,75 @@ export default function Inspections({ role = 'employee' }) {
           </select>
 
           {/* Date from */}
-          <input
-            type="date"
-            value={dateFrom}
-            onChange={(e) => setDateFrom(e.target.value)}
-            title="Date from"
-            style={{
-              padding: '8px 10px',
-              border: `1px solid ${BORDER}`,
-              borderRadius: 8,
-              fontSize: 12.5,
-              fontFamily: FONT,
-            }}
-          />
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <span style={{ fontSize: 12, color: '#64748b', fontWeight: 500 }}>From:</span>
+            <input
+              type="date"
+              value={dateFrom}
+              onChange={(e) => setDateFrom(e.target.value)}
+              title="Date from"
+              style={{
+                padding: '8px 10px',
+                border: `1px solid ${BORDER}`,
+                borderRadius: 8,
+                fontSize: 12.5,
+                fontFamily: FONT,
+              }}
+            />
+          </div>
 
           {/* Date to */}
-          <input
-            type="date"
-            value={dateTo}
-            onChange={(e) => setDateTo(e.target.value)}
-            title="Date to"
-            style={{
-              padding: '8px 10px',
-              border: `1px solid ${BORDER}`,
-              borderRadius: 8,
-              fontSize: 12.5,
-              fontFamily: FONT,
-            }}
-          />
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <span style={{ fontSize: 12, color: '#64748b', fontWeight: 500 }}>To:</span>
+            <input
+              type="date"
+              value={dateTo}
+              onChange={(e) => setDateTo(e.target.value)}
+              title="Date to"
+              style={{
+                padding: '8px 10px',
+                border: `1px solid ${BORDER}`,
+                borderRadius: 8,
+                fontSize: 12.5,
+                fontFamily: FONT,
+              }}
+            />
+          </div>
+
+          {refIdFilter && (
+            <span
+              style={{
+                background: '#eff6ff',
+                color: '#1d4ed8',
+                border: '1px solid #bfdbfe',
+                padding: '4px 10px',
+                borderRadius: 20,
+                fontSize: 12,
+                fontWeight: 600,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              GRN Linked
+              <button
+                onClick={() => setSearchParams({})}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#1d4ed8',
+                  cursor: 'pointer',
+                  fontWeight: 700,
+                  fontSize: 13,
+                  lineHeight: 1,
+                  padding: 0,
+                }}
+                title="Clear GRN filter"
+              >
+                ✕
+              </button>
+            </span>
+          )}
 
           {hasActiveFilters && (
             <button
@@ -444,21 +474,41 @@ export default function Inspections({ role = 'employee' }) {
           </div>
         ) : error ? (
           <div style={{ padding: '40px', textAlign: 'center', color: '#dc2626' }}>
-            <p style={{ fontWeight: 600 }}>{error}</p>
-            <button
-              onClick={fetchOrders}
-              style={{
-                marginTop: 10,
-                padding: '8px 16px',
-                background: PRIMARY,
-                color: '#fff',
-                border: 'none',
-                borderRadius: 6,
-                cursor: 'pointer',
-              }}
-            >
-              Retry
-            </button>
+            <p style={{ fontWeight: 600, margin: 0 }}>{error}</p>
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 14 }}>
+              <button
+                onClick={fetchOrders}
+                style={{
+                  padding: '8px 18px',
+                  background: PRIMARY,
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: 6,
+                  cursor: 'pointer',
+                  fontWeight: 600,
+                  fontSize: 13,
+                }}
+              >
+                Retry
+              </button>
+              {hasActiveFilters && (
+                <button
+                  onClick={resetFilters}
+                  style={{
+                    padding: '8px 18px',
+                    background: '#f1f5f9',
+                    color: '#475569',
+                    border: `1px solid ${BORDER}`,
+                    borderRadius: 6,
+                    cursor: 'pointer',
+                    fontWeight: 600,
+                    fontSize: 13,
+                  }}
+                >
+                  Clear Filters
+                </button>
+              )}
+            </div>
           </div>
         ) : filteredOrders.length === 0 ? (
           <div style={{ padding: '60px 0', textAlign: 'center', color: '#94a3b8' }}>

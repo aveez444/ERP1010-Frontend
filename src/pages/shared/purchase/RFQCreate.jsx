@@ -23,6 +23,7 @@ const ic = {
   search: 'M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z',
   package: 'M16.5 9.4l-9-5.19M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16zM3.27 6.96L12 12.01l8.73-5.05M12 22.08V12',
   check: 'M20 6L9 17l-5-5',
+  x: 'M18 6L6 18M6 6l12 12',
 }
 
 const inputBase = {
@@ -55,7 +56,8 @@ const btnOutline = {
   display: 'inline-flex', alignItems: 'center', gap: 7,
 }
 
-export default function RFQCreate({ role = 'employee' }) {
+export default function RFQCreate({ role = 'employee', onClose = null, onSuccess = null }) {
+
   const navigate = useNavigate()
 
   const [form, setForm] = useState({
@@ -139,60 +141,34 @@ export default function RFQCreate({ role = 'employee' }) {
         notes: form.notes || '',
       }
       const res = await api.post('/purchase/rfqs/', payload)
-      navigate(`/${role}/purchase/rfqs/${res.data.id}`)
+      if (onSuccess) {
+        onSuccess(res.data)
+      } else if (onClose) {
+        onClose()
+      } else {
+        navigate(`/${role}/purchase/rfqs/${res.data.id}`)
+      }
     } catch (e) {
       console.error(e)
       const data = e.response?.data
-      const msg = data?.detail || data?.indent || data?.vendors || 'Something went wrong.'
-      setError(Array.isArray(msg) ? msg[0] : (typeof msg === 'object' ? JSON.stringify(msg) : msg))
+      let msg = 'Something went wrong.'
+      if (typeof data === 'string') {
+        msg = data
+      } else if (data?.detail) {
+        msg = data.detail
+      } else if (typeof data === 'object') {
+        const errs = Object.entries(data).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`)
+        if (errs.length > 0) msg = errs.join(' | ')
+      }
+      setError(msg)
     } finally {
       setSaving(false)
     }
   }
 
-  return (
-    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-        * { box-sizing: border-box; }
-        @keyframes spin { to { transform: rotate(360deg); } }
-        input:focus, select:focus, textarea:focus { outline:none; border-color:${ACCENT} !important; box-shadow:0 0 0 3px ${ACCENT}18 !important; }
-        input, select, textarea { font-family:${FONT} !important; }
-        .btn-primary:hover { background:#1a3f5c !important; }
-        .btn-outline:hover { background:#f1f5f9 !important; }
-        .vendor-row:hover { background:#f8fafc; }
+  const formContent = (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
-        thead th {
-          background: ${PRIMARY}; color: #e2e8f0; font-size: 11px; font-weight: 600;
-          text-transform: uppercase; letter-spacing: 0.04em; padding: 10px 14px;
-          text-align: left; white-space: nowrap;
-        }
-        thead th:first-child { border-radius: 8px 0 0 0; }
-        thead th:last-child { border-radius: 0 8px 0 0; }
-        tbody td { padding: 9px 14px; font-size: 13px; color: #374151; border-bottom: 1px solid #f1f5f9; }
-        tbody tr:last-child td { border-bottom: none; }
-      `}</style>
-
-      <div style={{ maxWidth: 1080, margin: '0 auto', padding: '24px 20px 60px' }}>
-
-        {/* HEADER */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 22 }}>
-          <button
-            onClick={() => navigate(`/${role}/purchase/rfqs`)}
-            className="btn-outline"
-            style={{ ...btnOutline, width: 34, height: 34, padding: 0, justifyContent: 'center' }}
-          >
-            <Icon d={ic.arrowLeft} size={16} color="#6b7280" />
-          </button>
-          <div>
-            <h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>New RFQ</h1>
-            <p style={{ margin: '2px 0 0', fontSize: 13, color: '#6b7280' }}>
-              Request quotations from vendors against an approved indent
-            </p>
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
           {/* BASIC DETAILS */}
           <div style={card}>
@@ -369,7 +345,12 @@ export default function RFQCreate({ role = 'employee' }) {
 
           {/* Actions */}
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-            <button className="btn-outline" style={btnOutline} onClick={() => navigate(`/${role}/purchase/rfqs`)}>
+            <button
+              type="button"
+              className="btn-outline"
+              style={btnOutline}
+              onClick={() => (onClose ? onClose() : navigate(`/${role}/purchase/rfqs`))}
+            >
               Cancel
             </button>
             <button className="btn-primary" style={btnPrimary} disabled={saving} onClick={handleSubmit}>
@@ -381,7 +362,122 @@ export default function RFQCreate({ role = 'employee' }) {
             </button>
           </div>
         </div>
+  )
+
+  const styles = (
+    <style>{`
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+      * { box-sizing: border-box; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      input:focus, select:focus, textarea:focus { outline:none; border-color:${ACCENT} !important; box-shadow:0 0 0 3px ${ACCENT}18 !important; }
+      input, select, textarea { font-family:${FONT} !important; }
+      .btn-primary:hover { background:#1a3f5c !important; }
+      .btn-outline:hover { background:#f1f5f9 !important; }
+      .vendor-row:hover { background:#f8fafc; }
+
+      thead th {
+        background: ${PRIMARY}; color: #e2e8f0; font-size: 11px; font-weight: 600;
+        text-transform: uppercase; letter-spacing: 0.04em; padding: 10px 14px;
+        text-align: left; white-space: nowrap;
+      }
+      thead th:first-child { border-radius: 8px 0 0 0; }
+      thead th:last-child { border-radius: 0 8px 0 0; }
+      tbody td { padding: 9px 14px; font-size: 13px; color: #374151; border-bottom: 1px solid #f1f5f9; }
+      tbody tr:last-child td { border-bottom: none; }
+    `}</style>
+  )
+
+  if (onClose) {
+    return (
+      <div style={{
+        position: 'fixed',
+        inset: 0,
+        backgroundColor: 'rgba(15, 23, 42, 0.65)',
+        backdropFilter: 'blur(4px)',
+        zIndex: 1000,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 20,
+      }}>
+        {styles}
+        <div style={{
+          background: '#fff',
+          borderRadius: 16,
+          width: '100%',
+          maxWidth: 960,
+          maxHeight: '90vh',
+          display: 'flex',
+          flexDirection: 'column',
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+          overflow: 'hidden',
+          fontFamily: FONT,
+        }}>
+          {/* Header */}
+          <div style={{
+            padding: '18px 24px',
+            borderBottom: `1px solid ${BORDER}`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            background: '#f8fafc',
+            flexShrink: 0,
+          }}>
+            <div>
+              <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: PRIMARY }}>New Request for Quotation (RFQ)</h2>
+              <p style={{ margin: '2px 0 0', fontSize: 12.5, color: '#64748b' }}>
+                Request quotations from vendors against an approved indent
+              </p>
+            </div>
+            <button
+              onClick={onClose}
+              style={{
+                background: 'none',
+                border: 'none',
+                cursor: 'pointer',
+                color: '#64748b',
+                padding: 6,
+                display: 'flex',
+                borderRadius: 6,
+              }}
+            >
+              <Icon d={ic.x} size={20} />
+            </button>
+          </div>
+
+          {/* Body */}
+          <div style={{ padding: '24px', overflowY: 'auto', flex: 1 }}>
+            {formContent}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
+      {styles}
+      <div style={{ maxWidth: 1080, margin: '0 auto', padding: '24px 20px 60px' }}>
+        {/* HEADER */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 22 }}>
+          <button
+            onClick={() => navigate(`/${role}/purchase/rfqs`)}
+            className="btn-outline"
+            style={{ ...btnOutline, width: 34, height: 34, padding: 0, justifyContent: 'center' }}
+          >
+            <Icon d={ic.arrowLeft} size={16} color="#6b7280" />
+          </button>
+          <div>
+            <h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>New RFQ</h1>
+            <p style={{ margin: '2px 0 0', fontSize: 13, color: '#6b7280' }}>
+              Request quotations from vendors against an approved indent
+            </p>
+          </div>
+        </div>
+
+        {formContent}
       </div>
     </div>
   )
 }
+

@@ -34,6 +34,19 @@ export default function ServiceTicketDetail({ role = 'manager' }) {
   // Assign modal state
   const [showAssignModal, setShowAssignModal] = useState(false)
   const [selectedEngId, setSelectedEngId] = useState('')
+  const [selectedSecondaryEngIds, setSelectedSecondaryEngIds] = useState([])
+
+  // Resolution & Manager Approval modals state
+  const [showSubmitModal, setShowSubmitModal] = useState(false)
+  const [submitSummary, setSubmitSummary] = useState('')
+  const [submittingResolution, setSubmittingResolution] = useState(false)
+
+  const [showApproveModal, setShowApproveModal] = useState(false)
+  const [approvingClosure, setApprovingClosure] = useState(false)
+
+  const [showRejectModal, setShowRejectModal] = useState(false)
+  const [rejectionReason, setRejectionReason] = useState('')
+  const [rejectingResolution, setRejectingResolution] = useState(false)
 
   useEffect(() => {
     fetchTicketDetail()
@@ -70,6 +83,9 @@ export default function ServiceTicketDetail({ role = 'manager' }) {
       }
       setEngineers(engList)
       setSelectedEngId(res.data.assigned_engineer || '')
+      setSelectedSecondaryEngIds(
+        (res.data.secondary_engineers || []).map(x => (typeof x === 'object' ? x.id : x))
+      )
       setNotesForm({
         remote_support_notes: res.data.remote_support_notes || '',
         resolution_summary: res.data.resolution_summary || '',
@@ -82,18 +98,35 @@ export default function ServiceTicketDetail({ role = 'manager' }) {
     }
   }
 
+  const handleOpenAssignModal = () => {
+    if (ticket) {
+      setSelectedEngId(ticket.assigned_engineer || '')
+      setSelectedSecondaryEngIds(
+        (ticket.secondary_engineers || []).map(x => (typeof x === 'object' ? x.id : x))
+      )
+    }
+    setShowAssignModal(true)
+  }
+
   const handleAssignEngineer = async (e) => {
     e.preventDefault()
-    if (!selectedEngId) return alert('Please select an engineer')
+    if (!selectedEngId) return alert('Please select a primary engineer')
     try {
       await api.post(`/field-service/tickets/${id}/assign/`, {
         assigned_engineer: selectedEngId,
+        secondary_engineers: selectedSecondaryEngIds,
       })
       setShowAssignModal(false)
       fetchTicketDetail()
-      alert('Engineer assigned successfully!')
+      alert('Field engineers assigned successfully!')
     } catch (err) {
-      alert(err.response?.data?.detail || 'Failed to assign engineer')
+      const msg =
+        err.response?.data?.assigned_engineer?.[0] ||
+        err.response?.data?.assigned_engineer ||
+        err.response?.data?.detail ||
+        err.response?.data?.error ||
+        'Failed to assign engineers'
+      alert(typeof msg === 'string' ? msg : JSON.stringify(msg))
     }
   }
 
@@ -113,7 +146,64 @@ export default function ServiceTicketDetail({ role = 'manager' }) {
       const res = await api.patch(`/field-service/tickets/${id}/`, { status: newStatus })
       setTicket(res.data)
     } catch (err) {
-      alert('Failed to update ticket status')
+      alert(err.response?.data?.detail || 'Failed to update ticket status')
+    }
+  }
+
+  const handleOpenSubmitModal = () => {
+    setSubmitSummary(ticket?.resolution_summary || '')
+    setShowSubmitModal(true)
+  }
+
+  const handleSubmitResolution = async (e) => {
+    if (e) e.preventDefault()
+    setSubmittingResolution(true)
+    try {
+      const res = await api.post(`/field-service/tickets/${id}/submit_resolution/`, {
+        resolution_summary: submitSummary.trim(),
+      })
+      setTicket(res.data)
+      setShowSubmitModal(false)
+      alert(`Ticket ${res.data.ticket_number} successfully submitted for manager approval!`)
+    } catch (err) {
+      alert(err.response?.data?.detail || err.response?.data?.message || 'Failed to submit ticket for approval')
+    } finally {
+      setSubmittingResolution(false)
+    }
+  }
+
+  const handleApproveClosure = async () => {
+    setApprovingClosure(true)
+    try {
+      const res = await api.post(`/field-service/tickets/${id}/approve_closure/`)
+      setTicket(res.data)
+      setShowApproveModal(false)
+      alert(`Ticket ${res.data.ticket_number} approved and marked CLOSED!`)
+    } catch (err) {
+      alert(err.response?.data?.detail || 'Failed to approve ticket closure')
+    } finally {
+      setApprovingClosure(false)
+    }
+  }
+
+  const handleRejectResolution = async (e) => {
+    if (e) e.preventDefault()
+    if (!rejectionReason.trim()) {
+      return alert('Please enter a reason for rejecting the ticket resolution.')
+    }
+    setRejectingResolution(true)
+    try {
+      const res = await api.post(`/field-service/tickets/${id}/reject_resolution/`, {
+        rejection_reason: rejectionReason.trim(),
+      })
+      setTicket(res.data)
+      setShowRejectModal(false)
+      setRejectionReason('')
+      alert(`Ticket ${res.data.ticket_number} resolution rejected. Reverted back to In Progress.`)
+    } catch (err) {
+      alert(err.response?.data?.detail || 'Failed to reject resolution')
+    } finally {
+      setRejectingResolution(false)
     }
   }
 
@@ -132,32 +222,100 @@ export default function ServiceTicketDetail({ role = 'manager' }) {
   return (
     <div style={{ fontFamily: FONT, color: '#1e293b' }}>
       {/* Top Bar */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-        <button
-          onClick={() => navigate(`${basePath}/tickets`)}
-          style={{
-            background: 'none',
-            border: 'none',
-            color: '#1a7fd4',
-            fontSize: 13,
-            fontWeight: 600,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-          }}
-        >
-          ← Back to Ticket Queue
-        </button>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <button
+            onClick={() => navigate(`${basePath}/tickets`)}
+            title="Back to Ticket Queue"
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: 9,
+              border: '1.5px solid #e5e7eb',
+              background: '#fff',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
+              transition: 'all 0.15s',
+              flexShrink: 0,
+            }}
+            onMouseEnter={e => {
+              e.currentTarget.style.borderColor = '#cbd5e1'
+              e.currentTarget.style.background = '#f8fafc'
+            }}
+            onMouseLeave={e => {
+              e.currentTarget.style.borderColor = '#e5e7eb'
+              e.currentTarget.style.background = '#fff'
+            }}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M19 12H5M12 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: PRIMARY }}>{ticket.ticket_number}</h1>
+            <span
+              style={{
+                background: st.bg,
+                color: st.color,
+                padding: '4px 12px',
+                borderRadius: 20,
+                fontSize: 12,
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              <span style={{ width: 6, height: 6, borderRadius: '50%', background: st.dot || st.color }} />
+              {st.label}
+            </span>
+            <span
+              style={{
+                background: prio.bg,
+                color: prio.color,
+                padding: '4px 10px',
+                borderRadius: 20,
+                fontSize: 11,
+                fontWeight: 700,
+              }}
+            >
+              {prio.label}
+            </span>
+          </div>
+        </div>
 
         <div style={{ display: 'flex', gap: 10 }}>
-          {ticket.status !== 'RESOLVED' && ticket.status !== 'CLOSED' && (
+          <button
+            onClick={() => window.print()}
+            style={{
+              background: '#fff',
+              border: `1.5px solid ${BORDER}`,
+              borderRadius: 8,
+              padding: '8px 16px',
+              fontSize: 12,
+              fontWeight: 600,
+              color: PRIMARY,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+            }}
+          >
+            Print Ticket
+          </button>
+
+          {/* Status lifecycle actions */}
+          {ticket.status === 'UNASSIGNED' && (
             <button
-              onClick={() => handleStatusChange('RESOLVED')}
+              onClick={handleOpenAssignModal}
               style={{
-                background: '#e6fff5',
-                color: '#0a9e6e',
-                border: '1px solid #bbf7d0',
+                background: '#fffbe6',
+                color: '#c8860a',
+                border: '1px solid #f0a500',
                 borderRadius: 8,
                 padding: '8px 14px',
                 fontSize: 12,
@@ -165,24 +323,237 @@ export default function ServiceTicketDetail({ role = 'manager' }) {
                 cursor: 'pointer',
               }}
             >
-              ✓ Mark Resolved
+              + Assign Engineer
             </button>
           )}
-          {ticket.status === 'RESOLVED' && (
+
+          {ticket.status === 'ASSIGNED' && (
             <button
-              onClick={() => handleStatusChange('CLOSED')}
+              onClick={() => handleStatusChange('IN_PROGRESS')}
               style={{
-                background: PRIMARY,
-                color: '#fff',
-                border: 'none',
+                background: '#e6f0ff',
+                color: '#1a7fd4',
+                border: '1px solid #bfdbfe',
                 borderRadius: 8,
                 padding: '8px 14px',
                 fontSize: 12,
                 fontWeight: 700,
                 cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 5,
+              }}
+              title="Advance status to In Progress (also happens automatically upon logging a visit)"
+            >
+              ▶ Start Work (In Progress)
+            </button>
+          )}
+
+          {ticket.status === 'IN_PROGRESS' && (
+            <>
+              {role === 'employee' ? (
+                <button
+                  onClick={handleOpenSubmitModal}
+                  style={{
+                    background: '#e6fff5',
+                    color: '#0a9e6e',
+                    border: '1px solid #bbf7d0',
+                    borderRadius: 8,
+                    padding: '8px 14px',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 5,
+                  }}
+                  title="Mark ticket as resolved and submit for manager approval"
+                >
+                  ✔ Mark as Resolved
+                </button>
+              ) : (
+                <>
+                  <button
+                    onClick={() => handleStatusChange('RESOLVED')}
+                    style={{
+                      background: '#e6fff5',
+                      color: '#0a9e6e',
+                      border: '1px solid #bbf7d0',
+                      borderRadius: 8,
+                      padding: '8px 14px',
+                      fontSize: 12,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 5,
+                    }}
+                    title="Mark ticket as resolved (sets status to Resolved for review)"
+                  >
+                    ✔ Mark as Resolved
+                  </button>
+                  <button
+                    onClick={() => handleStatusChange('CLOSED')}
+                    style={{
+                      background: PRIMARY,
+                      color: '#fff',
+                      border: 'none',
+                      borderRadius: 8,
+                      padding: '8px 14px',
+                      fontSize: 12,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 5,
+                    }}
+                    title="Directly close ticket"
+                  >
+                    🔒 Close Ticket
+                  </button>
+                </>
+              )}
+            </>
+          )}
+
+          {ticket.status === 'RESOLVED' && (
+            <>
+              {role === 'manager' ? (
+                <>
+                  <button
+                    onClick={() => setShowRejectModal(true)}
+                    style={{
+                      background: '#fef2f2',
+                      color: '#dc2626',
+                      border: '1px solid #fecaca',
+                      borderRadius: 8,
+                      padding: '8px 14px',
+                      fontSize: 12,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 5,
+                    }}
+                    title="Reject resolution and revert ticket back to In Progress for additional work"
+                  >
+                    ❌ Reject & Revert to In Progress
+                  </button>
+                  <button
+                    onClick={() => setShowApproveModal(true)}
+                    style={{
+                      background: '#0a9e6e',
+                      color: '#fff',
+                      border: 'none',
+                      borderRadius: 8,
+                      padding: '8px 16px',
+                      fontSize: 12,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 5,
+                    }}
+                    title="Review logs, approve resolution, and mark ticket as CLOSED"
+                  >
+                    ✔ Approve & Close Ticket
+                  </button>
+                </>
+              ) : (
+                <div
+                  style={{
+                    background: '#eff6ff',
+                    color: '#1d4ed8',
+                    border: '1px solid #bfdbfe',
+                    borderRadius: 8,
+                    padding: '8px 14px',
+                    fontSize: 12,
+                    fontWeight: 600,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                  }}
+                >
+                  <span>⏳ Awaiting Manager Approval</span>
+                </div>
+              )}
+            </>
+          )}
+
+          {ticket.status === 'CLOSED' && role === 'manager' && (
+            <>
+              <button
+                onClick={() => handleStatusChange('RESOLVED')}
+                style={{
+                  background: '#f8fafc',
+                  color: '#475569',
+                  border: `1px solid ${BORDER}`,
+                  borderRadius: 8,
+                  padding: '8px 14px',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+                title="Manager override: Reopen closed ticket back to Resolved"
+              >
+                ↺ Reopen to Resolved
+              </button>
+              <button
+                onClick={() => handleStatusChange('IN_PROGRESS')}
+                style={{
+                  background: '#f8fafc',
+                  color: '#475569',
+                  border: `1px solid ${BORDER}`,
+                  borderRadius: 8,
+                  padding: '8px 14px',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+                title="Manager override: Reopen closed ticket back to In Progress"
+              >
+                ↺ Reopen to In Progress
+              </button>
+            </>
+          )}
+
+          {role === 'manager' && ticket.status !== 'CLOSED' && ticket.status !== 'CANCELLED' && (
+            <button
+              onClick={() => {
+                if (window.confirm(`Are you sure you want to cancel ticket ${ticket.ticket_number}?`)) {
+                  handleStatusChange('CANCELLED')
+                }
+              }}
+              style={{
+                background: '#fef2f2',
+                color: '#dc2626',
+                border: '1px solid #fecaca',
+                borderRadius: 8,
+                padding: '8px 12px',
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: 'pointer',
               }}
             >
-              Close Ticket
+              Cancel Ticket
+            </button>
+          )}
+
+          {role === 'manager' && ticket.status === 'CANCELLED' && (
+            <button
+              onClick={() => handleStatusChange(ticket.assigned_engineer ? 'ASSIGNED' : 'UNASSIGNED')}
+              style={{
+                background: '#f8fafc',
+                color: '#475569',
+                border: `1px solid ${BORDER}`,
+                borderRadius: 8,
+                padding: '8px 12px',
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              ↺ Restore Ticket
             </button>
           )}
           <button
@@ -202,6 +573,35 @@ export default function ServiceTicketDetail({ role = 'manager' }) {
           </button>
         </div>
       </div>
+
+      {/* Rejection Alert Banner if manager previously rejected resolution */}
+      {ticket.status === 'IN_PROGRESS' && ticket.rejection_reason && (
+        <div style={{ background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: 12, padding: '16px 20px', marginBottom: 20, boxShadow: '0 1px 3px rgba(220,38,38,0.06)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, color: '#dc2626', fontSize: 13 }}>
+            <span style={{ fontSize: 16 }}>⚠️</span> RESOLUTION REJECTED BY MANAGER — REVERTED TO IN PROGRESS
+          </div>
+          <div style={{ fontSize: 13, color: '#991b1b', marginTop: 6 }}>
+            <strong>Manager Feedback / Reason:</strong> {ticket.rejection_reason}
+          </div>
+          <div style={{ fontSize: 12, color: '#b91c1c', marginTop: 4 }}>
+            Please address the manager's remarks, verify or add necessary visit logs, and click <strong>Submit Ticket for Approval</strong> once the issue is ready for re-review.
+          </div>
+        </div>
+      )}
+
+      {/* Review Required Banner when ticket is in RESOLVED status */}
+      {ticket.status === 'RESOLVED' && (
+        <div style={{ background: '#f0fdf4', border: '1px solid #86efac', borderRadius: 12, padding: '16px 20px', marginBottom: 20, boxShadow: '0 1px 3px rgba(10,158,110,0.06)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, color: '#0a9e6e', fontSize: 13 }}>
+            <span style={{ fontSize: 16 }}>📋</span> {role === 'manager' ? 'MANAGER REVIEW & SIGN-OFF REQUIRED' : 'TICKET SUBMITTED FOR MANAGER APPROVAL'}
+          </div>
+          <div style={{ fontSize: 13, color: '#166534', marginTop: 6 }}>
+            {role === 'manager'
+              ? 'The field engineer has submitted this ticket for resolution sign-off. Please review all daily visit logs, calibration reports, and deliverables below before approving closure or rejecting back to In Progress.'
+              : 'This ticket has been submitted for manager approval. Your manager will review all daily visit logs and deliverables before formally approving and closing the ticket.'}
+          </div>
+        </div>
+      )}
 
       {/* Ticket Details Card */}
       <div style={{ background: '#fff', borderRadius: 14, border: `1px solid ${BORDER}`, padding: '24px 28px', marginBottom: 24 }}>
@@ -268,54 +668,91 @@ export default function ServiceTicketDetail({ role = 'manager' }) {
             </div>
             {ticket.is_sla_breached && (
               <div style={{ color: '#dc2626', fontSize: 11, fontWeight: 700, marginTop: 2 }}>
-                ⚠️ TARGET BREACHED
+                TARGET BREACHED
               </div>
             )}
           </div>
         </div>
 
-        {/* Assigned Engineer Banner */}
-        <div style={{ background: '#f8fafc', borderRadius: 10, padding: '14px 18px', marginTop: 20, border: `1px solid ${BORDER}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div>
-            <div style={{ fontSize: 11, color: '#64748b', fontWeight: 600, textTransform: 'uppercase' }}>
-              PRIMARY ASSIGNED ENGINEER
+        {/* Assigned Engineers Banner */}
+        <div style={{ background: '#f8fafc', borderRadius: 10, padding: '16px 20px', marginTop: 20, border: `1px solid ${BORDER}` }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 14 }}>
+            <div style={{ flex: 1, minWidth: 260 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 4 }}>
+                <span style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  FIELD SERVICE TEAM
+                </span>
+                {role === 'manager' && (
+                  <button
+                    onClick={handleOpenAssignModal}
+                    style={{
+                      background: '#e0f2fe',
+                      color: '#0369a1',
+                      border: 'none',
+                      borderRadius: 4,
+                      padding: '3px 8px',
+                      fontSize: 11,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {ticket.assigned_engineer ? 'Change / Manage Team' : '+ Assign Engineers'}
+                  </button>
+                )}
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 4 }}>
+                <span style={{ fontSize: 12, color: '#475569', fontWeight: 600 }}>Lead:</span>
+                <span style={{ fontSize: 14, fontWeight: 700, color: PRIMARY, background: '#fff', padding: '3px 10px', borderRadius: 6, border: '1px solid #cbd5e1' }}>
+                  {ticket.assigned_engineer_name || 'No lead engineer assigned'}
+                </span>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+                <span style={{ fontSize: 12, color: '#475569', fontWeight: 600 }}>Supporting:</span>
+                {ticket.secondary_engineers_detail && ticket.secondary_engineers_detail.length > 0 ? (
+                  ticket.secondary_engineers_detail.map(sec => (
+                    <span
+                      key={sec.id}
+                      style={{
+                        background: '#f1f5f9',
+                        color: '#334155',
+                        border: '1px solid #e2e8f0',
+                        padding: '2px 8px',
+                        borderRadius: 12,
+                        fontSize: 12,
+                        fontWeight: 600,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                      }}
+                    >
+                      <span style={{ color: '#0284c7', fontSize: 11 }}>●</span>
+                      {sec.full_name || sec.username}
+                    </span>
+                  ))
+                ) : (
+                  <span style={{ fontSize: 12, color: '#94a3b8', fontStyle: 'italic' }}>
+                    None assigned
+                  </span>
+                )}
+              </div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 2 }}>
-              <span style={{ fontSize: 15, fontWeight: 700, color: PRIMARY }}>
-                {ticket.assigned_engineer_name ? `👷 ${ticket.assigned_engineer_name}` : '⚠️ No engineer assigned yet'}
-              </span>
-              {role === 'manager' && (
-                <button
-                  onClick={() => setShowAssignModal(true)}
-                  style={{
-                    background: '#e0f2fe',
-                    color: '#0369a1',
-                    border: 'none',
-                    borderRadius: 4,
-                    padding: '3px 8px',
-                    fontSize: 11,
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
+
+            {ticket.contract_number && (
+              <div style={{ textAlign: 'right' }}>
+                <div style={{ fontSize: 11, color: '#64748b', fontWeight: 600, textTransform: 'uppercase' }}>
+                  LINKED SERVICE CONTRACT
+                </div>
+                <div
+                  onClick={() => navigate(`${basePath}/contracts/${ticket.service_contract}`)}
+                  style={{ fontSize: 13, fontWeight: 700, color: '#1a7fd4', cursor: 'pointer', marginTop: 2 }}
                 >
-                  {ticket.assigned_engineer ? 'Change Engineer' : '+ Assign Engineer'}
-                </button>
-              )}
-            </div>
+                  {ticket.contract_number} →
+                </div>
+              </div>
+            )}
           </div>
-          {ticket.contract_number && (
-            <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: 11, color: '#64748b', fontWeight: 600, textTransform: 'uppercase' }}>
-                LINKED SERVICE CONTRACT
-              </div>
-              <div
-                onClick={() => navigate(`${basePath}/contracts/${ticket.service_contract}`)}
-                style={{ fontSize: 13, fontWeight: 700, color: '#1a7fd4', cursor: 'pointer', marginTop: 2 }}
-              >
-                {ticket.contract_number} →
-              </div>
-            </div>
-          )}
         </div>
 
         {/* Problem Description */}
@@ -451,13 +888,13 @@ export default function ServiceTicketDetail({ role = 'manager' }) {
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
               <thead>
-                <tr style={{ background: '#f8fafc', borderBottom: `1px solid ${BORDER}`, textAlign: 'left', color: '#64748b', fontSize: 11, textTransform: 'uppercase' }}>
-                  <th style={{ padding: '10px 14px' }}>Visit #</th>
-                  <th style={{ padding: '10px 14px' }}>Engineer</th>
-                  <th style={{ padding: '10px 14px' }}>Check In / Out</th>
-                  <th style={{ padding: '10px 14px' }}>Effort</th>
-                  <th style={{ padding: '10px 14px' }}>Status</th>
-                  <th style={{ padding: '10px 14px' }}>Customer Rating</th>
+                <tr style={{ background: PRIMARY, color: '#e2e8f0', textAlign: 'left', fontSize: 11.5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  <th style={{ padding: '12px 14px', borderRadius: '8px 0 0 0', fontWeight: 600 }}>Visit #</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>Engineer</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>Check In / Out</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>Effort</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>Status</th>
+                  <th style={{ padding: '12px 14px', textAlign: 'right', borderRadius: '0 8px 0 0', fontWeight: 600 }}>Customer Rating</th>
                 </tr>
               </thead>
               <tbody>
@@ -474,7 +911,7 @@ export default function ServiceTicketDetail({ role = 'manager' }) {
                     </td>
                     <td style={{ padding: '10px 14px', fontWeight: 600 }}>{v.man_days_consumed} man-days</td>
                     <td style={{ padding: '10px 14px' }}>{v.status}</td>
-                    <td style={{ padding: '10px 14px' }}>{v.customer_rating ? `${v.customer_rating}★` : '—'}</td>
+                    <td style={{ padding: '10px 14px' }}>{v.customer_rating ? `${v.customer_rating} / 5` : '—'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -486,26 +923,31 @@ export default function ServiceTicketDetail({ role = 'manager' }) {
       {/* MODAL: ASSIGN ENGINEER */}
       {role === 'manager' && showAssignModal && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div style={{ background: '#fff', borderRadius: 14, padding: 24, width: 480, maxWidth: '92%' }}>
+          <div style={{ background: '#fff', borderRadius: 14, padding: 24, width: 500, maxWidth: '94%' }}>
             <h3 style={{ fontSize: 17, fontWeight: 700, margin: '0 0 8px', color: PRIMARY }}>
-              Assign Engineer to {ticket.ticket_number}
+              Assign Field Service Team to {ticket.ticket_number}
             </h3>
             <div style={{ fontSize: 12, color: '#64748b', marginBottom: 16 }}>
               Client: <strong>{ticket.customer_name}</strong> | Region: <strong>{ticket.region}</strong>
             </div>
 
             <form onSubmit={handleAssignEngineer}>
-              <div style={{ marginBottom: 18 }}>
+              {/* Primary Lead Engineer */}
+              <div style={{ marginBottom: 16 }}>
                 <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', display: 'block', marginBottom: 6 }}>
-                  Select Field Engineer
+                  Lead Field Engineer *
                 </label>
                 <select
                   value={selectedEngId}
-                  onChange={e => setSelectedEngId(e.target.value)}
+                  onChange={e => {
+                    const newId = e.target.value
+                    setSelectedEngId(newId)
+                    setSelectedSecondaryEngIds(prev => prev.filter(x => String(x) !== String(newId)))
+                  }}
                   required
                   style={{ width: '100%', padding: '10px', borderRadius: 6, border: `1px solid ${BORDER}`, fontSize: 13 }}
                 >
-                  <option value="">Select engineer...</option>
+                  <option value="">Select lead engineer...</option>
                   {engineers.map(eng => {
                     const userId = eng.user || eng.id
                     const displayName = eng.user_detail?.full_name || eng.user_detail?.username || eng.username || `Employee #${userId}`
@@ -513,13 +955,76 @@ export default function ServiceTicketDetail({ role = 'manager' }) {
                     const isSameRegion = region.toUpperCase() === (ticket.region || '').toUpperCase()
                     return (
                       <option key={userId} value={userId}>
-                        {isSameRegion ? '⭐ ' : ''}{displayName} — {region} ({eng.active_ticket_count || 0} active tickets, Tier: {eng.skill_level || 'MID'})
+                        {isSameRegion ? '[Primary Region] ' : ''}{displayName} — {region} ({eng.active_ticket_count || 0} active tickets, Tier: {eng.skill_level || 'MID'})
                       </option>
                     )
                   })}
                 </select>
                 <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
-                  ⭐ Indicates engineer assigned to primary region of this ticket ({ticket.region}).
+                  The lead engineer owns site visits, customer sign-off, and primary reports.
+                </div>
+              </div>
+
+              {/* Supporting Engineers (Secondary) */}
+              <div style={{ marginBottom: 18 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: '#475569' }}>
+                    Supporting Team Members (Secondary)
+                  </label>
+                  <span style={{ fontSize: 11, color: '#64748b', fontWeight: 600 }}>
+                    {selectedSecondaryEngIds.length} selected
+                  </span>
+                </div>
+                <div style={{ maxHeight: 150, overflowY: 'auto', border: `1px solid ${BORDER}`, borderRadius: 8, padding: '8px 10px', background: '#f8fafc', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {engineers
+                    .filter(eng => String(eng.user || eng.id) !== String(selectedEngId))
+                    .map(eng => {
+                      const uid = eng.user || eng.id
+                      const isChecked = selectedSecondaryEngIds.some(x => String(x) === String(uid))
+                      const displayName = eng.user_detail?.full_name || eng.user_detail?.username || eng.username || `Employee #${uid}`
+                      const region = eng.primary_region || 'WEST'
+                      return (
+                        <label
+                          key={uid}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 8,
+                            fontSize: 12.5,
+                            cursor: 'pointer',
+                            padding: '4px 6px',
+                            borderRadius: 6,
+                            background: isChecked ? '#eff6ff' : '#fff',
+                            border: `1px solid ${isChecked ? '#bfdbfe' : '#e2e8f0'}`,
+                            color: isChecked ? '#1d4ed8' : '#334155',
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={e => {
+                              if (e.target.checked) {
+                                setSelectedSecondaryEngIds(prev => [...prev, uid])
+                              } else {
+                                setSelectedSecondaryEngIds(prev => prev.filter(x => String(x) !== String(uid)))
+                              }
+                            }}
+                          />
+                          <span style={{ fontWeight: isChecked ? 600 : 400 }}>{displayName}</span>
+                          <span style={{ fontSize: 11, color: '#64748b', marginLeft: 'auto' }}>
+                            {region} · Tier {eng.skill_level || 'MID'}
+                          </span>
+                        </label>
+                      )
+                    })}
+                  {engineers.filter(eng => String(eng.user || eng.id) !== String(selectedEngId)).length === 0 && (
+                    <div style={{ fontSize: 12, color: '#94a3b8', textAlign: 'center', padding: '12px 0' }}>
+                      No additional engineers available to assign.
+                    </div>
+                  )}
+                </div>
+                <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
+                  Supporting engineers gain visibility on their mobile/web portal to assist during on-site activities.
                 </div>
               </div>
 
@@ -535,7 +1040,164 @@ export default function ServiceTicketDetail({ role = 'manager' }) {
                   type="submit"
                   style={{ background: PRIMARY, color: '#fff', border: 'none', borderRadius: 6, padding: '8px 16px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
                 >
-                  Confirm Assignment
+                  Confirm Team Assignment
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Submit Resolution Confirmation Modal */}
+      {showSubmitModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+          <div style={{ background: '#fff', borderRadius: 14, width: '100%', maxWidth: 520, padding: 24, boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <h3 style={{ fontSize: 17, fontWeight: 700, margin: 0, color: PRIMARY, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span>✔</span> Submit Ticket for Approval?
+              </h3>
+              <button
+                onClick={() => setShowSubmitModal(false)}
+                style={{ background: 'none', border: 'none', fontSize: 20, cursor: 'pointer', color: '#94a3b8' }}
+              >
+                ×
+              </button>
+            </div>
+
+            <p style={{ fontSize: 13, color: '#475569', lineHeight: 1.5, margin: '0 0 16px 0' }}>
+              Are you sure the issue for ticket <strong>{ticket.ticket_number}</strong> is resolved? Submitting will advance the ticket status to <strong>Resolved (Under Review)</strong> for your manager to review all daily visit logs and formally approve closure.
+            </p>
+
+            <form onSubmit={handleSubmitResolution}>
+              <div style={{ marginBottom: 18 }}>
+                <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', display: 'block', marginBottom: 6 }}>
+                  Resolution Summary / Work Completion Notes
+                </label>
+                <textarea
+                  rows={4}
+                  value={submitSummary}
+                  onChange={e => setSubmitSummary(e.target.value)}
+                  placeholder="Summarize root cause identified, actions taken, parts replaced, and site readiness status..."
+                  style={{ width: '100%', padding: 10, borderRadius: 8, border: `1px solid ${BORDER}`, fontSize: 13, boxSizing: 'border-box' }}
+                />
+                <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
+                  This will be attached to the ticket resolution summary and reviewed by your manager.
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+                <button
+                  type="button"
+                  onClick={() => setShowSubmitModal(false)}
+                  style={{ background: '#f1f5f9', border: 'none', borderRadius: 8, padding: '9px 16px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submittingResolution}
+                  style={{ background: '#0a9e6e', color: '#fff', border: 'none', borderRadius: 8, padding: '9px 18px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
+                >
+                  {submittingResolution ? 'Submitting…' : 'Confirm & Submit for Approval'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Manager Approve & Close Ticket Modal */}
+      {showApproveModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+          <div style={{ background: '#fff', borderRadius: 14, width: '100%', maxWidth: 500, padding: 24, boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <h3 style={{ fontSize: 17, fontWeight: 700, margin: 0, color: '#0a9e6e', display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span>🔒</span> Approve Resolution & Close Ticket
+              </h3>
+              <button
+                onClick={() => setShowApproveModal(false)}
+                style={{ background: 'none', border: 'none', fontSize: 20, cursor: 'pointer', color: '#94a3b8' }}
+              >
+                ×
+              </button>
+            </div>
+
+            <p style={{ fontSize: 13, color: '#475569', lineHeight: 1.5, margin: '0 0 16px 0' }}>
+              Are you satisfied that the issue for <strong>{ticket.ticket_number}</strong> is fully resolved?
+              <br /><br />
+              All <strong>{visits.length} logged visit(s)</strong> and deliverables will be locked and marked as verified. Approving will transition the ticket status to <strong>CLOSED</strong>.
+            </p>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+              <button
+                type="button"
+                onClick={() => setShowApproveModal(false)}
+                style={{ background: '#f1f5f9', border: 'none', borderRadius: 8, padding: '9px 16px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleApproveClosure}
+                disabled={approvingClosure}
+                style={{ background: '#0a9e6e', color: '#fff', border: 'none', borderRadius: 8, padding: '9px 18px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
+              >
+                {approvingClosure ? 'Closing…' : '✔ Approve & Close Ticket'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Manager Reject Resolution Modal */}
+      {showRejectModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+          <div style={{ background: '#fff', borderRadius: 14, width: '100%', maxWidth: 520, padding: 24, boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <h3 style={{ fontSize: 17, fontWeight: 700, margin: 0, color: '#dc2626', display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span>❌</span> Reject Resolution & Revert Ticket
+              </h3>
+              <button
+                onClick={() => setShowRejectModal(false)}
+                style={{ background: 'none', border: 'none', fontSize: 20, cursor: 'pointer', color: '#94a3b8' }}
+              >
+                ×
+              </button>
+            </div>
+
+            <p style={{ fontSize: 13, color: '#475569', lineHeight: 1.5, margin: '0 0 16px 0' }}>
+              The ticket status will <strong>revert back to In Progress</strong>. The field engineer will see your feedback so they can perform required actions before resubmitting.
+            </p>
+
+            <form onSubmit={handleRejectResolution}>
+              <div style={{ marginBottom: 18 }}>
+                <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', display: 'block', marginBottom: 6 }}>
+                  Reason for Rejection / Additional Work Required *
+                </label>
+                <textarea
+                  rows={4}
+                  required
+                  value={rejectionReason}
+                  onChange={e => setRejectionReason(e.target.value)}
+                  placeholder="Specify why resolution was rejected (e.g., calibration certificate missing, tag readings incomplete, client signature pending)..."
+                  style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #fca5a5', fontSize: 13, boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+                <button
+                  type="button"
+                  onClick={() => setShowRejectModal(false)}
+                  style={{ background: '#f1f5f9', border: 'none', borderRadius: 8, padding: '9px 16px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={rejectingResolution}
+                  style={{ background: '#dc2626', color: '#fff', border: 'none', borderRadius: 8, padding: '9px 18px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
+                >
+                  {rejectingResolution ? 'Reverting…' : '❌ Confirm Rejection & Revert'}
                 </button>
               </div>
             </form>

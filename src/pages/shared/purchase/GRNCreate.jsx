@@ -57,7 +57,7 @@ const btnOutline = {
   display: 'inline-flex', alignItems: 'center', gap: 7,
 }
 
-export default function GRNCreate({ role = 'employee' }) {
+export default function GRNCreate({ role = 'employee', onClose = null, onSuccess = null }) {
   const navigate = useNavigate()
   const isManager = role === 'manager'
 
@@ -202,10 +202,15 @@ export default function GRNCreate({ role = 'employee' }) {
       const res = await api.post('/purchase/grns/', payload)
       setSuccess(`GRN ${res.data.grn_number} created successfully!`)
       
-      // Navigate to the new GRN after a short delay
-      setTimeout(() => {
-        navigate(`/${role}/purchase/grns/${res.data.id}`)
-      }, 1500)
+      if (onSuccess) {
+        onSuccess(res.data)
+      } else if (onClose) {
+        onClose()
+      } else {
+        setTimeout(() => {
+          navigate(`/${role}/purchase/grns/${res.data.id}`)
+        }, 1500)
+      }
     } catch (err) {
       console.error('Error creating GRN:', err)
       const data = err.response?.data
@@ -226,54 +231,9 @@ export default function GRNCreate({ role = 'employee' }) {
     setGrnItems(grnItems.filter((_, i) => i !== index))
   }
 
-  return (
-    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-        * { box-sizing: border-box; }
-        input:focus, select:focus, textarea:focus { outline:none; border-color:${ACCENT} !important; box-shadow:0 0 0 3px ${ACCENT}18 !important; }
-        input, select, textarea { font-family:${FONT} !important; }
-        .btn-primary:hover { background:#1a3f5c !important; }
-        .btn-outline:hover { background:#f1f5f9 !important; }
+  const formContent = (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
-        thead th {
-          background: ${PRIMARY}; color: #e2e8f0; font-size: 11px; font-weight: 600;
-          text-transform: uppercase; letter-spacing: 0.04em; padding: 10px 14px;
-          text-align: left; white-space: nowrap;
-        }
-        thead th:first-child { border-radius: 8px 0 0 0; }
-        thead th:last-child { border-radius: 0 8px 0 0; }
-
-        tbody td { padding: 10px 14px; font-size: 13px; color: #374151; border-bottom: 1px solid #f1f5f9; }
-        tbody tr:last-child td { border-bottom: none; }
-      `}</style>
-
-      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '24px 20px 60px' }}>
-
-        {/* ── HEADER ── */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 22 }}>
-          <button
-            onClick={() => navigate(`/${role}/purchase/grns`)}
-            className="btn-outline"
-            style={{ ...btnOutline, width: 34, height: 34, padding: 0, justifyContent: 'center' }}
-          >
-            <Icon d={ic.arrowLeft} size={16} color="#6b7280" />
-          </button>
-          <div>
-            <h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>New Goods Receipt Note</h1>
-            <p style={{ margin: '2px 0 0', fontSize: 13, color: '#6b7280' }}>
-              Create a new GRN from a Purchase Order
-            </p>
-          </div>
-        </div>
-
-        {loadingData ? (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, fontFamily: FONT }}>
-            <div style={{ width: 36, height: 36, border: `3px solid ${BORDER}`, borderTopColor: PRIMARY, borderRadius: '50%', animation: 'spin .8s linear infinite' }} />
-            <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
-          </div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
             {/* ── FORM ── */}
             <div style={card}>
@@ -536,7 +496,12 @@ export default function GRNCreate({ role = 'employee' }) {
 
             {/* ── ACTIONS ── */}
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-              <button className="btn-outline" style={btnOutline} onClick={() => navigate(`/${role}/purchase/grns`)}>
+              <button
+                type="button"
+                className="btn-outline"
+                style={btnOutline}
+                onClick={() => (onClose ? onClose() : navigate(`/${role}/purchase/grns`))}
+              >
                 Cancel
               </button>
               <button
@@ -553,8 +518,130 @@ export default function GRNCreate({ role = 'employee' }) {
               </button>
             </div>
           </div>
-        )}
+  )
+
+  const styles = (
+    <style>{`
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+      * { box-sizing: border-box; }
+      input:focus, select:focus, textarea:focus { outline:none; border-color:${ACCENT} !important; box-shadow:0 0 0 3px ${ACCENT}18 !important; }
+      input, select, textarea { font-family:${FONT} !important; }
+      .btn-primary:hover { background:#1a3f5c !important; }
+      .btn-outline:hover { background:#f1f5f9 !important; }
+
+      thead th {
+        background: ${PRIMARY}; color: #e2e8f0; font-size: 11px; font-weight: 600;
+        text-transform: uppercase; letter-spacing: 0.04em; padding: 10px 14px;
+        text-align: left; white-space: nowrap;
+      }
+      thead th:first-child { border-radius: 8px 0 0 0; }
+      thead th:last-child { border-radius: 0 8px 0 0; }
+
+      tbody td { padding: 10px 14px; font-size: 13px; color: #374151; border-bottom: 1px solid #f1f5f9; }
+      tbody tr:last-child td { border-bottom: none; }
+    `}</style>
+  )
+
+  if (onClose) {
+    return (
+      <div style={{
+        position: 'fixed',
+        inset: 0,
+        backgroundColor: 'rgba(15, 23, 42, 0.65)',
+        backdropFilter: 'blur(4px)',
+        zIndex: 1000,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 20,
+      }}>
+        {styles}
+        <div style={{
+          background: '#fff',
+          borderRadius: 16,
+          width: '100%',
+          maxWidth: 1080,
+          maxHeight: '90vh',
+          display: 'flex',
+          flexDirection: 'column',
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+          overflow: 'hidden',
+          fontFamily: FONT,
+        }}>
+          {/* Header */}
+          <div style={{
+            padding: '18px 24px',
+            borderBottom: `1px solid ${BORDER}`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            background: '#f8fafc',
+            flexShrink: 0,
+          }}>
+            <div>
+              <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: PRIMARY }}>New Goods Receipt Note (GRN)</h2>
+              <p style={{ margin: '2px 0 0', fontSize: 12.5, color: '#64748b' }}>
+                Create a new GRN from a Purchase Order
+              </p>
+            </div>
+            <button
+              onClick={onClose}
+              style={{
+                background: 'none',
+                border: 'none',
+                cursor: 'pointer',
+                color: '#64748b',
+                padding: 6,
+                display: 'flex',
+                borderRadius: 6,
+              }}
+            >
+              <Icon d={ic.x} size={20} />
+            </button>
+          </div>
+
+          {/* Body */}
+          <div style={{ padding: '24px', overflowY: 'auto', flex: 1 }}>
+            {loadingData ? (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, fontFamily: FONT }}>
+                <div style={{ width: 36, height: 36, border: `3px solid ${BORDER}`, borderTopColor: PRIMARY, borderRadius: '50%', animation: 'spin .8s linear infinite' }} />
+                <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+              </div>
+            ) : formContent}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
+      {styles}
+      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '24px 20px 60px' }}>
+        {/* HEADER */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 22 }}>
+          <button
+            onClick={() => navigate(`/${role}/purchase/grns`)}
+            className="btn-outline"
+            style={{ ...btnOutline, width: 34, height: 34, padding: 0, justifyContent: 'center' }}
+          >
+            <Icon d={ic.arrowLeft} size={16} color="#6b7280" />
+          </button>
+          <div>
+            <h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>New Goods Receipt Note</h1>
+            <p style={{ margin: '2px 0 0', fontSize: 13, color: '#6b7280' }}>
+              Create a new GRN from a Purchase Order
+            </p>
+          </div>
+        </div>
+
+        {loadingData ? (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, fontFamily: FONT }}>
+            <div style={{ width: 36, height: 36, border: `3px solid ${BORDER}`, borderTopColor: PRIMARY, borderRadius: '50%', animation: 'spin .8s linear infinite' }} />
+            <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+          </div>
+        ) : formContent}
       </div>
     </div>
   )
-}
+}

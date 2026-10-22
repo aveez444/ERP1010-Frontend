@@ -1,16 +1,23 @@
-// pages/shared/field_service/OpenSitesList.jsx
-import { useEffect, useState, useCallback, useMemo } from 'react'
+// src/pages/shared/field_service/OpenSitesList.jsx
+import React, { useEffect, useState, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
-
-const PRIMARY = '#122C41'
-const BORDER  = '#e2e8f0'
-const FONT    = "'Inter', 'Segoe UI', sans-serif"
+import banner from '../../../assets/dashboard-banner.png'
+import {
+  PRIMARY,
+  BORDER,
+  FONT,
+  fmtDate,
+  REGIONS,
+  REGION_COLORS,
+  SKILL_LEVELS,
+} from './fieldServiceConstants'
+import CustomerSearchSelect from './CustomerSearchSelect'
 
 const STATUS_CONFIG = {
-  OPEN:          { label: 'Open (Awaiting Visit)', bg: '#fef3c7', text: '#92400e', dot: '#d97706' },
-  TICKET_RAISED: { label: 'Ticket Raised ✓',      bg: '#e0f2fe', text: '#0369a1', dot: '#0284c7' },
-  CLOSED:        { label: 'Closed',               bg: '#f1f5f9', text: '#475569', dot: '#94a3b8' },
+  OPEN: { label: 'Open (Awaiting Visit)', bg: '#fef3c7', color: '#92400e', dot: '#d97706', border: '#fde68a' },
+  TICKET_RAISED: { label: 'Ticket Raised', bg: '#e0f2fe', color: '#0369a1', dot: '#0284c7', border: '#bae6fd' },
+  CLOSED: { label: 'Closed', bg: '#f1f5f9', color: '#475569', dot: '#94a3b8', border: '#e2e8f0' },
 }
 
 export default function OpenSitesList({ role = 'manager' }) {
@@ -22,18 +29,89 @@ export default function OpenSitesList({ role = 'manager' }) {
   const [regionFilter, setRegionFilter] = useState('ALL')
   const [search, setSearch] = useState('')
 
-  // Drawer / Details modal state
-  const [selectedSite, setSelectedSite] = useState(null)
+  // Create site modal state
+  const [showCreateModal, setShowCreateModal] = useState(false)
+  const [creatingSite, setCreatingSite] = useState(false)
+  const [createForm, setCreateForm] = useState({
+    customer: '',
+    site_name: '',
+    site_address: '',
+    site_city: '',
+    region: 'WEST',
+    contact_person: '',
+    contact_phone: '',
+    contact_email: '',
+    target_visit_date: '',
+    equipment_lines: '',
+    notes: '',
+  })
 
   // Raise ticket modal state
   const [raiseTicketModalSite, setRaiseTicketModalSite] = useState(null)
   const [ticketType, setTicketType] = useState('INSTALLATION')
   const [ticketPriority, setTicketPriority] = useState('MEDIUM')
   const [assignedEngineer, setAssignedEngineer] = useState('')
+  const [secondaryEngineers, setSecondaryEngineers] = useState([])
   const [ticketDescription, setTicketDescription] = useState('')
   const [slaDeadline, setSlaDeadline] = useState('')
   const [engineersList, setEngineersList] = useState([])
   const [submittingTicket, setSubmittingTicket] = useState(false)
+
+  const handleCreateSite = async (e) => {
+    e.preventDefault()
+    if (!createForm.customer) {
+      alert('Please select a customer')
+      return
+    }
+    setCreatingSite(true)
+    try {
+      let prods = []
+      if (createForm.equipment_lines.trim()) {
+        const lines = createForm.equipment_lines.split('\n').filter(Boolean)
+        prods = lines.map(line => ({
+          description: line.trim(),
+          quantity: 1,
+          unit: 'SET',
+          dispatch_date: new Date().toISOString().split('T')[0],
+        }))
+      }
+
+      await api.post('/field-service/open-sites/', {
+        customer: createForm.customer,
+        site_name: createForm.site_name || undefined,
+        site_address: createForm.site_address || 'Client Site Location',
+        site_city: createForm.site_city,
+        region: createForm.region,
+        contact_person: createForm.contact_person,
+        contact_phone: createForm.contact_phone,
+        contact_email: createForm.contact_email,
+        target_visit_date: createForm.target_visit_date || undefined,
+        products_summary: prods,
+        notes: createForm.notes,
+      })
+
+      setShowCreateModal(false)
+      setCreateForm({
+        customer: '',
+        site_name: '',
+        site_address: '',
+        site_city: '',
+        region: 'WEST',
+        contact_person: '',
+        contact_phone: '',
+        contact_email: '',
+        target_visit_date: '',
+        equipment_lines: '',
+        notes: '',
+      })
+      fetchOpenSites()
+    } catch (err) {
+      console.error(err)
+      alert(err.response?.data?.message || err.response?.data?.detail || 'Failed to register site')
+    } finally {
+      setCreatingSite(false)
+    }
+  }
 
   // Fetch Open Sites
   const fetchOpenSites = useCallback(async () => {
@@ -97,6 +175,7 @@ export default function OpenSitesList({ role = 'manager' }) {
     setTicketType('INSTALLATION')
     setTicketPriority('MEDIUM')
     setAssignedEngineer('')
+    setSecondaryEngineers([])
     setSlaDeadline(site.target_visit_date || '')
     setTicketDescription(
       `On-site Installation & Commissioning for site ${site.site_number} (${site.customer_name}). ` +
@@ -104,7 +183,8 @@ export default function OpenSitesList({ role = 'manager' }) {
     )
   }
 
-  const handleConfirmRaiseTicket = async () => {
+  const handleConfirmRaiseTicket = async (e) => {
+    e.preventDefault()
     if (!raiseTicketModalSite) return
     setSubmittingTicket(true)
     try {
@@ -112,6 +192,7 @@ export default function OpenSitesList({ role = 'manager' }) {
         ticket_type: ticketType,
         priority: ticketPriority,
         assigned_engineer: assignedEngineer || undefined,
+        secondary_engineers: secondaryEngineers,
         problem_description: ticketDescription,
         sla_deadline: slaDeadline || undefined,
       })
@@ -128,45 +209,235 @@ export default function OpenSitesList({ role = 'manager' }) {
     }
   }
 
-  const handleCloseSite = async (site) => {
-    if (!window.confirm(`Mark site ${site.site_number} (${site.customer_name}) as Closed?`)) return
-    try {
-      await api.post(`/field-service/open-sites/${site.id}/close/`, {
-        notes: 'Site installation and customer handover completed',
-      })
-      fetchOpenSites()
-    } catch (err) {
-      console.error(err)
-      alert('Failed to close site')
-    }
+  // Check if date is overdue
+  const checkOverdue = (targetDate, status) => {
+    if (!targetDate || status === 'CLOSED') return false
+    const target = new Date(targetDate)
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    return target < today
   }
 
+  const statCards = [
+    {
+      label: 'Total Open Sites',
+      value: counts.ALL,
+      tabKey: 'ALL',
+      iconBg: '#1e88e515',
+      icon: (
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1e88e5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+          <polyline points="9 22 9 12 15 12 15 22" />
+        </svg>
+      ),
+    },
+    {
+      label: 'Awaiting Visit',
+      value: counts.OPEN,
+      tabKey: 'OPEN',
+      iconBg: '#d9770615',
+      icon: (
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#d97706" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="10" />
+          <polyline points="12 6 12 12 16 14" />
+        </svg>
+      ),
+    },
+    {
+      label: 'Ticket Raised',
+      value: counts.TICKET_RAISED,
+      tabKey: 'TICKET_RAISED',
+      iconBg: '#0284c715',
+      icon: (
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0284c7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+          <line x1="9" y1="15" x2="15" y2="15" />
+        </svg>
+      ),
+    },
+    {
+      label: 'Closed / Handed Over',
+      value: counts.CLOSED,
+      tabKey: 'CLOSED',
+      iconBg: '#16a34a15',
+      icon: (
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+          <polyline points="22 4 12 14.01 9 11.01" />
+        </svg>
+      ),
+    },
+  ]
+
   return (
-    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh', padding: '32px' }}>
-      <div style={{ maxWidth: 1250, margin: '0 auto' }}>
-        
-        {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh', padding: '0 0 40px' }}>
+      <style>{`
+        @keyframes spin { to { transform: rotate(360deg) } }
+
+        .site-row {
+          transition: background 0.15s ease;
+          cursor: pointer;
+        }
+        .site-row:hover td {
+          background: #f4f7fb !important;
+        }
+
+        .filter-input {
+          border: 1.5px solid ${BORDER};
+          border-radius: 8px;
+          padding: 9px 14px;
+          font-size: 13px;
+          font-family: ${FONT};
+          width: 100%;
+          background: #fff;
+          color: #1e293b;
+          outline: none;
+          transition: border-color 0.15s, box-shadow 0.15s;
+          box-sizing: border-box;
+        }
+        .filter-input:focus {
+          border-color: ${PRIMARY};
+          box-shadow: 0 0 0 3px rgba(18,44,65,0.08);
+        }
+        .filter-input::placeholder { color: #94a3b8; }
+
+        .btn-outline {
+          border: 1.5px solid ${BORDER};
+          background: #fff;
+          color: #374151;
+          padding: 8px 16px;
+          border-radius: 8px;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+          font-family: ${FONT};
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          transition: all 0.15s;
+          white-space: nowrap;
+        }
+        .btn-outline:hover {
+          background: #f1f5f9;
+          border-color: #cbd5e1;
+        }
+
+        .btn-primary {
+          background: ${PRIMARY};
+          color: #fff;
+          border: none;
+          padding: 9px 18px;
+          border-radius: 8px;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+          font-family: ${FONT};
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          transition: background 0.15s;
+          white-space: nowrap;
+        }
+        .btn-primary:hover {
+          background: #1a3f5c;
+        }
+
+        .stat-card {
+          transition: transform .2s, box-shadow .2s;
+        }
+        .stat-card:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 8px 28px rgba(0,0,0,.12) !important;
+        }
+
+        thead.sales-thead th {
+          background: ${PRIMARY};
+          color: #e2e8f0;
+          font-size: 11.5px;
+          font-weight: 600;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+          padding: 13px 16px;
+          text-align: left;
+          white-space: nowrap;
+          border-right: 1px solid rgba(255,255,255,0.07);
+        }
+        thead.sales-thead th:first-child { border-radius: 8px 0 0 0; }
+        thead.sales-thead th:last-child { border-radius: 0 8px 0 0; border-right: none; }
+
+        tbody.sales-tbody td {
+          padding: 13px 16px;
+          font-size: 13px;
+          color: #374151;
+          border-bottom: 1px solid #f1f5f9;
+          white-space: nowrap;
+        }
+        tbody.sales-tbody tr:last-child td {
+          border-bottom: none;
+        }
+      `}</style>
+
+      {/* ── SALES & MARKETING SIGNATURE BANNER ── */}
+      <div style={{
+        backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.88), rgba(18,44,65,0.72)), url(${banner})`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        borderRadius: 16,
+        padding: '28px 32px 110px',
+        position: 'relative',
+        marginBottom: 72,
+        boxShadow: '0 4px 20px rgba(18,44,65,0.15)',
+      }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'relative', zIndex: 2, flexWrap: 'wrap', gap: 16 }}>
           <div>
-            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: PRIMARY }}>
-              Installation & Commissioning Sites (Site Tracking)
+            <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#93c5fd', marginBottom: 4 }}>
+              Customer Support & Field Service Execution
+            </div>
+            <h1 style={{ color: '#fff', fontSize: 26, margin: 0, fontWeight: 700, letterSpacing: '-0.3px' }}>
+              Site Tracking & Commissioning ({filteredSites.length})
             </h1>
-            <p style={{ margin: '6px 0 0', color: '#64748b', fontSize: 13.5 }}>
+            <p style={{ margin: '6px 0 0', color: '#cbd5e1', fontSize: 13.5 }}>
               Active customer sites where equipment was dispatched and awaits on-site engineering visits.
             </p>
           </div>
+
           <div style={{ display: 'flex', gap: 10 }}>
+            <button
+              onClick={() => setShowCreateModal(true)}
+              style={{
+                background: '#fff',
+                border: 'none',
+                color: PRIMARY,
+                padding: '11px 22px',
+                borderRadius: 10,
+                fontSize: 13.5,
+                fontWeight: 700,
+                cursor: 'pointer',
+                fontFamily: FONT,
+                boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+              }}
+            >
+              + Register Open Site
+            </button>
             <button
               onClick={() => navigate(`/${role}/field-service/tickets`)}
               style={{
-                background: '#fff',
-                border: `1.5px solid ${BORDER}`,
-                color: PRIMARY,
-                padding: '9px 18px',
-                borderRadius: 8,
-                fontSize: 13,
+                background: 'rgba(255,255,255,0.12)',
+                color: '#fff',
+                border: '1px solid rgba(255,255,255,0.25)',
+                padding: '11px 18px',
+                borderRadius: 10,
+                fontSize: 13.5,
                 fontWeight: 600,
                 cursor: 'pointer',
+                fontFamily: FONT,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
               }}
             >
               View Service Tickets →
@@ -174,201 +445,236 @@ export default function OpenSitesList({ role = 'manager' }) {
           </div>
         </div>
 
-        {/* Metric Cards */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 24 }}>
-          {[
-            { label: 'Total Open Sites', val: counts.ALL, color: PRIMARY, bg: '#fff' },
-            { label: 'Awaiting Visit', val: counts.OPEN, color: '#b45309', bg: '#fef3c7' },
-            { label: 'Ticket Raised', val: counts.TICKET_RAISED, color: '#0369a1', bg: '#e0f2fe' },
-            { label: 'Closed / Handed Over', val: counts.CLOSED, color: '#475569', bg: '#f1f5f9' },
-          ].map((m, i) => (
+        {/* ── FLOATING STAT CARDS (SALES & MARKETING PATTERN) ── */}
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(4, 1fr)',
+          gap: 14,
+          position: 'absolute',
+          bottom: -52,
+          left: 32,
+          right: 32,
+        }}>
+          {statCards.map((s, i) => (
             <div
               key={i}
+              className="stat-card"
+              onClick={() => setActiveTab(s.tabKey)}
               style={{
                 background: '#fff',
                 border: `1px solid ${BORDER}`,
                 borderRadius: 12,
                 padding: '16px 20px',
                 display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
+                flexDirection: 'column',
+                gap: 8,
+                boxShadow: '0 4px 20px rgba(0,0,0,.09)',
+                cursor: 'pointer',
               }}
             >
-              <div>
-                <div style={{ fontSize: 12, fontWeight: 600, color: '#64748b' }}>{m.label}</div>
-                <div style={{ fontSize: 24, fontWeight: 700, color: m.color, marginTop: 4 }}>{m.val}</div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <span style={{ fontSize: 12.5, fontWeight: 600, color: '#6b7280' }}>{s.label}</span>
+                <div style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: 8,
+                  background: s.iconBg || '#1e88e515',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}>
+                  {s.icon}
+                </div>
               </div>
-              <div style={{
-                width: 38,
-                height: 38,
-                borderRadius: 8,
-                background: m.bg,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontWeight: 700,
-                fontSize: 15,
-                color: m.color,
-              }}>
-                {m.val}
+              <div style={{ fontSize: 28, fontWeight: 700, color: PRIMARY, letterSpacing: '-0.02em', lineHeight: 1 }}>
+                {s.value}
               </div>
             </div>
           ))}
         </div>
+      </div>
 
-        {/* Filter Bar */}
+      {/* ── TABLE CARD CONTAINER ── */}
+      <div style={{ maxWidth: 1280, margin: '0 auto', padding: '0 24px' }}>
         <div style={{
           background: '#fff',
           border: `1px solid ${BORDER}`,
-          borderRadius: 12,
-          padding: '14px 20px',
-          marginBottom: 16,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 16,
+          borderRadius: 14,
+          padding: '24px 24px 20px',
+          boxShadow: '0 1px 6px rgba(0,0,0,0.05)',
         }}>
-          {/* Status Tabs */}
-          <div style={{ display: 'flex', gap: 6 }}>
-            {[
-              { id: 'ALL', label: 'All Sites', count: counts.ALL },
-              { id: 'OPEN', label: 'Awaiting Visit ⏳', count: counts.OPEN },
-              { id: 'TICKET_RAISED', label: 'Ticket Raised ✓', count: counts.TICKET_RAISED },
-              { id: 'CLOSED', label: 'Closed ✗', count: counts.CLOSED },
-            ].map(tab => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                style={{
-                  padding: '7px 14px',
-                  borderRadius: 6,
-                  border: 'none',
-                  background: activeTab === tab.id ? PRIMARY : 'transparent',
-                  color: activeTab === tab.id ? '#fff' : '#475569',
-                  fontSize: 12.5,
-                  fontWeight: activeTab === tab.id ? 700 : 500,
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 6,
-                }}
+
+          {/* ── TOP CONTROLS & FILTER BAR ── */}
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 16,
+            marginBottom: 20,
+          }}>
+            {/* Status Tabs */}
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {[
+                { id: 'ALL', label: 'All Sites', count: counts.ALL },
+                { id: 'OPEN', label: 'Awaiting Visit', count: counts.OPEN },
+                { id: 'TICKET_RAISED', label: 'Ticket Raised', count: counts.TICKET_RAISED },
+                { id: 'CLOSED', label: 'Closed', count: counts.CLOSED },
+              ].map(tab => {
+                const isActive = activeTab === tab.id
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    style={{
+                      padding: '8px 14px',
+                      borderRadius: 8,
+                      border: 'none',
+                      background: isActive ? PRIMARY : 'transparent',
+                      color: isActive ? '#fff' : '#475569',
+                      fontSize: 12.5,
+                      fontWeight: isActive ? 700 : 500,
+                      cursor: 'pointer',
+                      transition: 'all 0.15s ease',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 6,
+                    }}
+                  >
+                    <span>{tab.label}</span>
+                    <span style={{
+                      fontSize: 11,
+                      background: isActive ? 'rgba(255,255,255,0.25)' : '#e2e8f0',
+                      color: isActive ? '#fff' : '#475569',
+                      padding: '1px 6px',
+                      borderRadius: 99,
+                      fontWeight: 700,
+                    }}>
+                      {tab.count}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+
+            {/* Region Dropdown & Search Input */}
+            <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+              <select
+                value={regionFilter}
+                onChange={e => setRegionFilter(e.target.value)}
+                className="filter-input"
+                style={{ width: 160 }}
               >
-                <span>{tab.label}</span>
-                <span style={{
-                  fontSize: 11,
-                  background: activeTab === tab.id ? 'rgba(255,255,255,0.25)' : '#e2e8f0',
-                  color: activeTab === tab.id ? '#fff' : '#475569',
-                  padding: '1px 6px',
-                  borderRadius: 99,
-                  fontWeight: 700,
-                }}>
-                  {tab.count}
-                </span>
-              </button>
-            ))}
-          </div>
+                <option value="ALL">All Regions</option>
+                <option value="NORTH">North Region</option>
+                <option value="SOUTH">South Region</option>
+                <option value="EAST">East Region</option>
+                <option value="WEST">West Region</option>
+                <option value="CENTRAL">Central Region</option>
+              </select>
 
-          {/* Region Filter & Search */}
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-            <select
-              value={regionFilter}
-              onChange={e => setRegionFilter(e.target.value)}
-              style={{
-                padding: '8px 12px',
-                border: `1.5px solid ${BORDER}`,
-                borderRadius: 8,
-                fontSize: 12.5,
-                fontFamily: FONT,
-                background: '#fff',
-                color: '#334155',
-              }}
-            >
-              <option value="ALL">All Regions</option>
-              <option value="NORTH">North Region</option>
-              <option value="SOUTH">South Region</option>
-              <option value="EAST">East Region</option>
-              <option value="WEST">West Region</option>
-              <option value="CENTRAL">Central Region</option>
-            </select>
-
-            <div style={{ width: 280 }}>
-              <input
-                type="text"
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                placeholder="Search site #, customer, city..."
-                style={{
-                  width: '100%',
-                  padding: '8px 14px',
-                  border: `1.5px solid ${BORDER}`,
-                  borderRadius: 8,
-                  fontSize: 12.5,
-                  fontFamily: FONT,
-                  outline: 'none',
-                }}
-              />
+              <div style={{ position: 'relative', width: 280 }}>
+                <input
+                  type="text"
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                  placeholder="Search site #, customer, city..."
+                  className="filter-input"
+                  style={{ paddingRight: 32 }}
+                />
+                {search && (
+                  <button
+                    onClick={() => setSearch('')}
+                    style={{
+                      position: 'absolute',
+                      right: 10,
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'none',
+                      border: 'none',
+                      color: '#94a3b8',
+                      cursor: 'pointer',
+                      fontSize: 15,
+                      fontWeight: 700,
+                    }}
+                    title="Clear search"
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Table Card */}
-        <div style={{
-          background: '#fff',
-          border: `1px solid ${BORDER}`,
-          borderRadius: 12,
-          overflow: 'hidden',
-          boxShadow: '0 1px 4px rgba(0,0,0,0.03)',
-        }}>
+          {/* ── TABLE VIEW ── */}
           {loading ? (
             <div style={{ padding: 48, textAlign: 'center', color: '#64748b', fontSize: 14 }}>
               Loading open sites records...
             </div>
           ) : filteredSites.length === 0 ? (
             <div style={{ padding: 56, textAlign: 'center', color: '#64748b' }}>
-              <div style={{ fontSize: 32, marginBottom: 12 }}>🏭</div>
               <div style={{ fontWeight: 600, color: PRIMARY, fontSize: 16 }}>No open sites found</div>
-              <div style={{ fontSize: 13, marginTop: 4 }}>
-                {search ? 'Try clearing your search query' : 'When dispatches require on-site visits, active sites appear here.'}
+              <div style={{ fontSize: 13, marginTop: 4, marginBottom: 16 }}>
+                {search ? 'Try clearing your search query' : 'When dispatches require on-site visits, active sites appear here automatically, or you can register one manually.'}
               </div>
+              {!search && (
+                <button
+                  onClick={() => setShowCreateModal(true)}
+                  className="btn-primary"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 8, margin: '0 auto' }}
+                >
+                  + Register First Open Site
+                </button>
+              )}
             </div>
           ) : (
-            <div style={{ overflowX: 'auto' }}>
+            <div style={{ overflowX: 'auto', borderRadius: 8 }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-                <thead>
-                  <tr style={{ background: '#f8fafc', borderBottom: `1.5px solid ${BORDER}` }}>
-                    <th style={{ padding: '12px 16px', fontSize: 12, fontWeight: 700, color: '#475569' }}>Site Number</th>
-                    <th style={{ padding: '12px 16px', fontSize: 12, fontWeight: 700, color: '#475569' }}>Customer & Plant Site</th>
-                    <th style={{ padding: '12px 16px', fontSize: 12, fontWeight: 700, color: '#475569' }}>Location & Region</th>
-                    <th style={{ padding: '12px 16px', fontSize: 12, fontWeight: 700, color: '#475569' }}>Dispatches & Equipment</th>
-                    <th style={{ padding: '12px 16px', fontSize: 12, fontWeight: 700, color: '#475569' }}>Target Visit Date</th>
-                    <th style={{ padding: '12px 16px', fontSize: 12, fontWeight: 700, color: '#475569' }}>Status</th>
-                    <th style={{ padding: '12px 16px', fontSize: 12, fontWeight: 700, color: '#475569', textAlign: 'right' }}>Actions</th>
+                <thead className="sales-thead">
+                  <tr>
+                    <th>Site Number</th>
+                    <th>Customer & Plant</th>
+                    <th>Location & Region</th>
+                    <th>Dispatched Equipment</th>
+                    <th>Target Visit Date</th>
+                    <th>Status</th>
+                    <th style={{ textAlign: 'right' }}>Actions</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="sales-tbody">
                   {filteredSites.map((site, idx) => {
                     const st = STATUS_CONFIG[site.status] || STATUS_CONFIG.OPEN
                     const productsCount = (site.products_summary || []).length
-                    const dispatchesCount = site.dispatches_count || (site.dispatches || []).length
+                    const dispatchesCount = site.dispatches_count || (site.dispatches || []).length || 1
+                    const rc = REGION_COLORS[site.region] || { bg: '#f1f5f9', color: '#475569', label: site.region }
+                    const isOverdue = checkOverdue(site.target_visit_date, site.status)
+
                     return (
                       <tr
                         key={site.id || idx}
-                        style={{
-                          borderBottom: `1px solid ${BORDER}`,
-                          transition: 'background 0.15s ease',
-                        }}
+                        className="site-row"
+                        onClick={() => navigate(`/${role}/field-service/open-sites/${site.id}`)}
                       >
-                        {/* Site Number */}
-                        <td style={{ padding: '14px 16px', fontSize: 13 }}>
-                          <span style={{ fontWeight: 700, fontFamily: 'monospace', color: PRIMARY }}>
+                        {/* 1. Site Number */}
+                        <td>
+                          <span style={{
+                            display: 'inline-block',
+                            fontWeight: 700,
+                            fontFamily: 'monospace',
+                            color: PRIMARY,
+                            background: '#f1f5f9',
+                            border: `1px solid ${BORDER}`,
+                            padding: '4px 10px',
+                            borderRadius: 6,
+                            fontSize: 12.5,
+                          }}>
                             {site.site_number}
                           </span>
                         </td>
 
-                        {/* Customer & Plant Site */}
-                        <td style={{ padding: '14px 16px', fontSize: 13 }}>
-                          <div style={{ fontWeight: 600, color: '#1e293b' }}>
+                        {/* 2. Customer & Plant */}
+                        <td>
+                          <div style={{ fontWeight: 700, color: PRIMARY, fontSize: 13.5 }}>
                             {site.customer_name || '—'}
                           </div>
                           <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
@@ -376,161 +682,112 @@ export default function OpenSitesList({ role = 'manager' }) {
                           </div>
                         </td>
 
-                        {/* Location */}
-                        <td style={{ padding: '14px 16px', fontSize: 13 }}>
-                          <div style={{ fontWeight: 500, color: '#334155' }}>
+                        {/* 3. Location & Region Badge */}
+                        <td>
+                          <div style={{ fontWeight: 500, color: '#334155', fontSize: 13 }}>
                             {site.site_city || '—'}
                           </div>
                           <span style={{
                             display: 'inline-block',
-                            marginTop: 3,
+                            marginTop: 4,
                             fontSize: 11,
-                            fontWeight: 600,
-                            color: '#475569',
-                            background: '#f1f5f9',
-                            padding: '1px 6px',
+                            fontWeight: 700,
+                            color: rc.color,
+                            background: rc.bg,
+                            padding: '2px 8px',
                             borderRadius: 4,
                           }}>
-                            {site.region_display || site.region}
+                            {site.region_display || rc.label || site.region}
                           </span>
                         </td>
 
-                        {/* Dispatches & Equipment */}
-                        <td style={{ padding: '14px 16px', fontSize: 13 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <span style={{
-                              background: '#e0f2fe',
-                              color: '#0369a1',
-                              fontSize: 11.5,
-                              fontWeight: 700,
-                              padding: '2px 8px',
-                              borderRadius: 99,
-                            }}>
-                              {dispatchesCount} Dispatch{dispatchesCount > 1 ? 'es' : ''}
-                            </span>
-                            <span style={{ fontSize: 12, color: '#64748b' }}>
-                              • {productsCount} Item line{productsCount > 1 ? 's' : ''}
-                            </span>
-                          </div>
-                          <button
-                            onClick={() => setSelectedSite(site)}
-                            style={{
-                              background: 'none',
-                              border: 'none',
-                              padding: 0,
-                              marginTop: 4,
-                              color: '#0284c7',
-                              fontSize: 11.5,
-                              fontWeight: 600,
-                              cursor: 'pointer',
-                              textDecoration: 'underline',
-                            }}
-                          >
-                            View Landed Equipment →
-                          </button>
-                        </td>
-
-                        {/* Target Date */}
-                        <td style={{ padding: '14px 16px', fontSize: 13, color: '#334155' }}>
-                          {site.target_visit_date ? (
-                            <span style={{ fontWeight: 600 }}>{site.target_visit_date}</span>
-                          ) : (
-                            <span style={{ color: '#94a3b8' }}>Awaiting readiness</span>
-                          )}
-                        </td>
-
-                        {/* Status */}
-                        <td style={{ padding: '14px 16px', fontSize: 13 }}>
+                        {/* 4. Dispatched Equipment */}
+                        <td>
                           <span style={{
                             display: 'inline-flex',
                             alignItems: 'center',
-                            gap: 5,
-                            background: st.bg,
-                            color: st.text,
-                            padding: '4px 10px',
+                            background: '#e0f2fe',
+                            color: '#0369a1',
+                            fontSize: 12,
+                            fontWeight: 600,
+                            padding: '3px 10px',
                             borderRadius: 99,
+                          }}>
+                            {dispatchesCount} Dispatch{dispatchesCount !== 1 ? 'es' : ''} • {productsCount} Item{productsCount !== 1 ? 's' : ''}
+                          </span>
+                        </td>
+
+                        {/* 5. Target Visit Date */}
+                        <td>
+                          {site.target_visit_date ? (
+                            isOverdue ? (
+                              <span style={{
+                                display: 'inline-block',
+                                background: '#fef2f2',
+                                color: '#dc2626',
+                                border: '1px solid #fecaca',
+                                padding: '3px 9px',
+                                borderRadius: 99,
+                                fontSize: 11.5,
+                                fontWeight: 700,
+                              }}>
+                                {fmtDate(site.target_visit_date)} (Overdue)
+                              </span>
+                            ) : (
+                              <span style={{ fontWeight: 600, color: '#334155', fontSize: 13 }}>
+                                {fmtDate(site.target_visit_date)}
+                              </span>
+                            )
+                          ) : (
+                            <span style={{ color: '#94a3b8', fontSize: 12.5 }}>Awaiting readiness</span>
+                          )}
+                        </td>
+
+                        {/* 6. Status Badge */}
+                        <td>
+                          <span style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 6,
+                            background: st.bg,
+                            color: st.color,
+                            border: `1px solid ${st.border}`,
+                            padding: '4px 12px',
+                            borderRadius: 20,
                             fontSize: 11.5,
                             fontWeight: 700,
                           }}>
                             <span style={{ width: 6, height: 6, borderRadius: '50%', background: st.dot }} />
                             {st.label}
                           </span>
-
-                          {site.linked_ticket_number && (
-                            <div style={{ marginTop: 4 }}>
-                              <button
-                                onClick={() => navigate(`/${role}/field-service/tickets`)}
-                                style={{
-                                  background: 'none',
-                                  border: 'none',
-                                  padding: 0,
-                                  fontSize: 11.5,
-                                  color: '#0284c7',
-                                  fontWeight: 600,
-                                  cursor: 'pointer',
-                                  textDecoration: 'underline',
-                                  fontFamily: 'monospace',
-                                }}
-                              >
-                                Ticket: {site.linked_ticket_number}
-                              </button>
-                            </div>
-                          )}
                         </td>
 
-                        {/* Actions */}
-                        <td style={{ padding: '14px 16px', textAlign: 'right' }}>
-                          <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+                        {/* 7. Actions Column */}
+                        <td style={{ textAlign: 'right' }}>
+                          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', alignItems: 'center' }}>
                             {site.status === 'OPEN' && (
                               <button
-                                onClick={() => handleOpenRaiseTicket(site)}
-                                style={{
-                                  background: PRIMARY,
-                                  color: '#fff',
-                                  border: 'none',
-                                  padding: '5px 12px',
-                                  borderRadius: 6,
-                                  fontSize: 12,
-                                  fontWeight: 600,
-                                  cursor: 'pointer',
+                                className="btn-primary"
+                                onClick={e => {
+                                  e.stopPropagation()
+                                  handleOpenRaiseTicket(site)
                                 }}
+                                style={{ padding: '6px 14px', fontSize: 12 }}
                               >
                                 + Raise Ticket
                               </button>
                             )}
 
                             <button
-                              onClick={() => setSelectedSite(site)}
-                              style={{
-                                background: '#fff',
-                                border: '1px solid #cbd5e1',
-                                color: '#334155',
-                                padding: '5px 10px',
-                                borderRadius: 6,
-                                fontSize: 12,
-                                cursor: 'pointer',
+                              className="btn-outline"
+                              onClick={e => {
+                                e.stopPropagation()
+                                navigate(`/${role}/field-service/open-sites/${site.id}`)
                               }}
+                              style={{ padding: '6px 12px', fontSize: 12 }}
                             >
-                              Details
+                              View Details →
                             </button>
-
-                            {site.status !== 'CLOSED' && (
-                              <button
-                                onClick={() => handleCloseSite(site)}
-                                style={{
-                                  background: '#fff',
-                                  border: '1px solid #cbd5e1',
-                                  color: '#64748b',
-                                  padding: '5px 8px',
-                                  borderRadius: 6,
-                                  fontSize: 12,
-                                  cursor: 'pointer',
-                                }}
-                                title="Close Site"
-                              >
-                                Close
-                              </button>
-                            )}
                           </div>
                         </td>
                       </tr>
@@ -541,166 +798,36 @@ export default function OpenSitesList({ role = 'manager' }) {
             </div>
           )}
         </div>
+      </div>
 
-        {/* ── Slide-Over / Details Modal for Landed Equipment ── */}
-        {selectedSite && (
+      {/* ── RAISE SERVICE TICKET MODAL ── */}
+      {raiseTicketModalSite && (
+        <div style={{
+          position: 'fixed',
+          inset: 0,
+          background: 'rgba(15, 23, 42, 0.5)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 9999,
+          padding: 16,
+        }}>
           <div style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(15, 23, 42, 0.5)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 9999,
+            background: '#fff',
+            borderRadius: 14,
+            width: '100%',
+            maxWidth: 540,
+            padding: 24,
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
           }}>
-            <div style={{
-              background: '#fff',
-              borderRadius: 14,
-              width: 650,
-              maxHeight: '85vh',
-              overflowY: 'auto',
-              padding: '24px',
-              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-                <div>
-                  <h3 style={{ margin: 0, fontSize: 18, color: PRIMARY, fontWeight: 700 }}>
-                    {selectedSite.site_number} • {selectedSite.site_name || 'Plant Site'}
-                  </h3>
-                  <div style={{ fontSize: 13, color: '#64748b', marginTop: 2 }}>
-                    Customer: <strong>{selectedSite.customer_name}</strong>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setSelectedSite(null)}
-                  style={{
-                    background: '#f1f5f9',
-                    border: 'none',
-                    width: 32,
-                    height: 32,
-                    borderRadius: '50%',
-                    cursor: 'pointer',
-                    fontWeight: 700,
-                    fontSize: 16,
-                  }}
-                >
-                  ×
-                </button>
-              </div>
+            <h3 style={{ margin: '0 0 6px', fontSize: 18, color: PRIMARY, fontWeight: 700 }}>
+              Raise Commissioning Field Service Ticket
+            </h3>
+            <p style={{ margin: '0 0 16px', fontSize: 13, color: '#64748b' }}>
+              Site: <strong>{raiseTicketModalSite.site_number}</strong> • Customer: <strong>{raiseTicketModalSite.customer_name}</strong>
+            </p>
 
-              {/* Site Details Card */}
-              <div style={{ background: '#f8fafc', padding: '14px 16px', borderRadius: 8, border: `1px solid ${BORDER}`, marginBottom: 20 }}>
-                <div style={{ fontSize: 12.5, color: '#334155', lineHeight: 1.6 }}>
-                  <div><strong>Address:</strong> {selectedSite.site_address || '—'}</div>
-                  <div><strong>City / Region:</strong> {selectedSite.site_city || '—'} ({selectedSite.region_display || selectedSite.region})</div>
-                  <div><strong>Contact:</strong> {selectedSite.contact_person || '—'} {selectedSite.contact_phone ? `(${selectedSite.contact_phone})` : ''}</div>
-                  {selectedSite.notes && <div><strong>Site Notes:</strong> {selectedSite.notes}</div>}
-                </div>
-              </div>
-
-              {/* Dispatches Rolled Up */}
-              <h4 style={{ margin: '0 0 10px', fontSize: 14, color: PRIMARY, fontWeight: 700 }}>
-                Rolled-Up Dispatches ({selectedSite.dispatches_details?.length || 0})
-              </h4>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 20 }}>
-                {(selectedSite.dispatches_details || []).map((bo, i) => (
-                  <span
-                    key={i}
-                    style={{
-                      background: '#e0f2fe',
-                      border: '1px solid #bae6fd',
-                      color: '#0369a1',
-                      padding: '4px 10px',
-                      borderRadius: 6,
-                      fontSize: 12,
-                      fontFamily: 'monospace',
-                      fontWeight: 600,
-                    }}
-                  >
-                    {bo.back_order_number} ({bo.status})
-                  </span>
-                ))}
-              </div>
-
-              {/* Products Landed Inventory */}
-              <h4 style={{ margin: '0 0 10px', fontSize: 14, color: PRIMARY, fontWeight: 700 }}>
-                Delivered Equipment Inventory ({selectedSite.products_summary?.length || 0})
-              </h4>
-              <div style={{ border: `1px solid ${BORDER}`, borderRadius: 8, overflow: 'hidden' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
-                  <thead>
-                    <tr style={{ background: '#f1f5f9', borderBottom: `1px solid ${BORDER}` }}>
-                      <th style={{ padding: '8px 12px', textAlign: 'left' }}>Item Description</th>
-                      <th style={{ padding: '8px 12px', textAlign: 'right' }}>Qty</th>
-                      <th style={{ padding: '8px 12px', textAlign: 'left' }}>Dispatch</th>
-                      <th style={{ padding: '8px 12px', textAlign: 'left' }}>Date</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(selectedSite.products_summary || []).map((p, i) => (
-                      <tr key={i} style={{ borderBottom: `1px solid ${BORDER}` }}>
-                        <td style={{ padding: '8px 12px', fontWeight: 500 }}>{p.description}</td>
-                        <td style={{ padding: '8px 12px', textAlign: 'right', fontWeight: 600, color: PRIMARY }}>
-                          {p.quantity} {p.unit}
-                        </td>
-                        <td style={{ padding: '8px 12px', fontFamily: 'monospace', color: '#64748b' }}>
-                          {p.back_order_number}
-                        </td>
-                        <td style={{ padding: '8px 12px', color: '#64748b' }}>
-                          {p.dispatch_date || '—'}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 20 }}>
-                <button
-                  onClick={() => setSelectedSite(null)}
-                  style={{
-                    padding: '8px 20px',
-                    background: PRIMARY,
-                    color: '#fff',
-                    border: 'none',
-                    borderRadius: 6,
-                    fontSize: 13,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  Close View
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ── Raise Service Ticket Modal ── */}
-        {raiseTicketModalSite && (
-          <div style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(15, 23, 42, 0.5)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 9999,
-          }}>
-            <div style={{
-              background: '#fff',
-              borderRadius: 14,
-              width: 540,
-              padding: '24px',
-              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
-            }}>
-              <h3 style={{ margin: '0 0 6px', fontSize: 18, color: PRIMARY, fontWeight: 700 }}>
-                Raise Field Service Ticket
-              </h3>
-              <p style={{ margin: '0 0 18px', fontSize: 13, color: '#64748b' }}>
-                Site: <strong>{raiseTicketModalSite.site_number}</strong> • Customer: <strong>{raiseTicketModalSite.customer_name}</strong>
-              </p>
-
+            <form onSubmit={handleConfirmRaiseTicket}>
               <div style={{ display: 'grid', gap: 14 }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                   <div>
@@ -710,15 +837,7 @@ export default function OpenSitesList({ role = 'manager' }) {
                     <select
                       value={ticketType}
                       onChange={e => setTicketType(e.target.value)}
-                      style={{
-                        width: '100%',
-                        padding: '8px 12px',
-                        border: `1.5px solid ${BORDER}`,
-                        borderRadius: 6,
-                        fontSize: 13,
-                        fontFamily: FONT,
-                        background: '#fff',
-                      }}
+                      className="filter-input"
                     >
                       <option value="INSTALLATION">Installation & Commissioning</option>
                       <option value="CALIBRATION">Calibration Visit</option>
@@ -735,15 +854,7 @@ export default function OpenSitesList({ role = 'manager' }) {
                     <select
                       value={ticketPriority}
                       onChange={e => setTicketPriority(e.target.value)}
-                      style={{
-                        width: '100%',
-                        padding: '8px 12px',
-                        border: `1.5px solid ${BORDER}`,
-                        borderRadius: 6,
-                        fontSize: 13,
-                        fontFamily: FONT,
-                        background: '#fff',
-                      }}
+                      className="filter-input"
                     >
                       <option value="LOW">Low</option>
                       <option value="MEDIUM">Medium</option>
@@ -753,30 +864,28 @@ export default function OpenSitesList({ role = 'manager' }) {
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 12 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                   <div>
                     <label style={{ fontSize: 12, fontWeight: 600, color: '#1e293b', display: 'block', marginBottom: 4 }}>
-                      Assign Field Engineer (Optional)
+                      Lead Field Engineer
                     </label>
                     <select
                       value={assignedEngineer}
-                      onChange={e => setAssignedEngineer(e.target.value)}
-                      style={{
-                        width: '100%',
-                        padding: '8px 12px',
-                        border: `1.5px solid ${BORDER}`,
-                        borderRadius: 6,
-                        fontSize: 13,
-                        fontFamily: FONT,
-                        background: '#fff',
+                      onChange={e => {
+                        const newId = e.target.value
+                        setAssignedEngineer(newId)
+                        setSecondaryEngineers(prev => prev.filter(x => String(x) !== String(newId)))
                       }}
+                      className="filter-input"
                     >
-                      <option value="">-- Unassigned (Assign Later) --</option>
+                      <option value="">-- Assign Later --</option>
                       {engineersList.map(eng => {
-                        const name = eng.full_name || eng.username || (eng.user ? `${eng.user.first_name} ${eng.user.last_name}` : `Engineer #${eng.id}`)
+                        const userId = eng.user || eng.user_detail?.id || eng.id
+                        const name = eng.user_detail?.full_name || eng.username || `Engineer #${userId}`
+                        const skill = SKILL_LEVELS[eng.skill_level]?.label || eng.skill_level || ''
                         return (
-                          <option key={eng.id} value={eng.user?.id || eng.user_id || eng.user}>
-                            {name} ({eng.primary_region})
+                          <option key={eng.id} value={userId}>
+                            {name} ({skill})
                           </option>
                         )
                       })}
@@ -785,80 +894,323 @@ export default function OpenSitesList({ role = 'manager' }) {
 
                   <div>
                     <label style={{ fontSize: 12, fontWeight: 600, color: '#1e293b', display: 'block', marginBottom: 4 }}>
-                      Target SLA / Visit Date
+                      SLA Target Date
                     </label>
                     <input
                       type="date"
                       value={slaDeadline}
                       onChange={e => setSlaDeadline(e.target.value)}
-                      style={{
-                        width: '100%',
-                        padding: '8px 12px',
-                        border: `1.5px solid ${BORDER}`,
-                        borderRadius: 6,
-                        fontSize: 13,
-                        fontFamily: FONT,
-                      }}
+                      className="filter-input"
+                    />
+                  </div>
+                </div>
+
+                {/* Supporting Engineers (Secondary) */}
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                    <label style={{ fontSize: 12, fontWeight: 600, color: '#1e293b' }}>
+                      Supporting Team Members (Optional)
+                    </label>
+                    <span style={{ fontSize: 11, color: '#64748b', fontWeight: 600 }}>
+                      {secondaryEngineers.length} selected
+                    </span>
+                  </div>
+                  <div style={{ maxHeight: 120, overflowY: 'auto', border: `1px solid ${BORDER}`, borderRadius: 6, padding: '6px 10px', background: '#f8fafc', display: 'flex', flexDirection: 'column', gap: 5 }}>
+                    {engineersList
+                      .filter(eng => String(eng.user || eng.user_detail?.id || eng.id) !== String(assignedEngineer))
+                      .map(eng => {
+                        const userId = eng.user || eng.user_detail?.id || eng.id
+                        const isChecked = secondaryEngineers.some(x => String(x) === String(userId))
+                        const name = eng.user_detail?.full_name || eng.username || `Engineer #${userId}`
+                        const skill = SKILL_LEVELS[eng.skill_level]?.label || eng.skill_level || ''
+                        return (
+                          <label
+                            key={eng.id}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 8,
+                              fontSize: 12,
+                              cursor: 'pointer',
+                              padding: '3px 6px',
+                              borderRadius: 4,
+                              background: isChecked ? '#eff6ff' : '#fff',
+                              border: `1px solid ${isChecked ? '#bfdbfe' : '#e2e8f0'}`,
+                              color: isChecked ? '#1d4ed8' : '#334155',
+                            }}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={e => {
+                                if (e.target.checked) {
+                                  setSecondaryEngineers(prev => [...prev, userId])
+                                } else {
+                                  setSecondaryEngineers(prev => prev.filter(x => String(x) !== String(userId)))
+                                }
+                              }}
+                            />
+                            <span style={{ fontWeight: isChecked ? 600 : 400 }}>{name}</span>
+                            <span style={{ fontSize: 11, color: '#64748b', marginLeft: 'auto' }}>
+                              {eng.primary_region || 'WEST'} · {skill}
+                            </span>
+                          </label>
+                        )
+                      })}
+                    {engineersList.filter(eng => String(eng.user || eng.user_detail?.id || eng.id) !== String(assignedEngineer)).length === 0 && (
+                      <div style={{ fontSize: 11, color: '#94a3b8', textAlign: 'center', padding: '6px 0' }}>
+                        No additional engineers available to assign.
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: '#1e293b', display: 'block', marginBottom: 4 }}>
+                    Problem / Scope Description *
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={ticketDescription}
+                    onChange={e => setTicketDescription(e.target.value)}
+                    className="filter-input"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20 }}>
+                <button
+                  type="button"
+                  onClick={() => setRaiseTicketModalSite(null)}
+                  className="btn-outline"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submittingTicket}
+                  className="btn-primary"
+                >
+                  {submittingTicket ? 'Raising Ticket...' : 'Confirm & Raise Ticket'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ── REGISTER OPEN SITE MODAL ── */}
+      {showCreateModal && (
+        <div style={{
+          position: 'fixed',
+          inset: 0,
+          background: 'rgba(15, 23, 42, 0.5)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 9999,
+          padding: 16,
+        }}>
+          <div style={{
+            background: '#fff',
+            borderRadius: 14,
+            width: '100%',
+            maxWidth: 620,
+            maxHeight: '90vh',
+            overflowY: 'auto',
+            padding: 24,
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
+          }}>
+            <h3 style={{ margin: '0 0 6px', fontSize: 18, color: PRIMARY, fontWeight: 700 }}>
+              Register Commissioning Site
+            </h3>
+            <p style={{ margin: '0 0 16px', fontSize: 13, color: '#64748b' }}>
+              Add a customer plant site requiring on-site installation, testing, or commissioning.
+            </p>
+
+            <form onSubmit={handleCreateSite}>
+              <div style={{ display: 'grid', gap: 14 }}>
+                {/* Customer search select */}
+                <div>
+                  <CustomerSearchSelect
+                    value={createForm.customer}
+                    onChange={(custId, customer) => {
+                      setCreateForm(prev => ({
+                        ...prev,
+                        customer: custId,
+                        site_name: prev.site_name || (customer ? `${customer.company_name} Plant` : ''),
+                        site_city: customer?.city || prev.site_city,
+                        site_address: customer?.address || prev.site_address,
+                        region: customer?.region || prev.region || 'WEST',
+                        contact_person: customer?.contact_person || prev.contact_person,
+                        contact_email: customer?.email || prev.contact_email,
+                        contact_phone: customer?.phone || prev.contact_phone,
+                      }))
+                    }}
+                    required
+                  />
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 12 }}>
+                  <div>
+                    <label style={{ fontSize: 12, fontWeight: 600, color: '#1e293b', display: 'block', marginBottom: 4 }}>
+                      Plant / Site Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Unit 4 Thermal Plant"
+                      value={createForm.site_name}
+                      onChange={e => setCreateForm({ ...createForm, site_name: e.target.value })}
+                      className="filter-input"
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ fontSize: 12, fontWeight: 600, color: '#1e293b', display: 'block', marginBottom: 4 }}>
+                      Region *
+                    </label>
+                    <select
+                      value={createForm.region}
+                      onChange={e => setCreateForm({ ...createForm, region: e.target.value })}
+                      className="filter-input"
+                    >
+                      {REGIONS.map(r => (
+                        <option key={r} value={r}>{r}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                  <div>
+                    <label style={{ fontSize: 12, fontWeight: 600, color: '#1e293b', display: 'block', marginBottom: 4 }}>
+                      Site City
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Pune, Dadri"
+                      value={createForm.site_city}
+                      onChange={e => setCreateForm({ ...createForm, site_city: e.target.value })}
+                      className="filter-input"
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ fontSize: 12, fontWeight: 600, color: '#1e293b', display: 'block', marginBottom: 4 }}>
+                      Target Visit Date
+                    </label>
+                    <input
+                      type="date"
+                      value={createForm.target_visit_date}
+                      onChange={e => setCreateForm({ ...createForm, target_visit_date: e.target.value })}
+                      className="filter-input"
                     />
                   </div>
                 </div>
 
                 <div>
                   <label style={{ fontSize: 12, fontWeight: 600, color: '#1e293b', display: 'block', marginBottom: 4 }}>
-                    Scope / Problem Description *
+                    Detailed Site Address *
                   </label>
                   <textarea
-                    rows={3}
-                    value={ticketDescription}
-                    onChange={e => setTicketDescription(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '8px 12px',
-                      border: `1.5px solid ${BORDER}`,
-                      borderRadius: 6,
-                      fontSize: 13,
-                      fontFamily: FONT,
-                    }}
+                    rows={2}
+                    required
+                    placeholder="Plot / Survey No., Industrial Area, Landmark..."
+                    value={createForm.site_address}
+                    onChange={e => setCreateForm({ ...createForm, site_address: e.target.value })}
+                    className="filter-input"
+                  />
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+                  <div>
+                    <label style={{ fontSize: 12, fontWeight: 600, color: '#1e293b', display: 'block', marginBottom: 4 }}>
+                      Site Contact Person
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Contact Name"
+                      value={createForm.contact_person}
+                      onChange={e => setCreateForm({ ...createForm, contact_person: e.target.value })}
+                      className="filter-input"
+                    />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: 12, fontWeight: 600, color: '#1e293b', display: 'block', marginBottom: 4 }}>
+                      Contact Phone
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="+91 98..."
+                      value={createForm.contact_phone}
+                      onChange={e => setCreateForm({ ...createForm, contact_phone: e.target.value })}
+                      className="filter-input"
+                    />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: 12, fontWeight: 600, color: '#1e293b', display: 'block', marginBottom: 4 }}>
+                      Contact Email
+                    </label>
+                    <input
+                      type="email"
+                      placeholder="user@plant.com"
+                      value={createForm.contact_email}
+                      onChange={e => setCreateForm({ ...createForm, contact_email: e.target.value })}
+                      className="filter-input"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: '#1e293b', display: 'block', marginBottom: 4 }}>
+                    Equipment / Products Landed on Site (One per line)
+                  </label>
+                  <textarea
+                    rows={2}
+                    placeholder="e.g. SWAS Conditioning Panel Unit 4&#10;CEMS Flue Gas Analyzer SCN-1014"
+                    value={createForm.equipment_lines}
+                    onChange={e => setCreateForm({ ...createForm, equipment_lines: e.target.value })}
+                    className="filter-input"
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: '#1e293b', display: 'block', marginBottom: 4 }}>
+                    Readiness / Logistics Notes
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Civil foundation ready, awaiting safety gate pass"
+                    value={createForm.notes}
+                    onChange={e => setCreateForm({ ...createForm, notes: e.target.value })}
+                    className="filter-input"
                   />
                 </div>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 22 }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20 }}>
                 <button
-                  onClick={() => setRaiseTicketModalSite(null)}
-                  style={{
-                    padding: '8px 16px',
-                    background: '#fff',
-                    border: `1px solid ${BORDER}`,
-                    borderRadius: 6,
-                    fontSize: 13,
-                    cursor: 'pointer',
-                  }}
+                  type="button"
+                  onClick={() => setShowCreateModal(false)}
+                  className="btn-outline"
                 >
                   Cancel
                 </button>
                 <button
-                  onClick={handleConfirmRaiseTicket}
-                  disabled={submittingTicket}
-                  style={{
-                    padding: '8px 22px',
-                    background: PRIMARY,
-                    color: '#fff',
-                    border: 'none',
-                    borderRadius: 6,
-                    fontSize: 13,
-                    fontWeight: 600,
-                    cursor: submittingTicket ? 'not-allowed' : 'pointer',
-                  }}
+                  type="submit"
+                  disabled={creatingSite}
+                  className="btn-primary"
                 >
-                  {submittingTicket ? 'Creating Ticket...' : 'Confirm & Raise Ticket'}
+                  {creatingSite ? 'Registering...' : 'Register Site'}
                 </button>
               </div>
-            </div>
+            </form>
           </div>
-        )}
+        </div>
+      )}
 
-      </div>
     </div>
   )
 }

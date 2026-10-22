@@ -129,12 +129,21 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
   }
 
   const handleSaveVisitDetails = async () => {
+    const manDaysNum = parseFloat(visit.man_days_consumed)
+    if (!isNaN(manDaysNum)) {
+      if (manDaysNum > 1.5) {
+        return alert('A single visit log cannot exceed 1.5 man-days (max 12 hours). For multi-day site deployments, please log each day as a separate visit log.')
+      }
+      if (manDaysNum < 0.25) {
+        return alert('Man-days must be at least 0.25 (2 hours).')
+      }
+    }
     setSaving(true)
     try {
       const res = await api.patch(`/field-service/visits/${id}/`, {
         work_performed: visit.work_performed,
         technical_findings: visit.technical_findings,
-        man_days_consumed: visit.man_days_consumed,
+        man_days_consumed: manDaysNum,
         travel_hours: visit.travel_hours,
         travel_cost: visit.travel_cost,
         other_expenses: visit.other_expenses,
@@ -145,22 +154,29 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
       setVisit(res.data)
       alert('Visit details saved successfully!')
     } catch (err) {
-      alert('Failed to save visit details')
+      alert(err.response?.data?.man_days_consumed?.[0] || 'Failed to save visit details')
     } finally {
       setSaving(false)
     }
   }
 
   const handleSubmitVisit = async () => {
-    if (!visit.man_days_consumed || parseFloat(visit.man_days_consumed) <= 0) {
+    const manDaysNum = parseFloat(visit.man_days_consumed)
+    if (!visit.man_days_consumed || isNaN(manDaysNum) || manDaysNum <= 0) {
       return alert('Please enter actual man-days consumed before submitting.')
+    }
+    if (manDaysNum > 1.5) {
+      return alert('A single visit log cannot exceed 1.5 man-days (max 12 hours). For multi-day site deployments, please log each day as a separate visit log.')
+    }
+    if (manDaysNum < 0.25) {
+      return alert('Man-days must be at least 0.25 (2 hours).')
     }
     try {
       await api.post(`/field-service/visits/${id}/submit/`)
       alert('Visit log submitted for manager review!')
       fetchVisit()
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to submit visit')
+      alert(err.response?.data?.error || err.response?.data?.detail || 'Failed to submit visit')
     }
   }
 
@@ -229,14 +245,36 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
 
   // Adding flagged requirement (on-site need)
   const handleAddRequirement = async () => {
-    if (!reqForm.part_or_item_name.trim()) {
+    const itemName = (reqForm.part_or_item_name || '').trim()
+    if (!itemName) {
       return alert('Please enter part or item name')
     }
     setSubmittingReq(true)
     try {
+      const urgencyMap = {
+        NORMAL: 'NORMAL',
+        URGENT: 'HIGH',
+        CRITICAL_STOPPAGE: 'CRITICAL',
+        LOW: 'LOW',
+        HIGH: 'HIGH',
+        CRITICAL: 'CRITICAL',
+      }
+      const mappedUrgency = urgencyMap[reqForm.urgency] || 'NORMAL'
+
       await api.post('/field-service/requirements/', {
         visit: id,
-        ...reqForm,
+        description: itemName,
+        part_or_item_name: itemName,
+        part_no: reqForm.part_number || '',
+        part_number: reqForm.part_number || '',
+        requirement_type: reqForm.req_type || 'SPARE',
+        req_type: reqForm.req_type || 'SPARE',
+        quantity: parseFloat(reqForm.quantity) || 1,
+        unit: 'NOS',
+        urgency: mappedUrgency,
+        reason: reqForm.reason_needed || '',
+        reason_needed: reqForm.reason_needed || '',
+        estimated_unit_cost: parseFloat(reqForm.estimated_unit_cost) || 0,
       })
       setShowAddReqModal(false)
       setReqForm({
@@ -252,7 +290,17 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
       setRequirements(reqRes.data?.results || reqRes.data || [])
       alert('Requirement successfully flagged for manager review!')
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to submit requirement')
+      console.error('Failed to submit requirement:', err)
+      const errData = err.response?.data
+      let errMsg = 'Failed to submit requirement'
+      if (typeof errData === 'string') {
+        errMsg = errData
+      } else if (errData && typeof errData === 'object') {
+        errMsg = Object.entries(errData)
+          .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`)
+          .join('\n')
+      }
+      alert(errMsg)
     } finally {
       setSubmittingReq(false)
     }
@@ -270,6 +318,7 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
     setSubmittingReq(true)
     try {
       const res = await api.post(`/field-service/requirements/${selectedReqForReview.id}/decide/`, {
+        decision: decideAction,
         action: decideAction,
         manager_notes: managerNotes,
       })
@@ -277,15 +326,26 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
       const reqRes = await api.get('/field-service/requirements/', { params: { visit: id } })
       setRequirements(reqRes.data?.results || reqRes.data || [])
 
-      if (decideAction === 'APPROVE_BILLABLE' && res.data.enquiry?.id) {
-        if (window.confirm(`Approved as Billable! Service Enquiry ${res.data.enquiry.enquiry_number} has been auto-created.\n\nDo you want to navigate to the new Service Enquiry now?`)) {
-          navigate(`/${role}/field-service/enquiries/${res.data.enquiry.id}`)
+      const spawnedEnquiry = res.data?.enquiry || res.data?.service_enquiry
+      if (decideAction === 'APPROVE_BILLABLE' && spawnedEnquiry?.id) {
+        if (window.confirm(`Approved as Billable! Service Enquiry ${spawnedEnquiry.enquiry_number} has been auto-created.\n\nDo you want to navigate to the new Service Enquiry now?`)) {
+          navigate(`/${role}/field-service/enquiries/${spawnedEnquiry.id}`)
         }
       } else {
-        alert(res.data.detail || 'Requirement decision recorded.')
+        alert(res.data?.message || res.data?.detail || 'Requirement decision recorded.')
       }
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to record decision')
+      console.error('Failed to record decision:', err)
+      const errData = err.response?.data
+      let errMsg = 'Failed to record decision'
+      if (typeof errData === 'string') {
+        errMsg = errData
+      } else if (errData && typeof errData === 'object') {
+        errMsg = Object.entries(errData)
+          .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`)
+          .join('\n')
+      }
+      alert(errMsg)
     } finally {
       setSubmittingReq(false)
     }
@@ -305,25 +365,80 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
   return (
     <div style={{ fontFamily: FONT, color: '#1e293b' }}>
       {/* Top Bar */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-        <button
-          onClick={() => navigate(`${basePath}/visits`)}
-          style={{
-            background: 'none',
-            border: 'none',
-            color: '#1a7fd4',
-            fontSize: 13,
-            fontWeight: 600,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-          }}
-        >
-          ← Back to Visits List
-        </button>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <button
+            onClick={() => navigate(`${basePath}/visits`)}
+            title="Back to Visits List"
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: 9,
+              border: '1.5px solid #e5e7eb',
+              background: '#fff',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
+              transition: 'all 0.15s',
+              flexShrink: 0,
+            }}
+            onMouseEnter={e => {
+              e.currentTarget.style.borderColor = '#cbd5e1'
+              e.currentTarget.style.background = '#f8fafc'
+            }}
+            onMouseLeave={e => {
+              e.currentTarget.style.borderColor = '#e5e7eb'
+              e.currentTarget.style.background = '#fff'
+            }}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M19 12H5M12 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: PRIMARY }}>{visit.visit_number}</h1>
+            <span
+              style={{
+                background: st.bg,
+                color: st.color,
+                padding: '4px 12px',
+                borderRadius: 20,
+                fontSize: 12,
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              <span style={{ width: 6, height: 6, borderRadius: '50%', background: st.dot || st.color }} />
+              {st.label}
+            </span>
+          </div>
+        </div>
 
         <div style={{ display: 'flex', gap: 10 }}>
+          <button
+            onClick={() => window.print()}
+            style={{
+              background: '#fff',
+              border: `1.5px solid ${BORDER}`,
+              borderRadius: 8,
+              padding: '8px 16px',
+              fontSize: 12,
+              fontWeight: 600,
+              color: PRIMARY,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+            }}
+          >
+            Print Visit Report
+          </button>
+
           {!isReadOnly && (
             <button
               onClick={handleSaveVisitDetails}
@@ -342,78 +457,28 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
             </button>
           )}
 
-          {(visit.status === 'DRAFT' || visit.status === 'REJECTED') && (
+          {visit.ticket && (
             <button
-              onClick={handleSubmitVisit}
+              onClick={() => navigate(`${basePath}/visits/new?createForTicket=${visit.ticket}`)}
               style={{
-                background: PRIMARY,
-                color: '#fff',
-                border: 'none',
+                background: '#fff',
+                color: PRIMARY,
+                border: `1px solid ${BORDER}`,
                 borderRadius: 8,
-                padding: '8px 16px',
+                padding: '8px 14px',
                 fontSize: 12,
-                fontWeight: 700,
+                fontWeight: 600,
                 cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
               }}
             >
-              Submit for Manager Approval
+              <span>➕ Log Another Day Visit</span>
             </button>
-          )}
-
-          {role === 'manager' && visit.status === 'SUBMITTED' && (
-            <>
-              <button
-                onClick={handleApprove}
-                style={{
-                  background: '#0a9e6e',
-                  color: '#fff',
-                  border: 'none',
-                  borderRadius: 8,
-                  padding: '8px 16px',
-                  fontSize: 12,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
-              >
-                ✓ Approve Visit & Decrement Contract
-              </button>
-              <button
-                onClick={() => setShowRejectModal(true)}
-                style={{
-                  background: '#fef2f2',
-                  color: '#dc2626',
-                  border: '1px solid #fecaca',
-                  borderRadius: 8,
-                  padding: '8px 14px',
-                  fontSize: 12,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
-              >
-                Reject…
-              </button>
-            </>
           )}
         </div>
       </div>
-
-      {/* Rejection Banner if rejected */}
-      {visit.status === 'REJECTED' && (
-        <div style={{ background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: 10, padding: '14px 20px', marginBottom: 20 }}>
-          <div style={{ fontWeight: 700, color: '#dc2626', fontSize: 13 }}>⚠️ VISIT LOG WAS REJECTED BY MANAGER</div>
-          <div style={{ fontSize: 13, color: '#991b1b', marginTop: 4 }}>Reason: {visit.rejection_reason || 'Please correct details.'}</div>
-        </div>
-      )}
-
-      {/* Approval Banner if approved */}
-      {visit.status === 'APPROVED' && (
-        <div style={{ background: '#e6fff5', border: '1px solid #86efac', borderRadius: 10, padding: '14px 20px', marginBottom: 20 }}>
-          <div style={{ fontWeight: 700, color: '#0a9e6e', fontSize: 13 }}>✓ VISIT LOG APPROVED & VERIFIED</div>
-          <div style={{ fontSize: 13, color: '#166534', marginTop: 4 }}>
-            Approved by {visit.approved_by_name || 'Manager'} on {fmtDateTime(visit.approved_at)}. Contract man-days decremented.
-          </div>
-        </div>
-      )}
 
       {/* Visit Header Card */}
       <div style={{ background: '#fff', borderRadius: 14, border: `1px solid ${BORDER}`, padding: '24px 28px', marginBottom: 24 }}>
@@ -443,8 +508,36 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
             <div style={{ fontSize: 15, fontWeight: 600, color: '#334155', marginTop: 6 }}>
               Client: {visit.customer_name} | Ticket: <strong>{visit.ticket_number}</strong>
             </div>
-            <div style={{ fontSize: 13, color: '#64748b', marginTop: 2 }}>
-              Engineer: <strong>{visit.engineer_name}</strong> | Contract: {visit.contract_number || 'Ad-hoc'}
+            <div style={{ fontSize: 13, color: '#64748b', marginTop: 4, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+              <span>Engineer: <strong style={{ color: '#1e293b' }}>{visit.engineer_name || 'Unassigned'}</strong></span>
+              {visit.secondary_engineers_detail && visit.secondary_engineers_detail.length > 0 && (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <span style={{ color: '#cbd5e1' }}>•</span>
+                  <span style={{ color: '#64748b' }}>Supporting:</span>
+                  {visit.secondary_engineers_detail.map(sec => (
+                    <span
+                      key={sec.id}
+                      style={{
+                        background: '#e0f2fe',
+                        color: '#0369a1',
+                        border: '1px solid #bae6fd',
+                        borderRadius: 12,
+                        padding: '1px 8px',
+                        fontSize: 11,
+                        fontWeight: 600,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 3,
+                      }}
+                    >
+                      <span style={{ color: '#0284c7', fontSize: 10 }}>●</span>
+                      {sec.full_name || sec.username}
+                    </span>
+                  ))}
+                </span>
+              )}
+              <span style={{ color: '#cbd5e1' }}>|</span>
+              <span>Contract: {visit.contract_number || 'Ad-hoc'}</span>
             </div>
           </div>
 
@@ -538,17 +631,77 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
         {/* Effort & Expenses Grid */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 14, marginTop: 20, paddingTop: 16, borderTop: `1px solid ${BORDER}` }}>
           <div>
-            <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', display: 'block', marginBottom: 4 }}>
-              Man-Days Consumed *
-            </label>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+              <label style={{ fontSize: 12, fontWeight: 600, color: '#475569' }}>
+                Man-Days Consumed * (Max 1.5)
+              </label>
+              <span style={{ fontSize: 11, color: '#64748b' }}>
+                ≈ {Math.round((parseFloat(visit.man_days_consumed) || 0) * 8)} hrs
+              </span>
+            </div>
             <input
               type="number"
               step="0.25"
+              min="0.25"
+              max="1.5"
               disabled={isReadOnly}
               value={visit.man_days_consumed || 0}
               onChange={e => setVisit({ ...visit, man_days_consumed: e.target.value })}
-              style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: `1px solid ${BORDER}`, fontSize: 13, boxSizing: 'border-box' }}
+              style={{
+                width: '100%',
+                padding: '8px 10px',
+                borderRadius: 6,
+                border: `1px solid ${parseFloat(visit.man_days_consumed) > 1.5 ? '#ef4444' : BORDER}`,
+                fontSize: 13,
+                boxSizing: 'border-box',
+              }}
             />
+            {!isReadOnly && (
+              <div style={{ display: 'flex', gap: 4, marginTop: 6, flexWrap: 'wrap' }}>
+                {[
+                  { value: 0.5, label: '0.5d (4h)' },
+                  { value: 1.0, label: '1.0d (8h)' },
+                  { value: 1.25, label: '1.25d (10h)' },
+                  { value: 1.5, label: '1.5d (12h)' },
+                ].map(p => {
+                  const isSelected = parseFloat(visit.man_days_consumed) === p.value
+                  return (
+                    <button
+                      key={p.value}
+                      type="button"
+                      onClick={() => setVisit({ ...visit, man_days_consumed: p.value })}
+                      style={{
+                        padding: '2px 6px',
+                        borderRadius: 4,
+                        fontSize: 10.5,
+                        fontWeight: isSelected ? 700 : 500,
+                        border: isSelected ? '1px solid #0284c7' : '1px solid #cbd5e1',
+                        background: isSelected ? '#e0f2fe' : '#f8fafc',
+                        color: isSelected ? '#0369a1' : '#475569',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {p.label}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+            {parseFloat(visit.man_days_consumed) > 1.5 && (
+              <div style={{
+                marginTop: 6,
+                padding: '6px 10px',
+                borderRadius: 6,
+                background: '#fef2f2',
+                border: '1px solid #fecaca',
+                color: '#b91c1c',
+                fontSize: 11,
+                fontWeight: 600,
+                lineHeight: 1.3,
+              }}>
+                ⚠️ Max 1.5 man-days (12 hours) allowed per visit log. For multi-day site deployments, create a separate visit log for each day.
+              </div>
+            )}
           </div>
 
           <div>
@@ -629,12 +782,12 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
               <thead>
-                <tr style={{ background: '#f8fafc', borderBottom: `1px solid ${BORDER}`, textAlign: 'left', color: '#64748b', fontSize: 11, textTransform: 'uppercase' }}>
-                  <th style={{ padding: '10px 14px' }}>Tag #</th>
-                  <th style={{ padding: '10px 14px' }}>Analyzer Type</th>
-                  <th style={{ padding: '10px 14px' }}>Serial Number</th>
-                  <th style={{ padding: '10px 14px' }}>Calibration Status</th>
-                  <th style={{ padding: '10px 14px' }}>Remarks / Readings</th>
+                <tr style={{ background: PRIMARY, color: '#e2e8f0', textAlign: 'left', fontSize: 11.5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  <th style={{ padding: '12px 14px', borderRadius: '8px 0 0 0', fontWeight: 600 }}>Tag #</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>Analyzer Type</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>Serial Number</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>Calibration Status</th>
+                  <th style={{ padding: '12px 14px', borderRadius: '0 8px 0 0', fontWeight: 600 }}>Remarks / Readings</th>
                 </tr>
               </thead>
               <tbody>
@@ -704,12 +857,12 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
               <thead>
-                <tr style={{ background: '#f8fafc', borderBottom: `1px solid ${BORDER}`, textAlign: 'left', color: '#64748b', fontSize: 11, textTransform: 'uppercase' }}>
-                  <th style={{ padding: '10px 14px' }}>Part #</th>
-                  <th style={{ padding: '10px 14px' }}>Description</th>
-                  <th style={{ padding: '10px 14px' }}>Quantity</th>
-                  <th style={{ padding: '10px 14px' }}>Unit Cost</th>
-                  <th style={{ padding: '10px 14px' }}>Billing Classification</th>
+                <tr style={{ background: PRIMARY, color: '#e2e8f0', textAlign: 'left', fontSize: 11.5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  <th style={{ padding: '12px 14px', borderRadius: '8px 0 0 0', fontWeight: 600 }}>Part #</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>Description</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>Quantity</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>Unit Cost</th>
+                  <th style={{ padding: '12px 14px', borderRadius: '0 8px 0 0', fontWeight: 600 }}>Billing Classification</th>
                 </tr>
               </thead>
               <tbody>
@@ -790,36 +943,41 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
               <thead>
-                <tr style={{ background: '#f8fafc', borderBottom: `1px solid ${BORDER}`, textAlign: 'left', color: '#64748b', fontSize: 11, textTransform: 'uppercase' }}>
-                  <th style={{ padding: '10px 14px' }}>Req #</th>
-                  <th style={{ padding: '10px 14px' }}>Item & Type</th>
-                  <th style={{ padding: '10px 14px' }}>Part #</th>
-                  <th style={{ padding: '10px 14px' }}>Qty</th>
-                  <th style={{ padding: '10px 14px' }}>Urgency</th>
-                  <th style={{ padding: '10px 14px' }}>Reason / Notes</th>
-                  <th style={{ padding: '10px 14px' }}>Review Status</th>
-                  <th style={{ padding: '10px 14px' }}>Follow-Up Enquiry</th>
-                  <th style={{ padding: '10px 14px', textAlign: 'right' }}>Action</th>
+                <tr style={{ background: PRIMARY, color: '#e2e8f0', textAlign: 'left', fontSize: 11.5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  <th style={{ padding: '12px 14px', borderRadius: '8px 0 0 0', fontWeight: 600 }}>Req #</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>Item & Type</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>Part #</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>Qty</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>Urgency</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>Reason / Notes</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>Review Status</th>
+                  <th style={{ padding: '12px 14px', fontWeight: 600 }}>Follow-Up Enquiry</th>
+                  <th style={{ padding: '12px 14px', textAlign: 'right', borderRadius: '0 8px 0 0', fontWeight: 600 }}>Action</th>
                 </tr>
               </thead>
               <tbody>
                 {requirements.map((req) => {
-                  const stConfig = REQUIREMENT_STATUS[req.status] || { bg: '#f1f5f9', color: '#475569', label: req.status }
-                  const typeLabel = REQUIREMENT_TYPES[req.req_type] || req.req_type
+                  const stConfig = REQUIREMENT_STATUS[req.status] || { bg: '#f1f5f9', color: '#475569', label: req.status_display || req.status }
+                  const typeKey = req.requirement_type || req.req_type
+                  const typeLabel = req.requirement_type_display || req.req_type_display || REQUIREMENT_TYPES[typeKey] || typeKey
                   const isManager = role === 'manager'
                   const canReview = isManager && ['RAISED', 'UNDER_REVIEW', 'INFO_REQUESTED'].includes(req.status)
+                  const enquiryId = req.created_service_enquiry || req.service_enquiry_id
+                  const enquiryNumber = req.service_enquiry_number || req.spawned_enquiry_number
+                  const isCritical = ['CRITICAL', 'CRITICAL_STOPPAGE'].includes(req.urgency)
+                  const isUrgent = ['HIGH', 'URGENT'].includes(req.urgency)
 
                   return (
                     <tr key={req.id} style={{ borderBottom: `1px solid ${BORDER}` }}>
                       <td style={{ padding: '10px 14px', fontWeight: 700, color: PRIMARY, fontSize: 12 }}>
-                        {req.req_number}
+                        {req.req_number || req.requirement_number}
                       </td>
                       <td style={{ padding: '10px 14px' }}>
-                        <div style={{ fontWeight: 600, color: PRIMARY }}>{req.part_or_item_name}</div>
+                        <div style={{ fontWeight: 600, color: PRIMARY }}>{req.part_or_item_name || req.description}</div>
                         <span style={{ fontSize: 11, color: '#64748b' }}>{typeLabel}</span>
                       </td>
                       <td style={{ padding: '10px 14px', color: '#64748b', fontSize: 12 }}>
-                        {req.part_number || '—'}
+                        {req.part_number || req.part_no || '—'}
                       </td>
                       <td style={{ padding: '10px 14px', fontWeight: 600 }}>
                         {req.quantity}
@@ -831,25 +989,23 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
                             fontWeight: 700,
                             padding: '2px 8px',
                             borderRadius: 10,
-                            background:
-                              req.urgency === 'CRITICAL_STOPPAGE'
-                                ? '#fef2f2'
-                                : req.urgency === 'URGENT'
-                                ? '#fff7ed'
-                                : '#f1f5f9',
-                            color:
-                              req.urgency === 'CRITICAL_STOPPAGE'
-                                ? '#dc2626'
-                                : req.urgency === 'URGENT'
-                                ? '#ea580c'
-                                : '#475569',
+                            background: isCritical
+                              ? '#fef2f2'
+                              : isUrgent
+                              ? '#fff7ed'
+                              : '#f1f5f9',
+                            color: isCritical
+                              ? '#dc2626'
+                              : isUrgent
+                              ? '#ea580c'
+                              : '#475569',
                           }}
                         >
                           {req.urgency_display || req.urgency}
                         </span>
                       </td>
                       <td style={{ padding: '10px 14px', color: '#475569', maxWidth: 220, fontSize: 12 }}>
-                        <div>{req.reason_needed}</div>
+                        <div>{req.reason_needed || req.reason}</div>
                         {req.manager_notes && (
                           <div style={{ fontSize: 11, color: '#0369a1', marginTop: 4, background: '#f0f9ff', padding: '2px 6px', borderRadius: 4 }}>
                             <strong>Manager Note:</strong> {req.manager_notes}
@@ -872,9 +1028,9 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
                         </span>
                       </td>
                       <td style={{ padding: '10px 14px' }}>
-                        {req.created_service_enquiry ? (
+                        {enquiryId ? (
                           <button
-                            onClick={() => navigate(`/${role}/field-service/enquiries/${req.created_service_enquiry}`)}
+                            onClick={() => navigate(`/${role}/field-service/enquiries/${enquiryId}`)}
                             style={{
                               background: '#f3e8ff',
                               color: '#7e22ce',
@@ -889,7 +1045,7 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
                               gap: 4,
                             }}
                           >
-                            <span>⚡</span> {req.service_enquiry_number || 'View Enquiry'}
+                            {enquiryNumber || 'View Enquiry'}
                           </button>
                         ) : (
                           <span style={{ color: '#94a3b8', fontSize: 12 }}>—</span>
@@ -956,11 +1112,11 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
               style={{ width: '100%', padding: 9, borderRadius: 6, border: `1px solid ${BORDER}`, fontSize: 13, boxSizing: 'border-box' }}
             >
               <option value="">Select rating...</option>
-              <option value="5">★★★★★ (5 Stars - Excellent)</option>
-              <option value="4">★★★★☆ (4 Stars - Good)</option>
-              <option value="3">★★★☆☆ (3 Stars - Satisfactory)</option>
-              <option value="2">★★☆☆☆ (2 Stars - Needs Improvement)</option>
-              <option value="1">★☆☆☆☆ (1 Star - Poor)</option>
+              <option value="5">5 Stars (Excellent)</option>
+              <option value="4">4 Stars (Good)</option>
+              <option value="3">3 Stars (Satisfactory)</option>
+              <option value="2">2 Stars (Needs Improvement)</option>
+              <option value="1">1 Star (Poor)</option>
             </select>
           </div>
         </div>
@@ -1160,7 +1316,7 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
                 onClick={() => setShowAddReqModal(false)}
                 style={{ background: 'none', border: 'none', fontSize: 18, cursor: 'pointer', color: '#64748b' }}
               >
-                ✕
+                &times;
               </button>
             </div>
 
@@ -1273,27 +1429,27 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
               <div>
                 <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: PRIMARY }}>Commercial Review & Decision</h3>
-                <span style={{ fontSize: 12, color: '#64748b' }}>Requirement: {selectedReqForReview.req_number}</span>
+                <span style={{ fontSize: 12, color: '#64748b' }}>Requirement: {selectedReqForReview.req_number || selectedReqForReview.requirement_number}</span>
               </div>
               <button
                 onClick={() => setShowReviewReqModal(false)}
                 style={{ background: 'none', border: 'none', fontSize: 18, cursor: 'pointer', color: '#64748b' }}
               >
-                ✕
+                &times;
               </button>
             </div>
 
             {/* Requirement Summary Box */}
             <div style={{ background: '#f8fafc', border: `1px solid ${BORDER}`, borderRadius: 8, padding: 12, marginBottom: 16, fontSize: 13 }}>
-              <div style={{ fontWeight: 700, color: PRIMARY }}>{selectedReqForReview.part_or_item_name}</div>
+              <div style={{ fontWeight: 700, color: PRIMARY }}>{selectedReqForReview.part_or_item_name || selectedReqForReview.description}</div>
               <div style={{ display: 'flex', gap: 14, color: '#64748b', fontSize: 12, marginTop: 4 }}>
-                <span>Part #: <strong>{selectedReqForReview.part_number || 'N/A'}</strong></span>
+                <span>Part #: <strong>{selectedReqForReview.part_number || selectedReqForReview.part_no || 'N/A'}</strong></span>
                 <span>Qty: <strong>{selectedReqForReview.quantity}</strong></span>
-                <span>Type: <strong>{selectedReqForReview.req_type_display || selectedReqForReview.req_type}</strong></span>
+                <span>Type: <strong>{selectedReqForReview.req_type_display || selectedReqForReview.requirement_type_display || REQUIREMENT_TYPES[selectedReqForReview.requirement_type || selectedReqForReview.req_type] || selectedReqForReview.req_type}</strong></span>
               </div>
-              {selectedReqForReview.reason_needed && (
+              {(selectedReqForReview.reason_needed || selectedReqForReview.reason) && (
                 <div style={{ marginTop: 8, color: '#334155', fontStyle: 'italic', fontSize: 12, background: '#fff', padding: '6px 8px', borderRadius: 4, border: '1px solid #e2e8f0' }}>
-                  "{selectedReqForReview.reason_needed}"
+                  "{selectedReqForReview.reason_needed || selectedReqForReview.reason}"
                 </div>
               )}
             </div>
