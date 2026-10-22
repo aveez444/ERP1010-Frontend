@@ -287,126 +287,148 @@ export default function InvoiceDocument({ data }) {
         </table>
       </div>
 
-      {/* 5. Financial Summary Box + Amount in Words + GST Breakdown Table */}
-      <div className="avoid-page-break" style={{ display: 'grid', gridTemplateColumns: '1.25fr 1fr', gap: '14px', marginBottom: '16px' }}>
+      {/* 5. Financial Summary: Amount in Words & Totals Panel, followed by full-width GST Breakdown */}
+      <div className="avoid-page-break" style={{ marginBottom: '14px' }}>
         
-        {/* Left Side: Amount in Words & HSN GST Summary */}
-        <div>
-          {/* Amount in words */}
-          <div style={{ backgroundColor: '#f8fafc', padding: '8px 12px', borderRadius: '4px', border: '1px solid #e2e8f0', marginBottom: '10px' }}>
-            <div style={{ fontSize: '7.5pt', fontWeight: 700, textTransform: 'uppercase', color: '#64748b', marginBottom: '3px' }}>
+        {/* Row 1: Amount in Words (left) + Totals Computation Box (right) */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: '16px', marginBottom: '12px', alignItems: 'stretch' }}>
+          
+          {/* Left: Amount in words */}
+          <div style={{ backgroundColor: '#f8fafc', padding: '10px 14px', borderRadius: '4px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+            <div style={{ fontSize: '7.5pt', fontWeight: 700, textTransform: 'uppercase', color: '#64748b', marginBottom: '4px' }}>
               Invoice Amount in Words
             </div>
-            <div style={{ fontSize: '8.5pt', fontWeight: 700, color: accentColor, fontStyle: 'italic', lineHeight: '1.4' }}>
+            <div style={{ fontSize: '9pt', fontWeight: 700, color: accentColor, fontStyle: 'italic', lineHeight: '1.45' }}>
               {data.amount_in_words || 'Zero Rupees Only'}
             </div>
           </div>
 
-          {/* GST Tax Breakdown Table by HSN */}
-          {gstRows.length > 0 && (
-            <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', overflow: 'hidden' }}>
-              <div style={{ fontSize: '7.5pt', fontWeight: 700, textTransform: 'uppercase', color: '#334155', backgroundColor: '#f1f5f9', padding: '4px 8px', borderBottom: '1px solid #cbd5e1' }}>
-                GST Tax Summary by HSN/SAC
-              </div>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '7.5pt' }}>
-                <thead>
-                  <tr style={{ backgroundColor: '#fafbfc', borderBottom: '1px solid #e2e8f0' }}>
-                    <th style={{ padding: '4px 6px', textAlign: 'left' }}>HSN/SAC</th>
-                    <th style={{ padding: '4px 6px', textAlign: 'right' }}>Taxable (₹)</th>
-                    {isIntraState && (
-                      <>
-                        <th style={{ padding: '4px 6px', textAlign: 'right' }}>CGST Rate</th>
-                        <th style={{ padding: '4px 6px', textAlign: 'right' }}>CGST (₹)</th>
-                        <th style={{ padding: '4px 6px', textAlign: 'right' }}>SGST Rate</th>
-                        <th style={{ padding: '4px 6px', textAlign: 'right' }}>SGST (₹)</th>
-                      </>
-                    )}
-                    {isInterState && (
-                      <>
-                        <th style={{ padding: '4px 6px', textAlign: 'right' }}>IGST Rate</th>
-                        <th style={{ padding: '4px 6px', textAlign: 'right' }}>IGST (₹)</th>
-                      </>
-                    )}
-                    <th style={{ padding: '4px 6px', textAlign: 'right' }}>Total Tax (₹)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {gstRows.map((row, rIdx) => {
-                    const rowTaxable = parseFloat(row.taxable || 0)
-                    const rowCgst = parseFloat(row.cgst || (isIntraState ? (row.tax_total / 2) : 0))
-                    const rowSgst = parseFloat(row.sgst || (isIntraState ? (row.tax_total / 2) : 0))
-                    const rowIgst = parseFloat(row.igst || (isInterState ? row.tax_total : 0))
-                    const rowTotalTax = parseFloat(row.tax_total || (rowCgst + rowSgst + rowIgst))
-
-                    return (
-                      <tr key={rIdx} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                        <td style={{ padding: '4px 6px', fontWeight: 600 }}>{row.hsn}</td>
-                        <td style={{ padding: '4px 6px', textAlign: 'right' }}>{fmt(rowTaxable)}</td>
-                        {isIntraState && (
-                          <>
-                            <td style={{ padding: '4px 6px', textAlign: 'right', color: '#64748b' }}>{row.cgst_rate || data.cgst_rate || 9}%</td>
-                            <td style={{ padding: '4px 6px', textAlign: 'right' }}>{fmt(rowCgst)}</td>
-                            <td style={{ padding: '4px 6px', textAlign: 'right', color: '#64748b' }}>{row.sgst_rate || data.sgst_rate || 9}%</td>
-                            <td style={{ padding: '4px 6px', textAlign: 'right' }}>{fmt(rowSgst)}</td>
-                          </>
-                        )}
-                        {isInterState && (
-                          <>
-                            <td style={{ padding: '4px 6px', textAlign: 'right', color: '#64748b' }}>{row.igst_rate || data.igst_rate || 18}%</td>
-                            <td style={{ padding: '4px 6px', textAlign: 'right' }}>{fmt(rowIgst)}</td>
-                          </>
-                        )}
-                        <td style={{ padding: '4px 6px', textAlign: 'right', fontWeight: 700 }}>{fmt(rowTotalTax)}</td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-
-        {/* Right Side: Totals Computation Panel */}
-        <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', overflow: 'hidden', backgroundColor: '#fafbfc', height: 'fit-content' }}>
-          <table style={{ width: '100%', fontSize: '8.5pt', borderCollapse: 'collapse' }}>
-            <tbody>
-              <tr>
-                <td style={{ padding: '5px 10px', color: '#475569' }}>Total Taxable Value:</td>
-                <td style={{ padding: '5px 10px', textAlign: 'right', fontWeight: 600 }}>₹ {fmt(data.subtotal)}</td>
-              </tr>
-              {isIntraState && (
-                <>
-                  <tr>
-                    <td style={{ padding: '5px 10px', color: '#475569' }}>Central GST (CGST {data.cgst_rate || 9}%):</td>
-                    <td style={{ padding: '5px 10px', textAlign: 'right' }}>₹ {fmt(data.cgst)}</td>
-                  </tr>
-                  <tr>
-                    <td style={{ padding: '5px 10px', color: '#475569' }}>State GST (SGST {data.sgst_rate || 9}%):</td>
-                    <td style={{ padding: '5px 10px', textAlign: 'right' }}>₹ {fmt(data.sgst)}</td>
-                  </tr>
-                </>
-              )}
-              {isInterState && (
+          {/* Right: Totals Computation Panel */}
+          <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', overflow: 'hidden', backgroundColor: '#fafbfc' }}>
+            <table style={{ width: '100%', fontSize: '8.5pt', borderCollapse: 'collapse' }}>
+              <tbody>
                 <tr>
-                  <td style={{ padding: '5px 10px', color: '#475569' }}>Integrated GST (IGST {data.igst_rate || 18}%):</td>
-                  <td style={{ padding: '5px 10px', textAlign: 'right' }}>₹ {fmt(data.igst)}</td>
+                  <td style={{ padding: '5px 12px', color: '#475569', whiteSpace: 'nowrap' }}>Total Taxable Value:</td>
+                  <td style={{ padding: '5px 12px', textAlign: 'right', fontWeight: 600, whiteSpace: 'nowrap' }}>₹ {fmt(data.subtotal)}</td>
                 </tr>
-              )}
-              <tr style={{ borderTop: '1px dashed #cbd5e1' }}>
-                <td style={{ padding: '5px 10px', color: '#64748b' }}>Total GST Amount:</td>
-                <td style={{ padding: '5px 10px', textAlign: 'right', fontWeight: 600 }}>₹ {fmt(data.tax_total)}</td>
-              </tr>
-              <tr style={{ borderTop: '2px solid #cbd5e1', backgroundColor: '#f1f5f9' }}>
-                <td style={{ padding: '8px 10px', fontWeight: 800, color: '#0f172a', fontSize: '9.5pt' }}>
-                  Total Invoice Value:
-                </td>
-                <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 800, color: accentColor, fontSize: '11pt' }}>
-                  ₹ {fmt(data.grand_total)}
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                {isIntraState && (
+                  <>
+                    <tr>
+                      <td style={{ padding: '5px 12px', color: '#475569', whiteSpace: 'nowrap' }}>Central GST (CGST {data.cgst_rate || 9}%):</td>
+                      <td style={{ padding: '5px 12px', textAlign: 'right', whiteSpace: 'nowrap' }}>₹ {fmt(data.cgst)}</td>
+                    </tr>
+                    <tr>
+                      <td style={{ padding: '5px 12px', color: '#475569', whiteSpace: 'nowrap' }}>State GST (SGST {data.sgst_rate || 9}%):</td>
+                      <td style={{ padding: '5px 12px', textAlign: 'right', whiteSpace: 'nowrap' }}>₹ {fmt(data.sgst)}</td>
+                    </tr>
+                  </>
+                )}
+                {isInterState && (
+                  <tr>
+                    <td style={{ padding: '5px 12px', color: '#475569', whiteSpace: 'nowrap' }}>Integrated GST (IGST {data.igst_rate || 18}%):</td>
+                    <td style={{ padding: '5px 12px', textAlign: 'right', whiteSpace: 'nowrap' }}>₹ {fmt(data.igst)}</td>
+                  </tr>
+                )}
+                <tr style={{ borderTop: '1px dashed #cbd5e1' }}>
+                  <td style={{ padding: '5px 12px', color: '#64748b', whiteSpace: 'nowrap' }}>Total GST Amount:</td>
+                  <td style={{ padding: '5px 12px', textAlign: 'right', fontWeight: 600, whiteSpace: 'nowrap' }}>₹ {fmt(data.tax_total)}</td>
+                </tr>
+                <tr style={{ borderTop: '2px solid #cbd5e1', backgroundColor: '#f1f5f9' }}>
+                  <td style={{ padding: '8px 12px', fontWeight: 800, color: '#0f172a', fontSize: '9.5pt', whiteSpace: 'nowrap' }}>
+                    Total Invoice Value:
+                  </td>
+                  <td style={{ padding: '8px 12px', textAlign: 'right', fontWeight: 800, color: accentColor, fontSize: '11pt', whiteSpace: 'nowrap' }}>
+                    ₹ {fmt(data.grand_total)}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
+
+        {/* Row 2: Full-Width GST Tax Breakdown Table by HSN/SAC */}
+        {gstRows.length > 0 && (
+          <div style={{ border: '1px solid #cbd5e1', borderRadius: '4px', overflow: 'hidden' }}>
+            <div style={{ fontSize: '7.5pt', fontWeight: 700, textTransform: 'uppercase', color: '#334155', backgroundColor: '#f1f5f9', padding: '5px 10px', borderBottom: '1px solid #cbd5e1', letterSpacing: '0.5px' }}>
+              GST Tax Summary by HSN/SAC
+            </div>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '8pt' }}>
+              <thead>
+                <tr style={{ backgroundColor: '#fafbfc', borderBottom: '1px solid #e2e8f0' }}>
+                  <th style={{ padding: '5px 8px', textAlign: 'left', fontWeight: 700, color: '#475569' }}>HSN/SAC</th>
+                  <th style={{ padding: '5px 8px', textAlign: 'right', fontWeight: 700, color: '#475569' }}>Taxable Value (₹)</th>
+                  {isIntraState && (
+                    <>
+                      <th style={{ padding: '5px 8px', textAlign: 'right', fontWeight: 700, color: '#475569' }}>CGST Rate</th>
+                      <th style={{ padding: '5px 8px', textAlign: 'right', fontWeight: 700, color: '#475569' }}>CGST (₹)</th>
+                      <th style={{ padding: '5px 8px', textAlign: 'right', fontWeight: 700, color: '#475569' }}>SGST Rate</th>
+                      <th style={{ padding: '5px 8px', textAlign: 'right', fontWeight: 700, color: '#475569' }}>SGST (₹)</th>
+                    </>
+                  )}
+                  {isInterState && (
+                    <>
+                      <th style={{ padding: '5px 8px', textAlign: 'right', fontWeight: 700, color: '#475569' }}>IGST Rate</th>
+                      <th style={{ padding: '5px 8px', textAlign: 'right', fontWeight: 700, color: '#475569' }}>IGST (₹)</th>
+                    </>
+                  )}
+                  <th style={{ padding: '5px 8px', textAlign: 'right', fontWeight: 700, color: '#475569' }}>Total Tax (₹)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {gstRows.map((row, rIdx) => {
+                  const rowTaxable = parseFloat(row.taxable || 0)
+                  const rowCgst = parseFloat(row.cgst || (isIntraState ? (row.tax_total / 2) : 0))
+                  const rowSgst = parseFloat(row.sgst || (isIntraState ? (row.tax_total / 2) : 0))
+                  const rowIgst = parseFloat(row.igst || (isInterState ? row.tax_total : 0))
+                  const rowTotalTax = parseFloat(row.tax_total || (rowCgst + rowSgst + rowIgst))
+
+                  return (
+                    <tr key={rIdx} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                      <td style={{ padding: '5px 8px', fontWeight: 600 }}>{row.hsn}</td>
+                      <td style={{ padding: '5px 8px', textAlign: 'right' }}>{fmt(rowTaxable)}</td>
+                      {isIntraState && (
+                        <>
+                          <td style={{ padding: '5px 8px', textAlign: 'right', color: '#64748b' }}>{row.cgst_rate || data.cgst_rate || 9}%</td>
+                          <td style={{ padding: '5px 8px', textAlign: 'right' }}>{fmt(rowCgst)}</td>
+                          <td style={{ padding: '5px 8px', textAlign: 'right', color: '#64748b' }}>{row.sgst_rate || data.sgst_rate || 9}%</td>
+                          <td style={{ padding: '5px 8px', textAlign: 'right' }}>{fmt(rowSgst)}</td>
+                        </>
+                      )}
+                      {isInterState && (
+                        <>
+                          <td style={{ padding: '5px 8px', textAlign: 'right', color: '#64748b' }}>{row.igst_rate || data.igst_rate || 18}%</td>
+                          <td style={{ padding: '5px 8px', textAlign: 'right' }}>{fmt(rowIgst)}</td>
+                        </>
+                      )}
+                      <td style={{ padding: '5px 8px', textAlign: 'right', fontWeight: 700 }}>{fmt(rowTotalTax)}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+              <tfoot style={{ backgroundColor: '#fafbfc', borderTop: '2px solid #cbd5e1', fontWeight: 700 }}>
+                <tr>
+                  <td style={{ padding: '5px 8px', textAlign: 'left', color: '#334155' }}>Total:</td>
+                  <td style={{ padding: '5px 8px', textAlign: 'right' }}>{fmt(data.subtotal)}</td>
+                  {isIntraState && (
+                    <>
+                      <td style={{ padding: '5px 8px', textAlign: 'right' }}>-</td>
+                      <td style={{ padding: '5px 8px', textAlign: 'right' }}>{fmt(data.cgst)}</td>
+                      <td style={{ padding: '5px 8px', textAlign: 'right' }}>-</td>
+                      <td style={{ padding: '5px 8px', textAlign: 'right' }}>{fmt(data.sgst)}</td>
+                    </>
+                  )}
+                  {isInterState && (
+                    <>
+                      <td style={{ padding: '5px 8px', textAlign: 'right' }}>-</td>
+                      <td style={{ padding: '5px 8px', textAlign: 'right' }}>{fmt(data.igst)}</td>
+                    </>
+                  )}
+                  <td style={{ padding: '5px 8px', textAlign: 'right', color: accentColor }}>{fmt(data.tax_total)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* 6. Terms & Statutory Declaration */}
