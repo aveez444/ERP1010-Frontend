@@ -1,6 +1,8 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import api from '../../api/axios'
+import { cachedGet } from '../../api/cachedGet'
+import { SkeletonRows } from '../../components/PageSkeleton'
 
 const PRIMARY = '#122C41'
 const ACCENT  = '#1e88e5'
@@ -134,7 +136,7 @@ export default function CustomerList({ basePath = '/employee/customers' }) {
       if (debouncedLocation) params.location = debouncedLocation
       if (debouncedTier) params.tier = debouncedTier
       
-      const res = await api.get('/customers/search/', { params })
+      const res = await cachedGet('/customers/search/', { params })
       setCustomers(res.data.results || [])
       setTotal(res.data.total)
       setTotalPages(res.data.pages)
@@ -329,12 +331,7 @@ export default function CustomerList({ basePath = '/employee/customers' }) {
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={9} style={{ padding:48, textAlign:'center', color:'#9ca3af' }}>
-                  <div style={{ display:'flex', alignItems:'center', justifyContent:'center', gap:10 }}>
-                    <div style={{ width:18, height:18, border:'2px solid #e5e7eb', borderTopColor:PRIMARY, borderRadius:'50%', animation:'spin .8s linear infinite' }} />
-                    Loading…
-                  </div>
-                </td></tr>
+                <SkeletonRows cols={9} />
               ) : customers.length === 0 ? (
                 <tr><td colSpan={9} style={{ padding:48, textAlign:'center', color:'#9ca3af', fontSize:14 }}>
                   {total === 0 ? 'No customers found.' : 'No customers match your filters.'}

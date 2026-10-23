@@ -1,5 +1,6 @@
 // src/pages/shared/field_service/ServiceDashboard.jsx
 import React, { useState, useEffect } from 'react'
+import { ChartCard, ChartEmpty, DonutRing, GradientBars, Legend, SERIES, inrShort } from '../../../components/charts'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
 import banner from '../../../assets/dashboard-banner.png'
@@ -38,6 +39,8 @@ export default function ServiceDashboard({ role = 'manager' }) {
   const [pendingVisits, setPendingVisits] = useState([])
   const [profitabilityData, setProfitabilityData] = useState([])
   const [selectedRegion, setSelectedRegion] = useState('ALL')
+  const [allTickets, setAllTickets] = useState([])
+  const [allProfit, setAllProfit] = useState([])
 
   useEffect(() => {
     fetchDashboardData()
@@ -93,6 +96,8 @@ export default function ServiceDashboard({ role = 'manager' }) {
       setUrgentTickets(openTicketsList.slice(0, 6))
       setPendingVisits(pendingVisitsList.slice(0, 6))
       setProfitabilityData(profitList.slice(0, 5))
+      setAllTickets(tickets)
+      setAllProfit(profitList)
     } catch (err) {
       console.error('Error fetching field service dashboard data:', err)
     } finally {
@@ -329,6 +334,36 @@ export default function ServiceDashboard({ role = 'manager' }) {
           </button>
         </div>
       </div>
+
+
+      {/* ── CHARTS: ticket status, open tickets by region, contract profitability ── */}
+      {!loading && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 18, marginBottom: 24 }}>
+          <ChartCard title="Tickets by status" subtitle="All service tickets" onOpen={() => navigate(`${basePath}/tickets`)} openLabel="Open tickets">
+            {allTickets.length === 0 ? <ChartEmpty height={190} text="No service tickets yet" /> : (() => {
+              const by = {}
+              allTickets.forEach(t => { const k = (t.status || 'OTHER').replaceAll('_', ' '); by[k] = (by[k] || 0) + 1 })
+              return <DonutRing size={190} thickness={30} centerSub="tickets"
+                items={Object.entries(by).sort((a, b) => b[1] - a[1]).map(([label, value], i) => ({ label, value, color: SERIES[i] || '#9CA3AF' }))} />
+            })()}
+          </ChartCard>
+          <ChartCard title="Open tickets by region" subtitle="Where engineers are needed">
+            {stats.openTickets === 0 ? <ChartEmpty height={190} text="No open tickets — all clear" /> : (
+              <GradientBars height={210} data={REGIONS.map(r => ({ region: r, n: stats.regionLoads[r] || 0 }))} xKey="region"
+                series={[{ key: 'n', label: 'Open tickets', color: SERIES[3] }]} />
+            )}
+          </ChartCard>
+          <ChartCard title="Contract profitability" subtitle="Contract value vs cost so far"
+            legend={allProfit.length ? <Legend items={[{ label: 'Value', color: SERIES[0] }, { label: 'Cost', color: SERIES[1] }]} /> : null}>
+            {allProfit.length === 0 ? <ChartEmpty height={190} text="No contract costs recorded yet" /> : (
+              <GradientBars horizontal height={Math.max(180, Math.min(allProfit.length, 6) * 52)} categoryWidth={120}
+                data={allProfit.slice(0, 6).map(c => ({ name: c.contract_number || c.customer_name, value: Number(c.contract_value || 0), cost: Number(c.total_cost || 0) }))}
+                xKey="name" valueFormat={v => `₹${inrShort(v)}`}
+                series={[{ key: 'value', label: 'Value', color: SERIES[0] }, { key: 'cost', label: 'Cost', color: SERIES[1] }]} />
+            )}
+          </ChartCard>
+        </div>
+      )}
 
       {/* ── TWO-COLUMN GRID: TICKETS & PENDING VISITS ────────────────── */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(450px, 1fr))', gap: 24, marginBottom: 24 }}>

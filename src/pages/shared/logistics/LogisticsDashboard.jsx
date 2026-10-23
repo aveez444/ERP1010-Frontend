@@ -2,23 +2,7 @@
 
 import { useEffect, useState } from "react";
 import api from "../../../api/axios";
-import {
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  PieChart,
-  Pie,
-  Cell,
-  BarChart,
-  Bar,
-  Legend,
-} from "recharts";
+import { ChartEmpty, DonutRing, GradientArea, GradientBars, Legend, SERIES, count } from "../../../components/charts";
 import dashboardBanner from "../../../assets/dashboard-banner.png";
 import "../../../styles/dashboard.css";
 
@@ -51,18 +35,20 @@ function getOrdinalDate() {
 }
 
 function getStatusColor(status) {
+  // Chart-kit colours by meaning. The API may send codes (IN_TRANSIT) or labels (In Transit) — both work.
   const colors = {
-    PENDING: "#F59E0B",
-    INVOICED: "#3B82F6",
-    IN_TRANSIT: "#8B5CF6",
-    OUT_FOR_DELIVERY: "#06B6D4",
-    DELIVERED: "#10B981",
-    DELAYED: "#EF4444",
+    PENDING: "#E8710A",
+    INVOICED: "#B455D6",
+    IN_TRANSIT: "#1565C0",
+    OUT_FOR_DELIVERY: "#0097A7",
+    DELIVERED: "#2E9E4A",
+    DELAYED: "#C2185B",
     RETURNED: "#6B7280",
-    CANCELLED: "#6B7280",
-    COMPLETED: "#059669",
+    CANCELLED: "#9CA3AF",
+    COMPLETED: "#1B7A36",
   };
-  return colors[status] || "#64748B";
+  const key = String(status || "").trim().toUpperCase().replace(/[\s-]+/g, "_");
+  return colors[key] || "#64748B";
 }
 
 function getStatusBgColor(status) {
@@ -77,7 +63,7 @@ function getStatusBgColor(status) {
     CANCELLED: "#F3F4F6",
     COMPLETED: "#D1FAE5",
   };
-  return colors[status] || "#F1F5F9";
+  return colors[String(status || "").trim().toUpperCase().replace(/[\s-]+/g, "_")] || "#F1F5F9";
 }
 
 // Chart Colors
@@ -108,103 +94,36 @@ function StatCard({ label, value, subtext, trend, trendUp, color }) {
 }
 
 function StatusDonutChart({ data }) {
-  if (!data || data.length === 0) {
-    return <div style={{ textAlign: "center", color: "#94A3B8", padding: "40px" }}>No data available</div>;
-  }
-
-  const total = data.reduce((sum, d) => sum + d.count, 0);
-
+  if (!data || data.length === 0) return <ChartEmpty height={190} text="No back orders yet" />;
+  // Status colours carry meaning (delivered = green, delayed = red …), so they stay.
   return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 30 }}>
-      <div style={{ position: "relative" }}>
-        <PieChart width={180} height={180}>
-          <Pie
-            data={data}
-            cx={90}
-            cy={90}
-            innerRadius={55}
-            outerRadius={80}
-            paddingAngle={3}
-            dataKey="count"
-            strokeWidth={0}
-          >
-            {data.map((entry, index) => (
-              <Cell key={`cell-${index}`} fill={getStatusColor(entry.status)} />
-            ))}
-          </Pie>
-        </PieChart>
-        <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", textAlign: "center" }}>
-          <div style={{ fontSize: 24, fontWeight: 800, color: "#0F172A" }}>{total}</div>
-          <div style={{ fontSize: 10, color: "#94A3B8", fontWeight: 600 }}>Total</div>
-        </div>
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        {data.slice(0, 5).map((entry, i) => (
-          <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 12 }}>
-            <span style={{ width: 10, height: 10, borderRadius: "50%", background: getStatusColor(entry.status) }} />
-            <span style={{ color: "#475569", fontWeight: 500, minWidth: 80 }}>{entry.status}</span>
-            <span style={{ fontWeight: 700, color: "#1E293B" }}>{entry.count}</span>
-            <span style={{ color: "#94A3B8", fontSize: 11 }}>({Math.round((entry.count / total) * 100)}%)</span>
-          </div>
-        ))}
-      </div>
-    </div>
+    <DonutRing size={190} thickness={30} valueFormat={count}
+      items={data.map((d) => ({ label: d.status, value: d.count, color: getStatusColor(d.status) }))}
+      centerSub="Back orders" />
   );
 }
 
 function WeeklyTrendChart({ data }) {
-  if (!data || data.length === 0) {
-    return <div style={{ textAlign: "center", color: "#94A3B8", padding: "40px" }}>No dispatch data available</div>;
-  }
-
+  if (!data || data.length === 0) return <ChartEmpty height={280} text="No dispatch data available" />;
   return (
-    <ResponsiveContainer width="100%" height={280}>
-      <AreaChart data={data}>
-        <defs>
-          <linearGradient id="dispatchGradient" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor="#2563EB" stopOpacity={0.3} />
-            <stop offset="95%" stopColor="#2563EB" stopOpacity={0} />
-          </linearGradient>
-        </defs>
-        <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
-        <XAxis dataKey="day" tick={{ fontSize: 11, fill: "#64748B", fontWeight: 500 }} axisLine={false} tickLine={false} dy={10} />
-        <YAxis tickFormatter={(v) => formatQuantity(v)} tick={{ fontSize: 11, fill: "#64748B" }} axisLine={false} tickLine={false} width={45} />
-        <Tooltip
-          formatter={(value) => [formatQuantity(value), "Units Dispatched"]}
-          labelFormatter={(label, payload) => {
-            if (payload && payload[0] && payload[0].payload) {
-              return `${payload[0].payload.day} (${payload[0].payload.date})`;
-            }
-            return label;
-          }}
-          contentStyle={{ borderRadius: 12, border: "none", boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1)", fontSize: 12 }}
-        />
-        <Area type="monotone" dataKey="quantity" stroke="#2563EB" strokeWidth={3} fill="url(#dispatchGradient)" dot={{ r: 4, fill: "#2563EB", strokeWidth: 0 }} activeDot={{ r: 6, strokeWidth: 0 }} />
-      </AreaChart>
-    </ResponsiveContainer>
+    <GradientArea data={data} xKey="day" height={280} yFormat={(v) => formatQuantity(v)} valueFormat={(v) => formatQuantity(v)}
+      labelFormat={(label, payload) => (payload?.[0]?.payload?.date ? `${label} (${payload[0].payload.date})` : label)}
+      series={[{ key: "quantity", label: "Units dispatched", color: SERIES[3] }]} />
   );
 }
 
 function CategoryBarChart({ data }) {
   if (!data) return null;
-
   const chartData = [
     { name: "Domestic", count: data.domestic?.count || 0, quantity: data.domestic?.quantity || 0 },
     { name: "International", count: data.international?.count || 0, quantity: data.international?.quantity || 0 },
   ];
-
+  const series = [{ key: "quantity", label: "Quantity (units)", color: SERIES[3] }, { key: "count", label: "Number of shipments", color: SERIES[0] }];
   return (
-    <ResponsiveContainer width="100%" height={200}>
-      <BarChart data={chartData} layout="vertical" margin={{ left: 20, right: 20 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" horizontal={true} vertical={false} />
-        <XAxis type="number" tick={{ fontSize: 11, fill: "#64748B" }} tickFormatter={(v) => formatQuantity(v)} />
-        <YAxis type="category" dataKey="name" tick={{ fontSize: 13, fontWeight: 600, fill: "#334155" }} width={100} />
-        <Tooltip formatter={(value) => formatQuantity(value)} contentStyle={{ border: "none", borderRadius: 8 }} />
-        <Legend iconType="circle" />
-        <Bar dataKey="quantity" name="Quantity (units)" fill="#3B82F6" radius={[0, 8, 8, 0]} />
-        <Bar dataKey="count" name="Number of Shipments" fill="#10B981" radius={[0, 8, 8, 0]} />
-      </BarChart>
-    </ResponsiveContainer>
+    <div>
+      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 4 }}><Legend items={series.map((x) => ({ label: x.label, color: x.color }))} /></div>
+      <GradientBars data={chartData} xKey="name" horizontal height={190} series={series} valueFormat={(v) => formatQuantity(v)} />
+    </div>
   );
 }
 

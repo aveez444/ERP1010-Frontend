@@ -1,11 +1,13 @@
-import { useEffect, useState, useCallback, useMemo } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../api/axios'
+import { useServerList, useDebounced, usePageReset, fetchAllRows } from '../../api/useServerList'
+import ListPager from '../../components/ListPager'
 import Toast from '../../components/Toast'
 import NewEnquiryModal from '../../components/modals/NewEnquiryModal'
 import { printEnquiryReport } from '../../components/PrintEnquiryReport'
 import { exportToPDF } from '../../components/ExportToPDF'
-import { useAuth } from '../../auth/AuthContext'
+import { SkeletonRows } from '../../components/PageSkeleton'
 
 const STATUS_COLORS = {
   'NEW':         { bg: '#E2F1FF', color: '#1E88E5', dot: '#1E88E5', label: 'New Enquiry' },
@@ -124,9 +126,6 @@ function getCreatedByName(enquiry, usersMap = {}) {
 
 export default function ManagerEnquiryAllList() {
   const navigate = useNavigate()
-  const { user } = useAuth()
-  const [enquiries, setEnquiries] = useState([])
-  const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
   const [toast, setToast] = useState(null)
   const [search, setSearch] = useState('')
@@ -137,7 +136,6 @@ export default function ManagerEnquiryAllList() {
   const [showFilters, setShowFilters] = useState(false)
   const [users, setUsers] = useState({}) // Cache for user names
 
-  const [currentUserId, setCurrentUserId] = useState(null)
   const [filterAll,     setFilterAll]     = useState(true)
   const [isOpen,        setIsOpen]        = useState(false)
 
@@ -153,93 +151,47 @@ export default function ManagerEnquiryAllList() {
   }, [isOpen])
 
   const fetchEmployees = useCallback(() => {
-    Promise.all([
-      api.get('/accounts/tenant/employees/'),
-      api.get('/accounts/users/?role=all').catch(() => ({ data: [] }))
-    ])
-      .then(([empRes, usersRes]) => {
+    api.get('/accounts/tenant/employees/')
+      .then(empRes => {
         const empData = empRes.data || [];
         const userMap = {};
         empData.forEach(emp => {
           userMap[emp.id] = emp.username;
         });
         setUsers(userMap);
-
-        // Find current logged-in user ID
-        const allUsers = usersRes.data?.results || usersRes.data || []
-        const currentUserObj = allUsers.find(u => u.username === user?.username)
-        if (currentUserObj) {
-          setCurrentUserId(currentUserObj.id)
-        }
       })
       .catch(err => console.error('Failed to fetch employees/users:', err));
-  }, [user]);
+  }, []);
 
-  const fetchAll = useCallback(() => {
-    setLoading(true)
-    api.get('/enquiries/')
-      .then(r => {
-        const data = r.data?.results || r.data || [];
-        setEnquiries(data);
-      })
-      .catch(console.error)
-      .finally(() => setLoading(false))
+  useEffect(() => { fetchEmployees() }, [fetchEmployees])
+
+  // The server filters, sorts (newest first) and pages; we only receive the rows on screen
+  const PAGE_SIZE = 25
+  const filters = {
+    search: useDebounced(search.trim()),
+    location: useDebounced(location.trim()),
+    enquiry_date: date,
+    status: filterStatus,
+    created_by: filterCreatedBy,
+    scope: filterAll ? '' : 'mine',
+  }
+  const [page, setPage] = usePageReset(JSON.stringify(filters))
+  const { rows: filtered, count, loading, fetching, reload: fetchAll } =
+    useServerList('/enquiries/', filters, { page, pageSize: PAGE_SIZE })
+  const allMatching = () => fetchAllRows('/enquiries/', filters)
+
+  // "Created By" dropdown: [{ id, name }] from the server, not built from the whole list
+  const [creatorsList, setCreatorsList] = useState([])
+  useEffect(() => {
+    api.get('/enquiries/filter_options/')
+      .then(r => setCreatorsList(r.data?.created_by || []))
+      .catch(() => {})
   }, [])
+  const creatorName = creatorsList.find(c => String(c.id) === String(filterCreatedBy))?.name || filterCreatedBy
 
-  useEffect(() => { 
-    fetchAll(); 
-    fetchEmployees();
-  }, [fetchAll, fetchEmployees])
-
-  // Get unique list of creators for dropdown
-  const creatorsList = useMemo(() => {
-    const creators = new Set()
-    enquiries.forEach(enquiry => {
-      const creatorName = getCreatedByName(enquiry, users)
-      if (creatorName !== '—') {
-        creators.add(creatorName)
-      }
-    })
-    return Array.from(creators).sort()
-  }, [enquiries, users])
-
-  const filtered = enquiries
-    .filter(e => {
-      const cs = e.customer_detail || {}
-      const q = search.toLowerCase()
-      const matchSearch = !search || 
-        e.enquiry_number?.toLowerCase().includes(q) || 
-        cs.company_name?.toLowerCase().includes(q)
-      const matchLocation = !location || 
-        cs.city?.toLowerCase().includes(location.toLowerCase()) ||
-        cs.state?.toLowerCase().includes(location.toLowerCase()) ||
-        cs.country?.toLowerCase().includes(location.toLowerCase())
-      const matchDate = !date || e.enquiry_date === date
-      const matchStatus = !filterStatus || e.status === filterStatus
-      const matchCreatedBy = !filterCreatedBy || getCreatedByName(e, users) === filterCreatedBy
-      const isMyEnquiry = currentUserId !== null && (
-        e.regional_manager === currentUserId ||
-        e.assigned_to === currentUserId ||
-        e.created_by === currentUserId ||
-        e.sales_rep === currentUserId ||
-        (typeof e.sales_rep === 'object' && e.sales_rep?.id === currentUserId) ||
-        (typeof e.assigned_to === 'object' && e.assigned_to?.id === currentUserId) ||
-        (typeof e.regional_manager === 'object' && e.regional_manager?.id === currentUserId) ||
-        (typeof e.created_by === 'object' && e.created_by?.id === currentUserId)
-      )
-      const matchScope = filterAll || isMyEnquiry
-      return matchSearch && matchLocation && matchDate && matchStatus && matchCreatedBy && matchScope
-    })
-    .sort((a, b) => {
-      if (!a.created_at && !b.created_at) return 0
-      if (!a.created_at) return 1
-      if (!b.created_at) return -1
-      return new Date(b.created_at) - new Date(a.created_at)
-    })
-
-  const handleExport = () => {
+  const handleExport = async () => {
     const headers = TABLE_HEADERS
-    const rows = filtered.map(e => {
+    const rows = (await allMatching()).map(e => {
       const cs = e.customer_detail || {}
       const companyName = cs.company_name || cs.entity_name || '—'
       const locationStr = [cs.city, cs.state, cs.country].filter(Boolean).join(', ') || '—'
@@ -264,12 +216,12 @@ export default function ManagerEnquiryAllList() {
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'all-enquiries.csv'; a.click()
   }
 
-  const handlePrint = () => {
-  printEnquiryReport(filtered, null) // Pass null for stats since this component doesn't have stats
+  const handlePrint = async () => {
+  printEnquiryReport(await allMatching(), null) // Pass null for stats since this component doesn't have stats
 }
 
-  const handlePDFDownload = () => {
-    exportToPDF(filtered, null) // Pass null for stats since this component doesn't have stats
+  const handlePDFDownload = async () => {
+    exportToPDF(await allMatching(), null) // Pass null for stats since this component doesn't have stats
   }
 
   return (
@@ -284,7 +236,7 @@ export default function ManagerEnquiryAllList() {
             </svg>
           </button>
           <h2 style={{ fontSize: '20px', fontWeight: 700, color: '#122C41', margin: 0, fontFamily: 'Lato, sans-serif' }}>
-            Enquiry Stats ({filtered.length})
+            Enquiry Stats ({count})
           </h2>
         </div>
           <div style={{ display: 'flex', gap: 10 }}>
@@ -421,7 +373,7 @@ export default function ManagerEnquiryAllList() {
             >
               <option value="">All Users</option>
               {creatorsList.map(creator => (
-                <option key={creator} value={creator}>{creator}</option>
+                <option key={creator.id} value={creator.id}>{creator.name}</option>
               ))}
             </select>
           </div>
@@ -456,7 +408,7 @@ export default function ManagerEnquiryAllList() {
               padding: '4px 12px', borderRadius: 20,
               fontSize: 12, fontWeight: 500, border: '1px solid #bfdbfe',
             }}>
-              Created By: {filterCreatedBy}
+              Created By: {creatorName}
               <button onClick={() => setFilterCreatedBy('')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#93c5fd', fontSize: 14, lineHeight: 1, padding: 0 }}>×</button>
             </span>
           )}
@@ -474,7 +426,7 @@ export default function ManagerEnquiryAllList() {
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={TABLE_HEADERS.length} style={{ padding: '52px', textAlign: 'center', color: '#9ca3af', fontSize: '14px', fontFamily: 'Lato, sans-serif' }}>Loading...</td></tr>
+                <SkeletonRows cols={TABLE_HEADERS.length} />
               ) : filtered.length === 0 ? (
                 <tr><td colSpan={TABLE_HEADERS.length} style={{ padding: '52px', textAlign: 'center', color: '#9ca3af', fontSize: '14px', fontFamily: 'Lato, sans-serif' }}>No enquiries found.</td></tr>
               ) : (
@@ -517,6 +469,7 @@ export default function ManagerEnquiryAllList() {
             </tbody>
           </table>
         </div>
+        <ListPager page={page} pageSize={PAGE_SIZE} count={count} onPage={setPage} fetching={fetching} />
       </div>
 
       <NewEnquiryModal open={showModal} onClose={() => setShowModal(false)} onSuccess={(num) => { setToast(`${num} created successfully!`); fetchAll() }} />

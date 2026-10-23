@@ -1,19 +1,7 @@
 // src/pages/shared/qc/QCAnalytics.jsx
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  PieChart,
-  Pie,
-  Cell,
-} from 'recharts'
+import { DonutRing, GradientBars, Legend } from '../../../components/charts'
 import api from '../../../api/axios'
 import banner from '../../../assets/dashboard-banner.png'
 
@@ -322,22 +310,13 @@ export default function QCAnalytics({ role = 'manager' }) {
                   No throughput data recorded for this timeframe.
                 </div>
               ) : (
-                <div style={{ height: 260 }}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={throughput} margin={{ top: 10, right: 10, left: -20, bottom: 20 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                      <XAxis
-                        dataKey="week_start"
-                        tickFormatter={(d) => (d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) : '')}
-                        fontSize={11}
-                      />
-                      <YAxis fontSize={11} allowDecimals={false} />
-                      <Tooltip />
-                      <Legend verticalAlign="top" height={36} />
-                      <Bar dataKey="passed" name="Passed" fill="#16a34a" radius={[4, 4, 0, 0]} />
-                      <Bar dataKey="failed" name="Failed" fill="#dc2626" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 4 }}>
+                    <Legend items={[{ label: 'Passed', color: '#16a34a' }, { label: 'Failed', color: '#dc2626' }]} />
+                  </div>
+                  <GradientBars data={throughput} xKey="week_start" height={250}
+                    xFormat={(d) => (d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) : '')}
+                    series={[{ key: 'passed', label: 'Passed', color: '#16a34a' }, { key: 'failed', label: 'Failed', color: '#dc2626' }]} />
                 </div>
               )}
             </div>
@@ -356,56 +335,13 @@ export default function QCAnalytics({ role = 'manager' }) {
                   Zero active NCR backlog! All defect reports closed.
                 </div>
               ) : (
-                <div style={{ display: 'flex', alignItems: 'center', height: 260 }}>
-                  <div style={{ width: '55%', height: '100%' }}>
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={pieData}
-                          dataKey="value"
-                          nameKey="name"
-                          cx="50%"
-                          cy="50%"
-                          outerRadius={80}
-                          innerRadius={45}
-                          paddingAngle={3}
-                        >
-                          {pieData.map((_, index) => (
-                            <Cell key={`cell-${index}`} fill={AGE_COLORS[index % AGE_COLORS.length]} />
-                          ))}
-                        </Pie>
-                        <Tooltip />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </div>
-
-                  <div style={{ width: '45%', display: 'flex', flexDirection: 'column', gap: 10, fontSize: 12.5 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span style={{ width: 10, height: 10, borderRadius: 2, background: AGE_COLORS[0] }} /> 0 - 7 Days
-                      </span>
-                      <strong>{ncrAgeing.buckets['0_7_days'] || 0}</strong>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span style={{ width: 10, height: 10, borderRadius: 2, background: AGE_COLORS[1] }} /> 8 - 30 Days
-                      </span>
-                      <strong>{ncrAgeing.buckets['8_30_days'] || 0}</strong>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span style={{ width: 10, height: 10, borderRadius: 2, background: AGE_COLORS[2] }} /> 31 - 60 Days
-                      </span>
-                      <strong>{ncrAgeing.buckets['31_60_days'] || 0}</strong>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span style={{ width: 10, height: 10, borderRadius: 2, background: AGE_COLORS[3] }} /> Over 60 Days
-                      </span>
-                      <strong style={{ color: '#dc2626' }}>{ncrAgeing.buckets['over_60_days'] || 0}</strong>
-                    </div>
-                  </div>
-                </div>
+                <DonutRing size={200} thickness={32} colors={AGE_COLORS} centerSub="open NCRs"
+                  items={[
+                    { label: '0 - 7 days', value: ncrAgeing.buckets['0_7_days'] || 0, color: AGE_COLORS[0] },
+                    { label: '8 - 30 days', value: ncrAgeing.buckets['8_30_days'] || 0, color: AGE_COLORS[1] },
+                    { label: '31 - 60 days', value: ncrAgeing.buckets['31_60_days'] || 0, color: AGE_COLORS[2] },
+                    { label: 'Over 60 days', value: ncrAgeing.buckets['over_60_days'] || 0, color: AGE_COLORS[3] },
+                  ]} />
               )}
             </div>
           </div>

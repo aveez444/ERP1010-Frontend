@@ -1,11 +1,13 @@
-import { useEffect, useState, useCallback, useMemo} from "react"
+import { useEffect, useState, useCallback } from "react"
 import { useNavigate } from "react-router-dom"
 import api from "../../api/axios"
+import { useServerList, useDebounced, fetchAllRows } from "../../api/useServerList"
 import NewEnquiryModal from "../../components/modals/NewEnquiryModal"
 import Toast from "../../components/Toast"
 import banner from "../../assets/dashboard-banner.png"
 import { printEnquiryReport } from "../../components/PrintEnquiryReport"
 import { exportToPDF } from "../../components/ExportToPDF"
+import { SkeletonRows } from '../../components/PageSkeleton'
 
 const PRIMARY = "#122C41"
 const BORDER = "#e2e8f0"
@@ -155,7 +157,6 @@ function CountUpValue({ value, duration = 1000, formatter = fmt }) {
 
 export default function Enquiries({ basePath = "/employee/enquiries" }) {
   const navigate = useNavigate()
-  const [enquiries, setEnquiries] = useState([])
   const [stats, setStats] = useState({})
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState("")
@@ -167,53 +168,25 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
 
   const fetchData = useCallback(() => {
     setLoading(true)
-    Promise.all([api.get("/enquiries/"), api.get("/enquiries/stats/")])
-      .then(([enqRes, statsRes]) => {
-        setEnquiries(enqRes.data?.results || enqRes.data || [])
-        setStats(statsRes.data || {})
-      })
+    api.get("/enquiries/stats/")
+      .then(statsRes => setStats(statsRes.data || {}))
       .catch(console.error)
       .finally(() => setLoading(false))
   }, [])
 
   useEffect(() => { fetchData() }, [fetchData])
 
-  // Filtered enquiries based on search inputs and status
-  const filteredEnquiries = useMemo(() => {
-    const filtered = enquiries.filter(enquiry => {
-      const searchTerm = search.toLowerCase().trim()
-      const matchesSearch = searchTerm === "" ||
-        (enquiry.enquiry_number && enquiry.enquiry_number.toLowerCase().includes(searchTerm)) ||
-        (enquiry.customer_detail?.company_name && enquiry.customer_detail.company_name.toLowerCase().includes(searchTerm)) ||
-        (enquiry.customer_detail?.telephone_primary && enquiry.customer_detail.telephone_primary.includes(searchTerm)) ||
-        (enquiry.enquiry_type && enquiry.enquiry_type.toLowerCase().includes(searchTerm))
-
-      const locationTerm = location.toLowerCase().trim()
-      const enquiryLocation = [
-        enquiry.customer_detail?.city,
-        enquiry.customer_detail?.country
-      ].filter(Boolean).join(", ").toLowerCase()
-      const matchesLocation = locationTerm === "" || enquiryLocation.includes(locationTerm)
-
-      const matchesDate = date === "" || enquiry.enquiry_date === date
-
-      const matchesStatus = status === "" || enquiry.status === status
-
-      return matchesSearch && matchesLocation && matchesDate && matchesStatus
-    })
-
-    return filtered.sort((a, b) => {
-      if (!a.created_at && !b.created_at) return 0
-      if (!a.created_at) return 1
-      if (!b.created_at) return -1
-      return new Date(b.created_at) - new Date(a.created_at)
-    })
-  }, [enquiries, search, location, date, status])
-
-  // Preview top 10 most recent filtered enquiries
-  const preview = useMemo(() => {
-    return filteredEnquiries.slice(0, 10)
-  }, [filteredEnquiries])
+  // Only the 10 newest matching enquiries come from the server; the total comes back as `count`
+  const filters = {
+    search: useDebounced(search.trim()),
+    location: useDebounced(location.trim()),
+    enquiry_date: date,
+    status,
+  }
+  const { rows: preview, count: matchCount, loading: listLoading, reload: reloadList } =
+    useServerList("/enquiries/", filters, { page: 1, pageSize: 10 })
+  const allMatching = () => fetchAllRows("/enquiries/", filters)
+  const totalEnquiries = stats.total ?? matchCount
 
   // Clear all filters
   const clearFilters = () => {
@@ -224,13 +197,13 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
   }
 
   // Simplified print handler
-  const handlePrint = () => {
-    printEnquiryReport(filteredEnquiries, stats)
+  const handlePrint = async () => {
+    printEnquiryReport(await allMatching(), stats)
   }
 
   // Optional: PDF download handler
-  const handlePDFDownload = () => {
-    exportToPDF(filteredEnquiries, stats)
+  const handlePDFDownload = async () => {
+    exportToPDF(await allMatching(), stats)
   }
 
 
@@ -241,7 +214,8 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
     { label: "Enquiry Lost", value: stats.lost || 0, trend: "down", trendLabel: "-5.34% since last month", highlight: true }
   ]
 
-  const handleExport = () => {
+  const handleExport = async () => {
+    const filteredEnquiries = await allMatching()
     const headers = ["Enquiry Number", "Date", "Target Date", "Entity Name", "Prospective Value", "Sales Rep", "Phone", "Enq Type", "Location", "Status"]
     const rows = filteredEnquiries.map(e => [
       e.enquiry_number, e.enquiry_date, e.target_submission_date,
@@ -448,7 +422,7 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
           position: "relative", zIndex: 2
         }}>
           <h1 style={{ color: "#fff", fontSize: 26, margin: 0, fontWeight: 700, letterSpacing: "-0.3px" }}>
-            Enquires ({fmt(filteredEnquiries.length)})
+            Enquires ({fmt(matchCount)})
           </h1>
           <button
             onClick={() => setModalOpen(true)}
@@ -649,8 +623,8 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
 
         {/* Results count */}
         <div style={{ marginBottom: 12, fontSize: 13, color: "#64748b" }}>
-          Showing {preview.length} of {filteredEnquiries.length} enquiries
-          {filteredEnquiries.length !== enquiries.length && ` (filtered from ${enquiries.length} total)`}
+          Showing {preview.length} of {matchCount} enquiries
+          {matchCount !== totalEnquiries && ` (filtered from ${totalEnquiries} total)`}
         </div>
 
         {/* TABLE */}
@@ -663,14 +637,12 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
               </tr>
             </thead>
             <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={10} style={{ padding: 32, textAlign: "center", color: "#94a3b8" }}>Loading...</td>
-                </tr>
+              {listLoading ? (
+                <SkeletonRows cols={10} />
               ) : preview.length === 0 ? (
                 <tr>
                   <td colSpan={10} style={{ padding: 32, textAlign: "center", color: "#94a3b8" }}>
-                    {enquiries.length === 0 ? "No enquiries found" : "No enquiries match your filters"}
+                    {totalEnquiries === 0 ? "No enquiries found" : "No enquiries match your filters"}
                   </td>
                 </tr>
               ) : preview.map(e => (
@@ -720,6 +692,7 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
             setModalOpen(false)
             setToast(msg || "Enquiry created")
             fetchData()
+            reloadList()
           }}
         />
       )}

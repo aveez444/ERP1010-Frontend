@@ -1,8 +1,9 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import api from '../../api/axios'
+import { cachedGet } from '../../api/cachedGet'
 import banner from '../../assets/dashboard-banner.png'
 import { printOAReport } from '../../components/PrintOAReport'
+import { SkeletonRows } from '../../components/PageSkeleton'
 
 const PRIMARY = '#122C41'
 const ACCENT  = '#1e88e5'
@@ -132,9 +133,9 @@ export default function ManagerOAList({ basePath = '/manager/order-acknowledgeme
     setLoading(true)
     try {
       const [pendingRes, draftRes, sentRes] = await Promise.all([
-        api.get('/orders/oa/?status=PENDING'),
-        api.get('/orders/oa/?status=DRAFT'),
-        api.get('/orders/oa/?status=CONVERTED'),
+        cachedGet('/orders/oa/?status=PENDING'),
+        cachedGet('/orders/oa/?status=DRAFT'),
+        cachedGet('/orders/oa/?status=CONVERTED'),
       ])
       setPendingOAs(pendingRes.data?.results || pendingRes.data || [])
       setDraftOAs(draftRes.data?.results || draftRes.data || [])
@@ -345,12 +346,7 @@ export default function ManagerOAList({ basePath = '/manager/order-acknowledgeme
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={colHeaders.length} style={{ padding: 48, textAlign: 'center', color: '#9ca3af' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-                    <div style={{ width: 18, height: 18, border: '2px solid #e5e7eb', borderTopColor: PRIMARY, borderRadius: '50%', animation: 'spin .8s linear infinite' }} />
-                    Loading…
-                  </div>
-                </td></tr>
+                <SkeletonRows cols={colHeaders.length} />
               ) : paginated.length === 0 ? (
                 <tr><td colSpan={colHeaders.length} style={{ padding: 48, textAlign: 'center', color: '#9ca3af', fontSize: 14 }}>
                   <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 6, color: '#374151' }}>{emptyMsg.title}</div>

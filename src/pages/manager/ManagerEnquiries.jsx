@@ -1,12 +1,13 @@
-import { useEffect, useState, useCallback, useMemo } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../api/axios'
+import { useServerList, useDebounced, fetchAllRows } from '../../api/useServerList'
 import NewEnquiryModal from '../../components/modals/NewEnquiryModal'
 import Toast from '../../components/Toast'
 import banner from '../../assets/dashboard-banner.png'
 import { printEnquiryReport } from '../../components/PrintEnquiryReport'
 import { exportToPDF } from '../../components/ExportToPDF'
-import { useAuth } from '../../auth/AuthContext'
+import { SkeletonRows } from '../../components/PageSkeleton'
 
 const PRIMARY = '#122C41'
 const BORDER  = '#e2e8f0'
@@ -161,12 +162,9 @@ function Spinner() {
 // ─── Main component ───────────────────────────────────────────────────────────
 export default function ManagerEnquiries() {
   const navigate = useNavigate()
-  const { user } = useAuth()
 
-  const [enquiries,     setEnquiries]     = useState([])
   const [empMap,        setEmpMap]        = useState({})
   const [stats,         setStats]         = useState(null)
-  const [loading,       setLoading]       = useState(true)
   const [showModal,     setShowModal]     = useState(false)
   const [toast,         setToast]         = useState(null)
   const [search,        setSearch]        = useState('')
@@ -176,7 +174,6 @@ export default function ManagerEnquiries() {
   const [createdByFilter, setCreatedByFilter] = useState('') // New filter for created by
   const [showFilters,   setShowFilters]   = useState(false)
 
-  const [currentUserId, setCurrentUserId] = useState(null)
   const [filterAll,     setFilterAll]     = useState(false)
   const [isOpen,        setIsOpen]        = useState(false)
 
@@ -192,15 +189,12 @@ export default function ManagerEnquiries() {
   }, [isOpen])
 
   const fetchAll = useCallback(() => {
-    setLoading(true)
     Promise.all([
-      api.get('/enquiries/'),
       api.get('/enquiries/stats/'),
       api.get('/accounts/tenant/employees/').catch(() => ({ data: [] })),
       api.get('/accounts/users/?role=all').catch(() => ({ data: [] })),
     ])
-      .then(([enqRes, statsRes, empRes, usersRes]) => {
-        setEnquiries(enqRes.data?.results || enqRes.data || [])
+      .then(([statsRes, empRes, usersRes]) => {
         setStats(statsRes.data)
         const empList = empRes.data?.results || empRes.data || []
         const map = {}
@@ -218,16 +212,9 @@ export default function ManagerEnquiries() {
           }
         })
         setEmpMap(map)
-
-        // Find current logged-in user ID
-        const currentUserObj = allUsers.find(u => u.username === user?.username)
-        if (currentUserObj) {
-          setCurrentUserId(currentUserObj.id)
-        }
       })
       .catch(console.error)
-      .finally(() => setLoading(false))
-  }, [user])
+  }, [])
 
   useEffect(() => { fetchAll() }, [fetchAll])
 
@@ -259,39 +246,30 @@ export default function ManagerEnquiries() {
     return '—'
   }
 
-  // Get unique list of creators for dropdown
-  const creatorsList = useMemo(() => {
-    const creators = new Set()
-    enquiries.forEach(enquiry => {
-      const creatorName = getCreatedByName(enquiry)
-      if (creatorName !== '—') {
-        creators.add(creatorName)
-      }
-    })
-    return Array.from(creators).sort()
-  }, [enquiries, empMap])
+  // Only the 10 newest matching enquiries come from the server; the match total comes back as `count`
+  const filters = {
+    search: useDebounced(search.trim()),
+    location: useDebounced(locationFilter.trim()),
+    enquiry_date: dateFilter,
+    status: statusFilter,
+    created_by: createdByFilter,
+    scope: filterAll ? '' : 'regional',   // "My Enquiries" = enquiries where I am the regional manager
+  }
+  const { rows: filtered, count: matchCount, loading: listLoading, reload: reloadList } =
+    useServerList('/enquiries/', filters, { page: 1, pageSize: 10 })
+  const allMatching = () => fetchAllRows('/enquiries/', filters)
 
-  const filtered = enquiries
-    .filter(e => {
-      const q   = search.toLowerCase()
-      const cs  = e.customer_detail || e.customer_snapshot || {}
-      const loc = locationFilter.toLowerCase()
-      const matchSearch   = !search        || (e.enquiry_number || '').toLowerCase().includes(q) || (cs.company_name || '').toLowerCase().includes(q)
-      const matchLocation = !locationFilter|| (cs.city || '').toLowerCase().includes(loc) || (cs.state || '').toLowerCase().includes(loc) || (cs.country || '').toLowerCase().includes(loc)
-      const matchDate     = !dateFilter    || e.enquiry_date === dateFilter
-      const matchStatus   = !statusFilter  || e.status === statusFilter
-      const matchCreatedBy = !createdByFilter || getCreatedByName(e) === createdByFilter
-      const matchRegionalManager = filterAll || (currentUserId !== null && e.regional_manager === currentUserId)
-      return matchSearch && matchLocation && matchDate && matchStatus && matchCreatedBy && matchRegionalManager
-    })
-    .sort((a, b) => {
-      if (!a.created_at && !b.created_at) return 0
-      if (!a.created_at) return 1
-      if (!b.created_at) return -1
-      return new Date(b.created_at) - new Date(a.created_at)
-    })
+  // "Created By" dropdown: [{ id, name }] from the server
+  const [creatorsList, setCreatorsList] = useState([])
+  useEffect(() => {
+    api.get('/enquiries/filter_options/')
+      .then(r => setCreatorsList(r.data?.created_by || []))
+      .catch(() => {})
+  }, [])
+  const creatorName = creatorsList.find(c => String(c.id) === String(createdByFilter))?.name || createdByFilter
 
-  const handleExport = () => {
+  const handleExport = async () => {
+    const filtered = await allMatching()
     const headers = ['Enquiry #','Date','Target Date','Entity Name','Status','Sales Rep','Assigned To','Created By','Regional Manager','Value','Source','Days','Priority','Phone','Type','Location']
     const rows = filtered.map(e => {
       const cs = e.customer_detail || e.customer_snapshot || {}
@@ -315,13 +293,13 @@ export default function ManagerEnquiries() {
   }
 
     // Simplified print handler
-  const handlePrint = () => {
-    printEnquiryReport(filtered, stats)
+  const handlePrint = async () => {
+    printEnquiryReport(await allMatching(), stats)
   }
 
   // PDF download handler
-  const handlePDFDownload = () => {
-    exportToPDF(filtered, stats)
+  const handlePDFDownload = async () => {
+    exportToPDF(await allMatching(), stats)
   }
 
   const statCards = [
@@ -444,7 +422,7 @@ export default function ManagerEnquiries() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'relative', zIndex: 2 }}>
           <div>
             <h1 style={{ color: '#fff', fontSize: 26, margin: '0 0 4px', fontWeight: 700, letterSpacing: '-0.3px' }}>
-              Enquiries ({fmt(stats?.total || enquiries.length)})
+              Enquiries ({fmt(stats?.total || matchCount)})
             </h1>
             <p style={{ color: 'rgba(255,255,255,0.55)', margin: 0, fontSize: 13 }}>
               Overview of all enquiries across your team
@@ -647,7 +625,7 @@ export default function ManagerEnquiries() {
               >
                 <option value="">All Users</option>
                 {creatorsList.map(creator => (
-                  <option key={creator} value={creator}>{creator}</option>
+                  <option key={creator.id} value={creator.id}>{creator.name}</option>
                 ))}
               </select>
             </div>
@@ -682,7 +660,7 @@ export default function ManagerEnquiries() {
                 padding: '4px 12px', borderRadius: 20,
                 fontSize: 12, fontWeight: 500, border: `1px solid #bfdbfe`,
               }}>
-                Created By: {createdByFilter}
+                Created By: {creatorName}
                 <button onClick={() => setCreatedByFilter('')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#93c5fd', fontSize: 14, lineHeight: 1, padding: 0 }}>×</button>
               </span>
             )}
@@ -691,7 +669,7 @@ export default function ManagerEnquiries() {
 
         {/* Results count */}
         <div style={{ marginBottom: 12, fontSize: 13, color: '#64748b' }}>
-          Showing {filtered.length} of {enquiries.length} enquiries
+          Showing {matchCount} of {stats?.total ?? matchCount} enquiries
         </div>
 
         {/* Table */}
@@ -707,15 +685,8 @@ export default function ManagerEnquiries() {
               </tr>
             </thead>
             <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={16} style={{ padding: 48, textAlign: 'center', color: '#94a3b8' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                      <Spinner /> Loading...
-                    </div>
-                    <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
-                  </td>
-                </tr>
+              {listLoading ? (
+                <SkeletonRows cols={16} />
               ) : filtered.length === 0 ? (
                 <tr>
                   <td colSpan={16} style={{ padding: 48, textAlign: 'center', color: '#94a3b8', fontSize: 13 }}>
@@ -727,7 +698,7 @@ export default function ManagerEnquiries() {
                   </td>
                 </tr>
               ) : (
-                filtered.slice(0, 10).map(enq => {
+                filtered.map(enq => {
                   const cs   = enq.customer_detail || enq.customer_snapshot || {}
                   const loc  = [cs.city, cs.state, cs.country].filter(Boolean).join(', ')
                   const days = daysSince(enq.last_activity_at)
@@ -782,7 +753,7 @@ export default function ManagerEnquiries() {
         </div>
       </div>
 
-      <NewEnquiryModal open={showModal} onClose={() => setShowModal(false)} onSuccess={msg => { setShowModal(false); setToast(msg); fetchAll() }} />
+      <NewEnquiryModal open={showModal} onClose={() => setShowModal(false)} onSuccess={msg => { setShowModal(false); setToast(msg); fetchAll(); reloadList() }} />
     </div>
   )
 }

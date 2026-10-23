@@ -6,6 +6,7 @@
 // four components are the actual manager-only content.
 
 import { useNavigate } from "react-router-dom";
+import { NAVY, SERIES } from "../../components/charts";
 import { formatMoney, formatPercent } from "../employee/dashboardFormat";
 
 // ─── EMPLOYEE PERFORMANCE (ranked, real numbers — not the old fake leaderboard) ───
@@ -51,7 +52,7 @@ export function EmployeePerformanceTable({ data }) {
 
             <div className="md-perf-col-sales">
               <div className="md-perf-bar-track">
-                <div className="md-perf-bar-fill" style={{ width: `${Math.max(barPct, 3)}%` }} />
+                <div className="md-perf-bar-fill" style={{ width: `${Math.max(barPct, 3)}%`, background: `linear-gradient(90deg, ${NAVY}80, ${NAVY})` }} />
               </div>
               <span className="md-perf-sales-value">{formatMoney(row.confirmed_sales)}</span>
             </div>
@@ -132,11 +133,15 @@ export function PipelineByStage({ byStage, totalCount, totalValue }) {
   }
 
   const max = Math.max(...byStage.map((s) => Number(s.count) || 0), 1);
-  const stageColor = { NEW: "var(--accent-2)", NEGOTIATION: "var(--accent)" };
+  // Gradient fills from the chart kit palette (green for new, purple for negotiation, then the fixed order)
+  const stageColor = (stage, i) => {
+    const c = { NEW: SERIES[0], NEGOTIATION: SERIES[1] }[stage] || SERIES[(i + 2) % SERIES.length];
+    return `linear-gradient(90deg, ${c}66, ${c})`;
+  };
 
   return (
     <div className="md-pipeline-stage">
-      {byStage.map((s) => (
+      {byStage.map((s, i) => (
         <button key={s.stage} className="md-pipeline-row" onClick={() => navigate("/manager/enquiries")}>
           <span className="md-pipeline-label">{s.stage}</span>
           <div className="md-pipeline-track">
@@ -144,7 +149,7 @@ export function PipelineByStage({ byStage, totalCount, totalValue }) {
               className="md-pipeline-fill"
               style={{
                 width: `${Math.max((Number(s.count) / max) * 100, 6)}%`,
-                background: stageColor[s.stage] || "var(--accent)",
+                background: stageColor(s.stage, i),
               }}
             />
           </div>

@@ -1,19 +1,7 @@
 // pages/manager/ManagerDashboardProducts.jsx
 
 import { useEffect, useState } from "react";
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  PieChart,
-  Pie,
-  Cell,
-} from "recharts";
+import { ChartEmpty, DonutRing, GradientBars, Legend, PURPLES, SERIES } from "../../components/charts";
 import api from "../../api/axios";
 import {
   formatMoney,
@@ -24,32 +12,7 @@ import {
 const CHART_PRODUCT_LIMIT = 10;
 const CHART_LABEL_MAX_CHARS = 10;
 const MIX_PRODUCT_LIMIT = 5;
-const PIE_COLORS = [
-  "#6366F1",
-  "#F97316",
-  "#EC4899",
-  "#DB2777",
-  "#A855F7",
-  "#818CF8",
-];
 
-function ProductChartTooltip({ active, payload, label }) {
-  if (!active || !payload?.length) return null;
-
-  const fullName = payload[0]?.payload?.fullName || label;
-
-  return (
-    <div className="md-prod-tooltip">
-      <div className="md-prod-tooltip-name">{fullName}</div>
-      {payload.map((entry) => (
-        <div key={entry.dataKey} className="md-prod-tooltip-row">
-          <span>{entry.name}</span>
-          <strong>{formatMoney(entry.value)}</strong>
-        </div>
-      ))}
-    </div>
-  );
-}
 
 function InsightIcon({ type }) {
   const icons = {
@@ -92,71 +55,23 @@ function ConcentrationCard({ label, bucket }) {
 }
 
 function ProductMixDonut({ products }) {
+  // "Revenue by product line": confirmed business of the top products, the rest folded into "Others";
+  // the grey arc is business quoted but not yet confirmed.
   const source = products.slice(0, MIX_PRODUCT_LIMIT);
   const othersValue = products
     .slice(MIX_PRODUCT_LIMIT)
     .reduce((sum, p) => sum + (Number(p.confirmed_value) || 0), 0);
-
-  const pieData = [
-    ...source.map((p) => ({
-      name: p.product_name,
-      value: Number(p.confirmed_value) || 0,
-    })),
-    ...(othersValue > 0 ? [{ name: "Others", value: othersValue }] : []),
+  const items = [
+    ...source.map((p) => ({ label: p.product_name, value: Number(p.confirmed_value) || 0 })),
+    ...(othersValue > 0 ? [{ label: "Others", value: othersValue }] : []),
   ].filter((d) => d.value > 0);
-
-  const total = pieData.reduce((sum, d) => sum + d.value, 0);
-
-  if (pieData.length === 0) {
-    return (
-      <div className="md-prod-mix">
-        <div className="md-empty">No confirmed business to break down yet.</div>
-      </div>
-    );
-  }
-
+  const quoted = products.reduce((sum, p) => sum + (Number(p.quoted_value) || 0), 0);
+  const confirmed = items.reduce((sum, d) => sum + d.value, 0);
+  if (items.length === 0) return <ChartEmpty height={180} text="No confirmed business to break down yet." />;
   return (
-    <div className="md-prod-mix">
-      <div className="md-prod-mix-chart">
-        <PieChart width={180} height={180}>
-          <Pie
-            data={pieData}
-            cx={90}
-            cy={90}
-            innerRadius={62}
-            outerRadius={84}
-            paddingAngle={2}
-            cornerRadius={4}
-            dataKey="value"
-            strokeWidth={0}
-          >
-            {pieData.map((_, i) => (
-              <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
-            ))}
-          </Pie>
-          <Tooltip formatter={(val) => formatMoney(val)} />
-        </PieChart>
-        <div className="md-prod-mix-total">
-          <strong>{formatMoneyCompact(total)}</strong>
-          <span>Confirmed</span>
-        </div>
-      </div>
-
-      <div className="md-prod-mix-legend">
-        {pieData.map((d, i) => (
-          <div className="md-prod-mix-legend-row" key={d.name}>
-            <span
-              className="md-prod-mix-dot"
-              style={{ background: PIE_COLORS[i % PIE_COLORS.length] }}
-            />
-            <span className="md-prod-mix-name" title={d.name}>{d.name}</span>
-            <span className="md-prod-mix-pct">
-              {total ? Math.round((d.value / total) * 100) : 0}%
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
+    <DonutRing items={items} colors={PURPLES} size={190} thickness={30} max={quoted > confirmed ? quoted : undefined}
+      remainingLabel="Quoted, not yet confirmed" centerValue={formatMoneyCompact(confirmed)}
+      centerSub={quoted > confirmed ? `of ${formatMoneyCompact(quoted)} quoted` : "Confirmed"} valueFormat={formatMoneyCompact} legendValues={false} />
   );
 }
 
@@ -287,59 +202,10 @@ export default function ManagerDashboardProducts({
             <div className="md-prod-chart-grid">
               {/* Bar chart - now takes 2fr, pie takes 1fr */}
               <div style={{ gridColumn: "1 / 2" }}>
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart
-                    data={chartData}
-                    margin={{ top: 10, right: 10, left: -10, bottom: 0 }}
-                    barGap={4}
-                  >
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                      stroke="var(--line)"
-                      vertical={false}
-                    />
-                    <XAxis
-                      dataKey="name"
-                      axisLine={{ stroke: "var(--line)" }}
-                      tickLine={false}
-                      tick={{ fill: "var(--muted)", fontSize: 11 }}
-                      interval={0}
-                      angle={0}
-                      textAnchor="middle"
-                      height={36}
-                    />
-                    <YAxis
-                      tickFormatter={formatMoneyCompact}
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fill: "var(--muted)", fontSize: 11 }}
-                      width={48}
-                    />
-                    <Tooltip content={<ProductChartTooltip />} />
-                    <Legend
-                      verticalAlign="top"
-                      align="right"
-                      height={30}
-                      wrapperStyle={{
-                        fontSize: 12,
-                        fontWeight: 600,
-                        color: "var(--muted)",
-                      }}
-                    />
-                    <Bar
-                      dataKey="quoted"
-                      name="Quoted"
-                      fill="var(--accent)"
-                      radius={[4, 4, 0, 0]}
-                    />
-                    <Bar
-                      dataKey="confirmed"
-                      name="Confirmed"
-                      fill="var(--ink)"
-                      radius={[4, 4, 0, 0]}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
+                <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 4 }}><Legend items={[{ label: "Quoted", color: SERIES[1] }, { label: "Confirmed", color: SERIES[0] }]} /></div>
+                  <GradientBars data={chartData} xKey="name" height={300} valueFormat={formatMoney} axisFormat={formatMoneyCompact}
+                    tooltipLabel={(label, payload) => payload?.[0]?.payload?.fullName || label}
+                    series={[{ key: "quoted", label: "Quoted", color: SERIES[1] }, { key: "confirmed", label: "Confirmed", color: SERIES[0] }]} />
               </div>
 
               {/* Pie chart - fixed width, not taking extra space */}

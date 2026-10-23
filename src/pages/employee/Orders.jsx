@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import api from '../../api/axios'
+import { cachedGet } from '../../api/cachedGet'
 import banner from '../../assets/dashboard-banner.png'
 
 const PRIMARY = '#122C41'
@@ -117,7 +117,7 @@ export default function Orders({ basePath = '/employee/orders' }) {
 
   const fetchOrders = useCallback(() => {
     setLoading(true)
-    api.get('/orders/orders/')
+    cachedGet('/orders/orders/')
       .then(r => {
         const data = r.data?.results ?? r.data ?? []
         setOrders([...data].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)))

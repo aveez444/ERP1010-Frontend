@@ -4,6 +4,7 @@ import { useAuth } from '../../auth/AuthContext'
 import apoCorpLogo from '../../assets/apoCorp-logo.png'
 import { buildFinanceNav } from '../../pages/shared/finance/financeNav'
 import { loadAccess } from '../../pages/shared/finance/financeCore'
+import { preloadPath } from '../../routing/preload'
 
 /* ─────────────────────────────────────────────
    SVG ICONS
@@ -62,6 +63,12 @@ const Icons = {
   reports: (
     <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
       <path d="M18 20V10M12 20V4M6 20v-6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  ),
+  crmLink: (
+    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
     </svg>
   ),
   permissions: (
@@ -213,6 +220,7 @@ const buildNavModules = (role) => {
       { label: 'Orders', path: `/${r}/orders`, icon: Icons.orders },
       { label: 'Proforma Invoice', path: `/${r}/proforma-invoice`, icon: Icons.proforma },
       ...(role === 'manager' ? [{ label: 'Permissions', path: `/${r}/permissions`, icon: Icons.permissions }] : []),
+      ...(role === 'manager' ? [{ label: 'CRM Link', path: `/${r}/crm-link`, icon: Icons.crmLink }] : []),
       {
         label: 'Reports',
         icon: Icons.reports,
@@ -256,7 +264,8 @@ const buildNavModules = (role) => {
     moduleLabel: 'Vendors',
     modulePath: `/${r}/vendors`,
     items: [
-      { label: 'Vendor Directory', path: `/${r}/vendors`, icon: Icons.vendors },
+      { label: 'Dashboard', path: `/${r}/vendors/dashboard`, icon: Icons.dashboard },
+      { label: 'Vendor Directory', path: `/${r}/vendors`, icon: Icons.vendors, exact: true },
       { label: 'Approved Vendor List (AVL)', path: `/${r}/vendors/avl`, icon: Icons.vendors },
     ],
   }
@@ -268,6 +277,7 @@ const buildNavModules = (role) => {
     modulePath: `/${r}/engineering`,
     items: isManager
       ? [
+          { label: 'Dashboard', path: `/${r}/engineering/dashboard`, icon: Icons.dashboard },
           // Items section - dropdown for Manager
           {
             label: 'Items',
@@ -289,6 +299,7 @@ const buildNavModules = (role) => {
         ]
       : [
           // View-only direct links for Employee
+          { label: 'Dashboard', path: `/${r}/engineering/dashboard`, icon: Icons.dashboard },
           { label: 'Items', path: `/${r}/engineering/items/list`, icon: Icons.engineering },
           { label: 'BOMs', path: `/${r}/engineering/boms/list`, icon: Icons.bom },
         ],
@@ -299,6 +310,7 @@ const buildNavModules = (role) => {
     moduleLabel: 'Projects',
     modulePath: `/${r}/projects`,
     items: [
+      { label: 'Dashboard', path: `/${r}/projects/dashboard`, icon: Icons.dashboard },
       {
         label: 'Projects',
         icon: Icons.projects,
@@ -315,6 +327,7 @@ const buildNavModules = (role) => {
     moduleLabel: 'MRP',
     modulePath: `/${r}/mrp`,
     items: [
+      { label: 'Dashboard', path: `/${r}/mrp/dashboard`, icon: Icons.dashboard },
       { label: 'MRP Runs', path: `/${r}/mrp/runs`, icon: Icons.mrp },
     ],
   }
@@ -324,6 +337,7 @@ const buildNavModules = (role) => {
     moduleLabel: 'Purchase',
     modulePath: `/${r}/purchase`,
     items: [
+      { label: 'Dashboard', path: `/${r}/purchase/dashboard`, icon: Icons.dashboard },
       {
         label: 'Indents',
         icon: Icons.purchase,
@@ -372,6 +386,7 @@ const buildNavModules = (role) => {
     moduleLabel: 'Inventory',
     modulePath: `/${r}/inventory`,
     items: [
+      { label: 'Dashboard', path: `/${r}/inventory/dashboard`, icon: Icons.dashboard },
       { label: 'Stock List', path: `/${r}/inventory/stock`, icon: Icons.inventory },
       { label: 'Stock Ledger', path: `/${r}/inventory/ledger`, icon: Icons.inventory },
       { label: 'Warehouses', path: `/${r}/inventory/warehouses`, icon: Icons.inventory },
@@ -701,7 +716,8 @@ export default function Sidebar({ role = 'employee' }) {
                       background: isActive ? 'rgba(147,197,253,0.10)' : 'transparent',
                       transition: 'all 0.15s', position: 'relative',
                     })}
-                    onMouseEnter={e => { e.currentTarget.style.color = 'rgba(255,255,255,0.75)'; e.currentTarget.style.background = 'rgba(255,255,255,0.05)' }}
+                    onMouseEnter={e => { preloadPath(child.path); e.currentTarget.style.color = 'rgba(255,255,255,0.75)'; e.currentTarget.style.background = 'rgba(255,255,255,0.05)' }}
+                    onFocus={() => preloadPath(child.path)}
                     onMouseLeave={e => {
                       const active = location.pathname.startsWith(child.path)
                       e.currentTarget.style.color = active ? '#93c5fd' : 'rgba(255,255,255,0.40)'
@@ -724,6 +740,7 @@ export default function Sidebar({ role = 'employee' }) {
       <NavLink
         key={item.label}
         to={item.path}
+        end={!!item.exact}
         title={collapsed ? item.label : undefined}
         style={({ isActive }) => ({
           display: 'flex', alignItems: 'center', gap: 10,
@@ -736,7 +753,8 @@ export default function Sidebar({ role = 'employee' }) {
           transition: 'all 0.15s', fontSize: '0.82rem',
           fontWeight: isActive ? 600 : 400,
         })}
-        onMouseEnter={e => { if (!e.currentTarget.getAttribute('aria-current')) { e.currentTarget.style.color = 'rgba(255,255,255,0.75)'; e.currentTarget.style.background = 'rgba(255,255,255,0.05)' } }}
+        onFocus={() => preloadPath(item.path)}
+        onMouseEnter={e => { preloadPath(item.path); if (!e.currentTarget.getAttribute('aria-current')) { e.currentTarget.style.color = 'rgba(255,255,255,0.75)'; e.currentTarget.style.background = 'rgba(255,255,255,0.05)' } }}
         onMouseLeave={e => { if (!e.currentTarget.getAttribute('aria-current')) { e.currentTarget.style.color = 'rgba(255,255,255,0.45)'; e.currentTarget.style.background = 'transparent' } }}
       >
         {({ isActive }) => (

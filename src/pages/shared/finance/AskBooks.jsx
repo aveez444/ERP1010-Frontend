@@ -1,5 +1,6 @@
 // pages/shared/finance/AskBooks.jsx
-// Ask your books: plain-English questions answered from the live ledger (Claude when AI is on, the offline engine otherwise).
+// Ask your books: plain-English questions answered from the live ledger (Claude when AI is on, the offline engine otherwise),
+// and "How do I …?" step-by-step guides to every job in Finance, with buttons that open the right page.
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { financeApi } from './financeApi'
@@ -22,7 +23,7 @@ export default function AskBooks({ role = 'employee' }) {
   useEffect(() => { financeApi.assistantHome().then(setHome).catch(() => setHome({ suggestions: [], recent: [], ai: {} })) }, [])
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [messages, busy])
 
-  const ask = async question => {
+  const ask = async (question, guide) => {
     const q = (question ?? text).trim()
     if (!q || busy) return
     setText('')
@@ -30,8 +31,8 @@ export default function AskBooks({ role = 'employee' }) {
     setMessages(m => [...m, { role: 'user', text: q }])
     setBusy(true)
     try {
-      const r = await financeApi.ask(q, history)
-      setMessages(m => [...m, { role: 'assistant', text: r.answer, engine: r.engine, note: r.note, tools: r.tools_used, links: r.voucher_links }])
+      const r = await financeApi.ask(q, history, guide)
+      setMessages(m => [...m, { role: 'assistant', text: r.answer, engine: r.engine, note: r.note, tools: r.tools_used, links: r.voucher_links, actions: r.actions }])
     } catch (e) {
       setMessages(m => [...m, { role: 'assistant', text: apiError(e).message, error: true }])
     } finally {
@@ -58,7 +59,7 @@ export default function AskBooks({ role = 'employee' }) {
       {home && !ai.ready && (
         <div style={{ marginBottom: 14 }}>
           <Alert tone="info" title="Answering offline">
-            The built-in engine answers the common questions (cash, dues, profit, spending, GST, forecast, risks).
+            The built-in engine answers the common questions (cash, dues, profit, spending, GST, forecast, risks) and every "How do I …?" question.
             {ai.key_present ? ' Switch AI on in Finance Settings → Automation & AI to ask anything in your own words.'
               : ' To ask anything in your own words, add an Anthropic API key (see the Phase 2 guide) and switch AI on in Finance Settings.'}
           </Alert>
@@ -71,7 +72,7 @@ export default function AskBooks({ role = 'employee' }) {
             {messages.length === 0 && (
               <div style={{ textAlign: 'center', padding: '50px 10px', color: MUTED }}>
                 <div style={{ fontSize: 15, fontWeight: 700, color: PRIMARY, marginBottom: 6 }}>What would you like to know?</div>
-                <div style={{ fontSize: 13 }}>Try one of the questions on the right, or type your own below.</div>
+                <div style={{ fontSize: 13 }}>Ask about your figures, or how to do any job — e.g. "How do I make a payment voucher?" or "How do I create a ledger?"</div>
               </div>
             )}
             {messages.map((m, i) => m.role === 'user' ? (
@@ -79,9 +80,20 @@ export default function AskBooks({ role = 'employee' }) {
             ) : (
               <div key={i} style={{ justifySelf: 'start', maxWidth: '92%', background: m.error ? '#fef2f2' : '#f8fafc', border: `1px solid ${m.error ? '#fecaca' : BORDER}`, padding: '12px 15px', borderRadius: '14px 14px 14px 4px' }}>
                 <Markdown text={m.text} links={m.links} onVoucher={id => navigate(`${base}/vouchers/${id}`)} />
+                {m.actions?.length > 0 && (
+                  <div style={{ display: 'flex', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
+                    {m.actions.map(a => (
+                      <button key={a.path} className="fin-btn fin-btn-primary fin-btn-sm" onClick={() => navigate(`${base}/${a.path}`)}>
+                        {a.label} <Icon d="M5 12h14M13 6l6 6-6 6" size={13} />
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {!m.error && (
                   <div style={{ display: 'flex', gap: 6, marginTop: 9, flexWrap: 'wrap', alignItems: 'center' }}>
-                    <Pill color={m.engine === 'claude' ? '#6941c6' : '#475569'} bg={m.engine === 'claude' ? '#f4f3ff' : '#f1f5f9'}>{m.engine === 'claude' ? 'Answered by Claude' : 'Answered offline'}</Pill>
+                    <Pill color={m.engine === 'claude' ? '#6941c6' : m.engine === 'guide' ? '#067647' : '#475569'} bg={m.engine === 'claude' ? '#f4f3ff' : m.engine === 'guide' ? '#ecfdf3' : '#f1f5f9'}>
+                      {m.engine === 'claude' ? 'Answered by Claude' : m.engine === 'guide' ? 'Step-by-step guide' : 'Answered offline'}
+                    </Pill>
                     {m.tools?.length > 0 && <span style={{ fontSize: 11.5, color: MUTED }}>Looked at: {[...new Set(m.tools)].map(t => t.replace(/_/g, ' ')).join(', ')}</span>}
                     {m.note && <span style={{ fontSize: 11.5, color: '#8a5a00' }}>{m.note}</span>}
                   </div>
@@ -92,11 +104,29 @@ export default function AskBooks({ role = 'employee' }) {
             <div ref={endRef} />
           </div>
           <form onSubmit={e => { e.preventDefault(); ask() }} style={{ display: 'flex', gap: 8, padding: 14, borderTop: `1px solid ${BORDER}` }}>
-            <input ref={inputRef} autoFocus className="fin-input" aria-label="Your question" placeholder="e.g. How much did we spend on travel last quarter?" value={text} onChange={e => setText(e.target.value)} maxLength={2000} />
+            <input ref={inputRef} autoFocus className="fin-input" aria-label="Your question" placeholder="e.g. How do I create a ledger?  ·  How much did we spend on travel last quarter?" value={text} onChange={e => setText(e.target.value)} maxLength={2000} />
             <button className="fin-btn fin-btn-primary" disabled={busy || !text.trim()}><Icon d={ic.send} size={14} /> Ask</button>
           </form>
         </Card>
         <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'minmax(0, 1fr)' }}>
+          {home?.howto?.length > 0 && (
+            <Card title="How do I …?" subtitle="Step-by-step help for every job">
+              <div style={{ display: 'grid', gap: 4 }}>
+                {home.howto.map(c => (
+                  <details key={c.category} open={c.category === 'Vouchers'} style={{ borderBottom: `1px solid ${BORDER}`, paddingBottom: 6 }}>
+                    <summary style={{ cursor: 'pointer', fontSize: 12, fontWeight: 700, color: MUTED, textTransform: 'uppercase', letterSpacing: '.04em', padding: '4px 0' }}>
+                      {c.category} <span style={{ fontWeight: 500 }}>({c.guides.length})</span>
+                    </summary>
+                    <div style={{ display: 'grid', gap: 2, paddingTop: 4 }}>
+                      {c.guides.map(g => (
+                        <button key={g.key} className="fin-link" style={{ fontWeight: 500, fontSize: 12.5, textAlign: 'left' }} onClick={() => ask(g.question, g.key)}>{g.title}</button>
+                      ))}
+                    </div>
+                  </details>
+                ))}
+              </div>
+            </Card>
+          )}
           <Card title="Try asking">
             <div style={{ display: 'grid', gap: 6 }}>
               {(home?.suggestions || []).map(s => (

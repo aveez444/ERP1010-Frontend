@@ -1,7 +1,9 @@
 import { useEffect, useState, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../api/axios'
+import { cachedGet } from '../../api/cachedGet'
 import banner from "../../assets/dashboard-banner.png"
+import { SkeletonRows } from '../../components/PageSkeleton'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -103,7 +105,7 @@ export default function Customers({ basePath = '/employee/customers' }) {
       if (debouncedTier) params.tier = debouncedTier
       if (debouncedLocation) params.location = debouncedLocation
 
-      const res = await api.get('/customers/stats/', { params })
+      const res = await cachedGet('/customers/stats/', { params })
 
       setStats({
         active: res.data.active,
@@ -137,7 +139,7 @@ export default function Customers({ basePath = '/employee/customers' }) {
       if (debouncedTier) params.tier = debouncedTier
       if (debouncedLocation) params.location = debouncedLocation
 
-      const res = await api.get('/customers/search/', { params })
+      const res = await cachedGet('/customers/search/', { params })
       const fetchedCustomers = res.data.results || []
       setCustomers(fetchedCustomers)
       setTotalCustomers(res.data.total)
@@ -575,14 +577,7 @@ export default function Customers({ basePath = '/employee/customers' }) {
             </thead>
             <tbody>
               {loading ? (
-                <tr>
-                  <td colSpan={9} style={{ padding: 44, textAlign: 'center', color: '#94a3b8' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-                      <div style={{ width: 18, height: 18, border: '2px solid #e2e8f0', borderTopColor: PRIMARY, borderRadius: '50%', animation: 'spin .8s linear infinite' }} />
-                      Loading customers…
-                    </div>
-                  </td>
-                </tr>
+                <SkeletonRows cols={9} />
               ) : customers.length === 0 ? (
                 <tr>
                   <td colSpan={9} style={{ padding: 44, textAlign: 'center', color: '#94a3b8', fontSize: 14 }}>

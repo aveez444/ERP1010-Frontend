@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import api from '../../api/axios'
+import { cachedGet } from '../../api/cachedGet'
 import banner from "../../assets/dashboard-banner.png"
+import { SkeletonRows } from '../../components/PageSkeleton'
 
 const PRIMARY = '#122C41'
 const ACCENT  = '#1e88e5'
@@ -74,7 +75,7 @@ export default function OrderList({ basePath = "/orders", showSalesRep = false, 
 
   const fetchOrders = async () => {
     try {
-      const response = await api.get('/orders/orders/')
+      const response = await cachedGet('/orders/orders/')
       const ordersData = response.data?.results ?? response.data ?? []
       // Sort by created_at in descending order (most recent first)
       const sortedOrders = [...ordersData].sort((a, b) => 
@@ -417,11 +418,7 @@ export default function OrderList({ basePath = "/orders", showSalesRep = false, 
               </thead>
               <tbody>
                 {loading ? (
-                  <tr>
-                    <td colSpan={columns.length} style={{ padding:48, textAlign:'center', color:'#9ca3af', fontSize:14 }}>
-                      Loading orders…
-                    </td>
-                  </tr>
+                  <SkeletonRows cols={columns.length} />
                 ) : filtered.length === 0 ? (
                   <tr>
                     <td colSpan={columns.length} style={{ padding:48, textAlign:'center', color:'#9ca3af', fontSize:14 }}>

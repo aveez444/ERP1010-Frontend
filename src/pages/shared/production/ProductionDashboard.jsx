@@ -21,6 +21,7 @@
 import { useEffect, useState, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
+import { ChartCard, ChartEmpty, DonutRing, GradientBars, ProgressCards, SERIES } from '../../../components/charts'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -59,6 +60,7 @@ const STATUS_COLORS = {
     COMPLETED: { bg: '#e6fff5', color: '#0a9e6e', dot: '#0fc878' },
 }
 const STATUS_LABELS = { PLANNING: 'Planning', RELEASED: 'Released', IN_PROGRESS: 'In Progress', COMPLETED: 'Completed' }
+const STATUS_CHART_COLORS = { PLANNING: SERIES[3], RELEASED: SERIES[1], IN_PROGRESS: SERIES[2], COMPLETED: SERIES[0] }
 
 function StatusBadge({ status, small }) {
     const s = STATUS_COLORS[status] || { bg: '#f1f5f9', color: '#475569', dot: '#94a3b8' }
@@ -179,7 +181,6 @@ export default function ProductionDashboard({ role = 'manager' }) {
         const in7d = now + 7 * 86400000
         return fats.filter(f => !f.actual_date && f.scheduled_date && new Date(f.scheduled_date).getTime() <= in7d)
     }, [fats])
-    const maxWcOps = Math.max(1, ...wcLoad.map(w => w.operations_in_progress))
 
     const basePath = role === 'employee' ? '/employee' : '/manager'
 
@@ -238,19 +239,9 @@ export default function ProductionDashboard({ role = 'manager' }) {
                                     <Icon d={ic.grid} size={16} color={PRIMARY} /> Work Center Load
                                 </h3>
                                 {wcLoad.length === 0 ? <EmptyHint text="No operations in progress anywhere right now." /> : (
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                                        {wcLoad.map(w => (
-                                            <div key={w.work_center__code}>
-                                                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, marginBottom: 4 }}>
-                                                    <span style={{ fontWeight: 600, color: '#374151' }}>{w.work_center__name}</span>
-                                                    <span style={{ color: '#6b7280' }}>{w.operations_in_progress} in progress</span>
-                                                </div>
-                                                <div style={{ height: 8, background: '#f1f5f9', borderRadius: 99, overflow: 'hidden' }}>
-                                                    <div style={{ height: '100%', width: `${(w.operations_in_progress / maxWcOps) * 100}%`, background: ACCENT, borderRadius: 99 }} />
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
+                                    <GradientBars horizontal colorBy="category" height={Math.max(150, wcLoad.length * 44)} categoryWidth={140}
+                                        data={wcLoad.map((w, i) => ({ name: w.work_center__name, ops: w.operations_in_progress, color: SERIES[(i + 3) % SERIES.length] }))}
+                                        xKey="name" series={[{ key: 'ops', label: 'Operations in progress' }]} />
                                 )}
                             </div>
 
@@ -270,6 +261,35 @@ export default function ProductionDashboard({ role = 'manager' }) {
                                     </div>
                                 )}
                             </div>
+                        </div>
+
+                        {/* ── CHARTS: status mix, order progress, holds by reason ── */}
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 16, marginBottom: 18 }}>
+                            <ChartCard title="Orders by status" subtitle={projectId ? 'Selected project' : 'All projects'}
+                                onOpen={() => navigate(`${basePath}/production/orders`)} openLabel="Open production orders">
+                                {orders.length === 0 ? <ChartEmpty height={190} text="No production orders yet" /> : (
+                                    <DonutRing size={190} thickness={30} centerSub="orders"
+                                        items={Object.keys(STATUS_LABELS).map(k => ({ label: STATUS_LABELS[k], value: orders.filter(o => o.status === k).length, color: STATUS_CHART_COLORS[k] }))} />
+                                )}
+                            </ChartCard>
+                            <ChartCard title="Order progress" subtitle="Active orders, earliest planned end first">
+                                <ProgressCards maxHeight={260} empty="No active orders"
+                                    onRowClick={r => navigate(`${basePath}/production/orders?search=${r.key}`)}
+                                    rows={[...activeOrders].sort((a, b) => String(a.planned_end || '9999').localeCompare(String(b.planned_end || '9999'))).slice(0, 8).map(o => ({
+                                        key: o.production_order_number, name: `${o.production_order_number} · ${o.item_name || ''}`,
+                                        badge: o.planned_end ? `due ${fmtDate(o.planned_end)}` : STATUS_LABELS[o.status],
+                                        value: Number(o.progress_pct) || 0, max: 100, valueText: `${Number(o.progress_pct) || 0}%`, maxText: '100%',
+                                    }))} />
+                            </ChartCard>
+                            <ChartCard title="Holds by reason" subtitle="Open holds blocking operations">
+                                {holds.length === 0 ? <ChartEmpty height={190} text="No open holds — nothing is blocked" /> : (() => {
+                                    const by = {}
+                                    holds.forEach(h => { const k = (h.reason || 'OTHER').replaceAll('_', ' '); by[k] = (by[k] || 0) + 1 })
+                                    const rows = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([reason, n]) => ({ reason, n }))
+                                    return <GradientBars horizontal height={Math.max(150, rows.length * 42)} categoryWidth={130} data={rows} xKey="reason"
+                                        series={[{ key: 'n', label: 'Open holds', color: '#C2185B' }]} />
+                                })()}
+                            </ChartCard>
                         </div>
 
                         {/* ── OPEN HOLDS & BOTTLENECKS ── */}

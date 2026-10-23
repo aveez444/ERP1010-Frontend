@@ -1,5 +1,6 @@
 // axios.js
 import axios from 'axios'
+import { queryClient } from './queryClient'
 
 // Main API instance with authentication
 const api = axios.create({
@@ -17,7 +18,13 @@ api.interceptors.request.use((config) => {
 })
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    // Something was saved: forget cached screens so the next visit shows the change
+    if (response.config?.method && response.config.method.toLowerCase() !== 'get') {
+      queryClient.invalidateQueries()
+    }
+    return response
+  },
   (error) => {
     if (error.response?.status === 401) {
       localStorage.clear()

@@ -1,9 +1,12 @@
 import { useEffect, useState, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../api/axios'
+import { useServerList, useDebounced, usePageReset, fetchAllRows } from '../../api/useServerList'
+import ListPager from '../../components/ListPager'
 import Toast from '../../components/Toast'
 import banner from '../../assets/dashboard-banner.png'
 import { printQuotationReport } from '../../components/PrintQuotationReport'
+import { SkeletonRows } from '../../components/PageSkeleton'
 
 const PRIMARY = '#122C41'
 const BORDER  = '#e2e8f0'
@@ -132,9 +135,7 @@ function StatCard({ label, value, highlight }) {
 // ─── Main ─────────────────────────────────────────────────────────────────────
 export default function Quotations() {
   const navigate = useNavigate()
-  const [quotations,     setQuotations]     = useState([])
   const [stats,          setStats]          = useState({ under_review: 0, approved: 0, rejected: 0, accepted: 0, negotiation: 0 })
-  const [loading,        setLoading]        = useState(true)
   const [isExternal,     setIsExternal]     = useState(false)
   const [toast,          setToast]          = useState(null)
   const [search,         setSearch]         = useState('')
@@ -145,58 +146,34 @@ export default function Quotations() {
   const [statusFilter,   setStatusFilter]   = useState('')
 
   const fetchData = useCallback(() => {
-    setLoading(true)
-    Promise.all([
-      api.get('/quotations/'),
-      api.get('/quotations/dashboard_stats/'),
-    ])
-      .then(([qRes, sRes]) => {
-        setQuotations(qRes.data?.results || qRes.data || [])
-        setStats(sRes.data || {})
-      })
+    api.get('/quotations/dashboard_stats/')
+      .then(sRes => setStats(sRes.data || {}))
       .catch(console.error)
-      .finally(() => setLoading(false))
   }, [])
 
   useEffect(() => { fetchData() }, [fetchData])
 
-  const byVisibility = quotations.filter(q =>
-    isExternal ? q.visibility === 'EXTERNAL' : q.visibility === 'INTERNAL'
-  )
+  // The server filters by tab + filters, sorts (newest first) and pages; we only receive the rows on screen
+  const PAGE_SIZE = 25
+  const filters = {
+    visibility: isExternal ? 'EXTERNAL' : 'INTERNAL',
+    search: useDebounced(search.trim()),
+    location: useDebounced(locationFilter.trim()),
+    contact: useDebounced(contactFilter.trim()),
+    created_date: dateFilter,
+    [isExternal ? 'client_status' : 'review_status']: statusFilter,
+  }
+  const [page, setPage] = usePageReset(JSON.stringify(filters))
+  const { rows: filtered, count, loading: listLoading, fetching } =
+    useServerList('/quotations/', filters, { page, pageSize: PAGE_SIZE })
+  const allMatching = () => fetchAllRows('/quotations/', filters)
 
-  const filtered = byVisibility
-    .filter(q => {
-      const customer    = cd(q)
-      const companyName = customer.company_name?.toLowerCase() || ''
-      const qNum        = q.quotation_number?.toLowerCase() || ''
-      const city        = customer.city?.toLowerCase() || ''
-      const state       = customer.state?.toLowerCase() || ''
-      const country     = customer.country?.toLowerCase() || ''
-      const poc         = customer.pocs?.find(p => p.is_primary) || customer.pocs?.[0] || {}
-      const phone       = poc.phone || customer.telephone_primary || ''
-
-      const matchSearch  = !search        || companyName.includes(search.toLowerCase()) || qNum.includes(search.toLowerCase())
-      const matchLoc     = !locationFilter|| city.includes(locationFilter.toLowerCase()) || state.includes(locationFilter.toLowerCase()) || country.includes(locationFilter.toLowerCase())
-      const matchContact = !contactFilter || phone.includes(contactFilter)
-      const matchDate    = !dateFilter    || q.created_at?.startsWith(dateFilter)
-      const matchStatus  = !statusFilter  || (isExternal ? q.client_status === statusFilter : q.review_status === statusFilter)
-      return matchSearch && matchLoc && matchContact && matchDate && matchStatus
-    })
-    // Add sorting by created_at descending (newest first)
-    .sort((a, b) => {
-      if (!a.created_at && !b.created_at) return 0
-      if (!a.created_at) return 1
-      if (!b.created_at) return -1
-      return new Date(b.created_at) - new Date(a.created_at)
-    })
-
-
-  const handlePrint = () => {
-    // Use the filtered quotations data and stats
-    printQuotationReport(filtered, stats, isExternal)
+  const handlePrint = async () => {
+    printQuotationReport(await allMatching(), stats, isExternal)
   }
 
-  const handleExport = () => {
+  const handleExport = async () => {
+    const filtered = await allMatching()
     const headers = ['Quotation No.', 'Date', 'Entity Name', 'Contact', 'Location', 'Amount', 'Remark', 'Status']
     const rows = filtered.map(q => {
       const customer = cd(q)
@@ -228,13 +205,6 @@ export default function Quotations() {
     let accepted = 0
     let rejected = 0
 
-    quotations.forEach(q => {
-      if (q.review_status === 'APPROVED') approved++
-      if (q.client_status === 'SENT') quoted++
-      if (q.client_status === 'UNDER_NEGOTIATION') negotiation++
-      if (q.client_status === 'ACCEPTED') accepted++
-      if (q.review_status === 'REJECTED' || q.client_status === 'REJECTED_BY_CLIENT') rejected++
-    })
 
     return {
       approved: stats.approved ?? approved,
@@ -243,7 +213,7 @@ export default function Quotations() {
       accepted: stats.accepted ?? accepted,
       rejected: stats.rejected ?? rejected,
     }
-  }, [quotations, stats])
+  }, [stats])
 
   const statCards = [
     { label: 'Team Approved Quotes', value: calculatedStats.approved, highlight: false },
@@ -363,7 +333,7 @@ export default function Quotations() {
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'relative', zIndex: 2 }}>
           <h1 style={{ color: '#fff', fontSize: 26, margin: 0, fontWeight: 700, letterSpacing: '-0.3px' }}>
-            Quotation ({filtered.length})
+            Quotation ({count})
           </h1>
           <button
             onClick={() => navigate('/employee/enquiries')}
@@ -537,15 +507,8 @@ export default function Quotations() {
               </tr>
             </thead>
             <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={9} style={{ padding: 48, textAlign: 'center', color: '#94a3b8' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                      <div style={{ width: 16, height: 16, border: '2px solid #e5e7eb', borderTopColor: PRIMARY, borderRadius: '50%', animation: 'spin .8s linear infinite' }} />
-                      Loading…
-                    </div>
-                  </td>
-                </tr>
+              {listLoading ? (
+                <SkeletonRows cols={9} />
               ) : filtered.length === 0 ? (
                 <tr>
                   <td colSpan={9} style={{ padding: 48, textAlign: 'center', color: '#94a3b8', fontSize: 13 }}>
@@ -582,6 +545,7 @@ export default function Quotations() {
             </tbody>
           </table>
         </div>
+        <ListPager page={page} pageSize={PAGE_SIZE} count={count} onPage={setPage} fetching={fetching} />
 
         {/* Bottom Right Navigation Footer */}
         <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', padding: '12px 18px', background: '#fafbfc', borderTop: '1px solid #e2e8f0' }}>

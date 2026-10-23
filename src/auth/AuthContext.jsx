@@ -1,9 +1,11 @@
 import { createContext, useContext, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import api from '../api/axios'
 
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
+  const queryClient = useQueryClient()
   const [user, setUser] = useState(() => {
     const stored = localStorage.getItem('user')
     return stored ? JSON.parse(stored) : null
@@ -17,6 +19,7 @@ export function AuthProvider({ children }) {
     localStorage.setItem('refresh_token', refresh)
     localStorage.setItem('tenant_id', tenant_id)
 
+    queryClient.clear()   // never show the previous user's cached lists
     const userData = { username, role, tenant_id }
     localStorage.setItem('user', JSON.stringify(userData))
     setUser(userData)
@@ -30,6 +33,7 @@ export function AuthProvider({ children }) {
       await api.post('/accounts/logout/', { refresh })
     } catch (_) {}
     localStorage.clear()
+    queryClient.clear()
     setUser(null)
   }
 
