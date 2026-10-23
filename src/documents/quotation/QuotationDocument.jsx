@@ -250,9 +250,9 @@ Authorized Signatory
 
 Name: ${data.prepared_by || 'Sales Representative'}
 Designation: Sales Representative
-Mobile: _________
-Email: _________
-Website: www.steamequipments.com`
+Mobile: ${data.company_phone || '—'}
+Email: ${data.company_email || '—'}
+Website: ${data.company_website || 'www.steamequipments.com'}`
 
               if (data.prepared_by && body) {
                 body = body.replace(/(Name:\s*)([^\r\n]+)/g, `$1${data.prepared_by}`)

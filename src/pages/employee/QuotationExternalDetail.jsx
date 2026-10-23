@@ -192,6 +192,374 @@ function FollowUpsCard({ followUps }) {
   )
 }
 
+// ─── Proposal Index Card ────────────────────────────────────────────────────────
+function ProposalIndexCard({ index }) {
+  if (!index) return null
+
+  return (
+    <Card title="Proposal Index">
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 12, fontFamily: 'Lato, sans-serif' }}>
+        {Object.entries(index).map(([key, val]) => (
+          <div key={key} style={{ 
+            display: 'flex', 
+            alignItems: 'center', 
+            gap: 10, 
+            padding: '10px 14px', 
+            border: '1px solid #e5e7eb', 
+            borderRadius: 8, 
+            background: val ? '#f0fdf4' : '#fafafa',
+            borderColor: val ? '#bcf0da' : '#e5e7eb'
+          }}>
+            <div style={{ 
+              width: 20, 
+              height: 20, 
+              borderRadius: '50%', 
+              background: val ? '#22c55e' : '#e5e7eb', 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center',
+              flexShrink: 0
+            }}>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                {val ? <polyline points="20 6 9 17 4 12" /> : <line x1="18" y1="6" x2="6" y2="18" />}
+              </svg>
+            </div>
+            <span style={{ fontSize: '13px', fontWeight: 600, color: val ? '#14532d' : '#4b5563' }}>{key}</span>
+          </div>
+        ))}
+      </div>
+    </Card>
+  )
+}
+
+// ─── Covering Letter Card ───────────────────────────────────────────────────────
+function CoveringLetterCard({ quotation }) {
+  if (!quotation.covering_letter_to && !quotation.covering_letter_subject && !quotation.covering_letter_body) return null
+  return (
+    <Card title="Covering Letter">
+      <div style={{ fontFamily: 'Lato, sans-serif', lineHeight: '1.6', color: '#232323' }}>
+        {quotation.covering_letter_to && (
+          <div style={{ marginBottom: 16 }}>
+            <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>To</div>
+            <div style={{ fontSize: '14px', fontWeight: 600, whiteSpace: 'pre-wrap' }}>{quotation.covering_letter_to}</div>
+          </div>
+        )}
+        {quotation.covering_letter_subject && (
+          <div style={{ marginBottom: 20, borderBottom: '1px solid #f3f4f6', paddingBottom: 12 }}>
+            <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Subject</div>
+            <div style={{ fontSize: '14px', fontWeight: 700, color: '#122C41' }}>{quotation.covering_letter_subject}</div>
+          </div>
+        )}
+        {quotation.covering_letter_body && (
+          <div>
+            <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Message Body</div>
+            <div style={{ fontSize: '13.5px', whiteSpace: 'pre-wrap', background: '#fafafa', borderRadius: 8, padding: '16px 20px', border: '1px solid #e5e7eb' }}>
+              {quotation.covering_letter_body}
+            </div>
+          </div>
+        )}
+      </div>
+    </Card>
+  )
+}
+
+// ─── Scope of Supply Card ───────────────────────────────────────────────────────
+function ScopeOfSupplyCard({ quotation }) {
+  const scopeItems = quotation.scope_of_supply || []
+  const matrix = quotation.scope_boundary_matrix || {}
+  const hasItems = scopeItems.length > 0
+  const hasMatrix = Object.values(matrix).some(Boolean)
+
+  if (!hasItems && !hasMatrix) return null
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      {hasItems && (
+        <Card title="Scope of Supply">
+          <div style={{ overflowX: 'auto', borderRadius: 8, border: '1px solid #e5e7eb' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <thead>
+                <tr style={{ background: '#122C41' }}>
+                  <th style={{ padding: '10px 16px', fontSize: '11.5px', fontWeight: 700, color: '#fff', textAlign: 'left' }}>Item / Equipment Description</th>
+                  <th style={{ padding: '10px 16px', fontSize: '11.5px', fontWeight: 700, color: '#fff', textAlign: 'left', width: '20%' }}>Quantity</th>
+                </tr>
+              </thead>
+              <tbody>
+                {scopeItems.map((s, idx) => (
+                  <tr key={idx} style={{ borderBottom: '1px solid #f0f0f0', background: idx % 2 === 0 ? '#fafafa' : '#fff' }}>
+                    <td style={{ padding: '12px 16px', fontSize: '13px', color: '#232323', fontWeight: 500 }}>{s.item}</td>
+                    <td style={{ padding: '12px 16px', fontSize: '13px', color: '#232323', fontWeight: 600 }}>{s.qty || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+
+      {hasMatrix && (
+        <Card title="Scope Boundary Matrix">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 12 }}>
+            {Object.entries(matrix).map(([key, val]) => (
+              <div key={key} style={{ 
+                display: 'flex', 
+                alignItems: 'center', 
+                gap: 10, 
+                padding: '10px 14px', 
+                border: '1px solid #e5e7eb', 
+                borderRadius: 8, 
+                background: val ? '#f0fdf4' : '#fafafa',
+                borderColor: val ? '#bcf0da' : '#e5e7eb'
+              }}>
+                <div style={{ 
+                  width: 20, 
+                  height: 20, 
+                  borderRadius: '50%', 
+                  background: val ? '#22c55e' : '#e5e7eb', 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  justifyContent: 'center',
+                  flexShrink: 0
+                }}>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                    {val ? <polyline points="20 6 9 17 4 12" /> : <line x1="18" y1="6" x2="6" y2="18" />}
+                  </svg>
+                </div>
+                <span style={{ fontSize: '13px', fontWeight: 600, color: val ? '#14532d' : '#4b5563' }}>{key}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+    </div>
+  )
+}
+
+// ─── Technical Compliance Card ──────────────────────────────────────────────────
+function TechnicalComplianceCard({ quotation }) {
+  const complianceItems = quotation.technical_compliance || []
+  if (!complianceItems.length) return null
+
+  return (
+    <Card title="Technical Compliance Matrix">
+      <div style={{ overflowX: 'auto', borderRadius: 8, border: '1px solid #e5e7eb' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 800 }}>
+          <thead>
+            <tr style={{ background: '#122C41' }}>
+              <th style={{ padding: '10px 16px', fontSize: '11.5px', fontWeight: 700, color: '#fff', textAlign: 'left' }}>Parameter</th>
+              <th style={{ padding: '10px 16px', fontSize: '11.5px', fontWeight: 700, color: '#fff', textAlign: 'left' }}>Requirement</th>
+              <th style={{ padding: '10px 16px', fontSize: '11.5px', fontWeight: 700, color: '#fff', textAlign: 'left', width: '15%' }}>Compliance</th>
+              <th style={{ padding: '10px 16px', fontSize: '11.5px', fontWeight: 700, color: '#fff', textAlign: 'left', width: '25%' }}>Deviation / Remarks</th>
+            </tr>
+          </thead>
+          <tbody>
+            {complianceItems.map((c, idx) => (
+              <tr key={idx} style={{ borderBottom: '1px solid #f0f0f0', background: idx % 2 === 0 ? '#fafafa' : '#fff' }}>
+                <td style={{ padding: '12px 16px', fontSize: '13px', color: '#232323', fontWeight: 600 }}>{c.parameter || '—'}</td>
+                <td style={{ padding: '12px 16px', fontSize: '13px', color: '#4b5563' }}>{c.requirement || '—'}</td>
+                <td style={{ padding: '12px 16px', fontSize: '13px', color: '#232323', fontWeight: 600 }}>{c.compliance || '—'}</td>
+                <td style={{ padding: '12px 16px', fontSize: '13px', color: '#4b5563' }}>{c.deviation || '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  )
+}
+
+// ─── Exclusions & Deliverables Card ─────────────────────────────────────────────
+function ExclusionsDeliverablesCard({ quotation }) {
+  const matrix = quotation.exclusions_deliverables || {}
+  const hasData = Object.values(matrix).some(Boolean)
+  if (!hasData) return null
+
+  return (
+    <Card title="Exclusions & Deliverables">
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 12 }}>
+        {Object.entries(matrix).map(([key, val]) => (
+          <div key={key} style={{ 
+            display: 'flex', 
+            alignItems: 'center', 
+            gap: 10, 
+            padding: '10px 14px', 
+            border: '1px solid #e5e7eb', 
+            borderRadius: 8, 
+            background: val ? '#f0fdf4' : '#fafafa',
+            borderColor: val ? '#bcf0da' : '#e5e7eb'
+          }}>
+            <div style={{ 
+              width: 20, 
+              height: 20, 
+              borderRadius: '50%', 
+              background: val ? '#22c55e' : '#e5e7eb', 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center',
+              flexShrink: 0
+            }}>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                {val ? <polyline points="20 6 9 17 4 12" /> : <line x1="18" y1="6" x2="6" y2="18" />}
+              </svg>
+            </div>
+            <span style={{ fontSize: '13px', fontWeight: 600, color: val ? '#14532d' : '#4b5563' }}>{key}</span>
+          </div>
+        ))}
+      </div>
+    </Card>
+  )
+}
+
+// ─── Warranty & Support Card ────────────────────────────────────────────────────
+function WarrantySupportCard({ quotation }) {
+  const warranty = quotation.warranty_matrix || {}
+  const spares = quotation.recommended_spares || []
+  const support = quotation.after_sales_support || {}
+
+  const hasWarranty = Object.values(warranty).some(val => val && val !== 'Excluded')
+  const hasSpares = spares.length > 0
+  const hasSupport = Object.values(support).some(Boolean)
+
+  const curr = quotation.currency || quotation.enquiry_currency || 'INR'
+  const currSymbol = curr === 'INR' ? '₹' : `${curr} `
+
+  if (!hasWarranty && !hasSpares && !hasSupport) return null
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      {hasWarranty && (
+        <Card title="Warranty Matrix">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '16px 24px' }}>
+            {Object.entries(warranty).map(([key, val]) => (
+              val && val !== 'Excluded' && (
+                <div key={key}>
+                  <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>{key}</div>
+                  <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#232323' }}>{val}</div>
+                </div>
+              )
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {hasSpares && (
+        <Card title="Recommended Spares">
+          <div style={{ overflowX: 'auto', borderRadius: 8, border: '1px solid #e5e7eb' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 600 }}>
+              <thead>
+                <tr style={{ background: '#122C41' }}>
+                  <th style={{ padding: '10px 16px', fontSize: '11.5px', fontWeight: 700, color: '#fff', textAlign: 'left' }}>Item Name</th>
+                  <th style={{ padding: '10px 16px', fontSize: '11.5px', fontWeight: 700, color: '#fff', textAlign: 'left', width: '20%' }}>Part Number</th>
+                  <th style={{ padding: '10px 16px', fontSize: '11.5px', fontWeight: 700, color: '#fff', textAlign: 'right', width: '15%' }}>Quantity</th>
+                  <th style={{ padding: '10px 16px', fontSize: '11.5px', fontWeight: 700, color: '#fff', textAlign: 'right', width: '20%' }}>Unit Price</th>
+                </tr>
+              </thead>
+              <tbody>
+                {spares.map((s, idx) => (
+                  <tr key={idx} style={{ borderBottom: '1px solid #f0f0f0', background: idx % 2 === 0 ? '#fafafa' : '#fff' }}>
+                    <td style={{ padding: '12px 16px', fontSize: '13px', color: '#232323', fontWeight: 500 }}>{s.item}</td>
+                    <td style={{ padding: '12px 16px', fontSize: '13px', color: '#4b5563' }}>{s.part_no || '—'}</td>
+                    <td style={{ padding: '12px 16px', fontSize: '13px', color: '#232323', textAlign: 'right', fontWeight: 600 }}>{s.qty || '—'}</td>
+                    <td style={{ padding: '12px 16px', fontSize: '13px', color: '#232323', textAlign: 'right', fontWeight: 600 }}>
+                      {s.unit_price ? `${currSymbol}${Number(s.unit_price).toLocaleString('en-IN')}` : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+
+      {hasSupport && (
+        <Card title="After Sales Support">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 12 }}>
+            {Object.entries(support).map(([key, val]) => (
+              <div key={key} style={{ 
+                display: 'flex', 
+                alignItems: 'center', 
+                gap: 10, 
+                padding: '10px 14px', 
+                border: '1px solid #e5e7eb', 
+                borderRadius: 8, 
+                background: val ? '#f0fdf4' : '#fafafa',
+                borderColor: val ? '#bcf0da' : '#e5e7eb'
+              }}>
+                <div style={{ 
+                  width: 20, 
+                  height: 20, 
+                  borderRadius: '50%', 
+                  background: val ? '#22c55e' : '#e5e7eb', 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  justifyContent: 'center',
+                  flexShrink: 0
+                }}>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                    {val ? <polyline points="20 6 9 17 4 12" /> : <line x1="18" y1="6" x2="6" y2="18" />}
+                  </svg>
+                </div>
+                <span style={{ fontSize: '13px', fontWeight: 600, color: val ? '#14532d' : '#4b5563' }}>{key}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+    </div>
+  )
+}
+
+// ─── Quotation Documents Card ───────────────────────────────────────────────────
+function QuotationDocumentsCard({ docs }) {
+  if (!docs || !docs.length) return null
+
+  return (
+    <Card title="Quotation Documents">
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 12 }}>
+        {docs.map((doc, idx) => {
+          const filename = doc.file?.split('/').pop() || ''
+          const decoded = decodeURIComponent(filename)
+          const dashIdx = decoded.indexOf(' - ')
+          const displayName = dashIdx > 0 ? decoded.substring(dashIdx + 3) : decoded
+          const category = dashIdx > 0 ? decoded.substring(0, dashIdx) : 'Document'
+
+          return (
+            <div key={idx} style={{ 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'space-between', 
+              border: '1.5px solid #e5e7eb', 
+              borderRadius: 8, 
+              padding: '12px 14px', 
+              background: '#fafafa' 
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                <div style={{ width: 38, height: 38, borderRadius: 8, background: '#EEF3FF', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#122C41" strokeWidth={2}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                </div>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{category}</div>
+                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#122C41', fontFamily: 'Lato, sans-serif', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 180 }} title={displayName}>
+                    {displayName}
+                  </div>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                <a href={doc.file} target="_blank" rel="noopener noreferrer" style={{ color: '#6b7280', display: 'flex', padding: 4 }}>
+                  <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </a>
+                <a href={doc.file} download style={{ color: '#6b7280', display: 'flex', padding: 4 }}>
+                  <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                </a>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </Card>
+  )
+}
+
 export default function QuotationExternalDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -622,8 +990,11 @@ export default function QuotationExternalDetail() {
   tabs.push(['terms', 'Commercial Terms'])
   tabs.push(['followups', 'Follow Ups'])
 
+  const curr = quotation.currency || quotation.enquiry_currency || 'INR'
+  const currSymbol = curr === 'INR' ? '₹' : `${curr} `
+
   const prospectiveValue = quotation.enquiry_prospective_value
-    ? `${quotation.enquiry_currency || 'INR'} ${Number(quotation.enquiry_prospective_value).toLocaleString('en-IN')}`
+    ? `${quotation.enquiry_currency || curr} ${Number(quotation.enquiry_prospective_value).toLocaleString('en-IN')}`
     : null
 
   return (
@@ -839,6 +1210,12 @@ export default function QuotationExternalDetail() {
             <InfoItem label="Quotation Amount" value={quotation.grand_total ? `${quotation.currency || 'INR'} ${Number(quotation.grand_total).toLocaleString('en-IN')}/-` : null} />
             <InfoItem label="Quotation Number" value={quotation.quotation_number} />
             <InfoItem label="Quotation Date"   value={quotation.created_at?.slice(0, 10)} />
+            {curr !== 'INR' && quotation.exchange_rate && Number(quotation.exchange_rate) !== 1 && (
+              <InfoItem
+                label="Exchange Rate"
+                value={`1 ${curr} = ₹${Number(quotation.exchange_rate).toFixed(2)}${quotation.grand_total ? ` (≈ ₹${Math.round(Number(quotation.grand_total) * Number(quotation.exchange_rate)).toLocaleString('en-IN')} INR)` : ''}`}
+              />
+            )}
           </div>
 
           {/* PO Attachment Display */}

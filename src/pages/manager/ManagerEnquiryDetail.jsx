@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import api from '../../api/axios'
 import Toast from '../../components/Toast'
 import CreateQuoteModal from '../../components/modals/CreateQuoteModal'
+import DelayReasonModal, { getTodayStr, isEnquiryOverdue } from '../../components/modals/DelayReasonModal'
 import { printEnquiryDetail } from '../../components/PrintEnquiryDetail'
 
 const FONT = 'Lato, sans-serif'
@@ -85,21 +86,22 @@ function SectionCard({ title, children, noPad }) {
   )
 }
 
-function EditField({ label, value, onChange, type = 'text', options, placeholder }) {
-  const base = { padding: '9px 12px', border: '1px solid #d1d5db', borderRadius: 7, fontSize: '13.5px', fontFamily: FONT, color: '#374151', outline: 'none', background: '#fff', width: '100%', boxSizing: 'border-box' }
-  const sel = { ...base, appearance: 'none', backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 11px center', paddingRight: 32, cursor: 'pointer' }
+function EditField({ label, value, onChange, type = 'text', options, placeholder, disabled, min, hint }) {
+  const base = { padding: '9px 12px', border: '1px solid #d1d5db', borderRadius: 7, fontSize: '13.5px', fontFamily: FONT, color: disabled ? '#6b7280' : '#374151', outline: 'none', background: disabled ? '#f3f4f6' : '#fff', cursor: disabled ? 'not-allowed' : 'text', width: '100%', boxSizing: 'border-box' }
+  const sel = { ...base, appearance: 'none', backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 11px center', paddingRight: 32, cursor: disabled ? 'not-allowed' : 'pointer' }
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
       <label style={{ fontSize: '11.5px', fontWeight: 600, color: '#6b7280', fontFamily: FONT, textTransform: 'uppercase', letterSpacing: '0.4px' }}>{label}</label>
       {options ? (
-        <select value={value || ''} onChange={e => onChange(e.target.value)} style={sel}>
+        <select value={value || ''} onChange={e => onChange(e.target.value)} disabled={disabled} style={sel}>
           {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
       ) : type === 'textarea' ? (
-        <textarea value={value || ''} onChange={e => onChange(e.target.value)} placeholder={placeholder} rows={3} style={{ ...base, resize: 'vertical' }} />
+        <textarea value={value || ''} onChange={e => onChange(e.target.value)} disabled={disabled} placeholder={placeholder} rows={3} style={{ ...base, resize: 'vertical' }} />
       ) : (
-        <input type={type} value={value || ''} onChange={e => onChange(e.target.value)} placeholder={placeholder} style={base} />
+        <input type={type} value={value || ''} onChange={e => onChange(e.target.value)} disabled={disabled} min={min} placeholder={placeholder} style={base} />
       )}
+      {hint && <span style={{ fontSize: '11px', color: '#dc2626', fontWeight: 600, marginTop: 2 }}>{hint}</span>}
     </div>
   )
 }
@@ -302,6 +304,7 @@ export default function ManagerEnquiryDetail() {
   const [rejecting, setRejecting] = useState(false)
 
   const [showCreateQuote, setShowCreateQuote] = useState(false)
+  const [showDelayModal, setShowDelayModal] = useState(false)
   const [showFollowUp, setShowFollowUp] = useState(false)
   const [savingPriority, setSavingPriority] = useState(false)
   const [savingAssign, setSavingAssign] = useState(false)
@@ -360,6 +363,10 @@ export default function ManagerEnquiryDetail() {
       alert("Quotation Amount can't be negative")
       return
     }
+    if (isOverdue && !editData.delay_reason?.trim()) {
+      alert('Please provide a delay reason since this enquiry is overdue.')
+      return
+    }
     if (editData.enquiry_type === 'TENDER') {
       if (!editData.emd_amount) { alert('EMD Amount is required for Tender enquiries'); return }
       if (parseFloat(editData.emd_amount) < 0) { alert("EMD Amount can't be negative"); return }
@@ -387,6 +394,7 @@ export default function ManagerEnquiryDetail() {
         proposal_engineer: editData.proposal_engineer || null,
         order_type: editData.order_type || '',
         division: editData.division || '',
+        ...(isOverdue && editData.delay_reason?.trim() ? { delay_reason: editData.delay_reason.trim() } : {}),
         emd_amount: editData.enquiry_type === 'TENDER' && editData.emd_amount ? parseFloat(editData.emd_amount) : null,
         dd_pbg: editData.enquiry_type === 'TENDER' ? editData.dd_pbg : '',
         emd_due_date: editData.enquiry_type === 'TENDER' ? editData.emd_due_date || null : null,
@@ -468,6 +476,7 @@ export default function ManagerEnquiryDetail() {
   const hasQuotation = enquiry.quotation !== null && enquiry.quotation !== undefined;
   const canCreateQuote = enquiry.status === 'NEW' && !hasQuotation;
   const showCreateQuoteButton = !['LOST', 'REGRET'].includes(enquiry.status);
+  const isOverdue = isEnquiryOverdue(enquiry.due_date);
   
   const assignedName = getDisplayName(enquiry.assigned_to)
   const createdByName = getDisplayName(enquiry.created_by)
@@ -533,7 +542,13 @@ const fullAddress = addr.address_line || '—'
               {showCreateQuoteButton && (
                 canCreateQuote ? (
                   <button
-                    onClick={() => setShowCreateQuote(true)}
+                    onClick={() => {
+                      if (isOverdue) {
+                        setShowDelayModal(true)
+                      } else {
+                        setShowCreateQuote(true)
+                      }
+                    }}
                     style={primaryBtn}
                   >
                     Create Quote
@@ -641,9 +656,55 @@ const fullAddress = addr.address_line || '—'
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 13 }}>
                   <EditField label="Source of Enquiry" value={editData.source_of_enquiry} onChange={setField('source_of_enquiry')} />
-                  <EditField label="Due Date" value={editData.due_date} onChange={setField('due_date')} type="date" />
+                  <EditField
+                    label="Due Date"
+                    value={editData.due_date}
+                    onChange={setField('due_date')}
+                    type="date"
+                    disabled={isOverdue}
+                    min={!isOverdue ? getTodayStr() : undefined}
+                    hint={isOverdue ? '⚠️ Due date has passed and cannot be edited' : undefined}
+                  />
                   <EditField label="Target Date Submission" value={editData.target_submission_date} onChange={setField('target_submission_date')} type="date" />
                 </div>
+                {isOverdue && (
+                  <div style={{
+                    marginTop: 4,
+                    background: '#fffbeb',
+                    border: '1.5px solid #fde68a',
+                    borderRadius: 8,
+                    padding: '14px 16px'
+                  }}>
+                    <div style={{ fontSize: '13px', fontWeight: 600, color: '#b45309', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#d97706" strokeWidth="2">
+                        <circle cx="12" cy="12" r="10" />
+                        <line x1="12" y1="8" x2="12" y2="12" />
+                        <line x1="12" y1="16" x2="12.01" y2="16" />
+                      </svg>
+                      This enquiry is overdue (due date was {fmtDate(enquiry.due_date)}). Please provide a delay reason to save your updates.
+                    </div>
+                    <EditField
+                      label="Delay Reason *"
+                      value={editData.delay_reason || ''}
+                      onChange={setField('delay_reason')}
+                      type="textarea"
+                      placeholder="Please explain why this enquiry is delayed / status update..."
+                    />
+                    {enquiry.delay_reasons && enquiry.delay_reasons.length > 0 && (
+                      <div style={{ marginTop: 10, fontSize: '12px', color: '#78350f' }}>
+                        <strong>Previous Delay Reasons ({enquiry.delay_reasons.length}):</strong>
+                        <div style={{ maxHeight: 90, overflowY: 'auto', marginTop: 4, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                          {enquiry.delay_reasons.map((dr, idx) => (
+                            <div key={dr.id || idx} style={{ background: '#fef3c7', padding: '4px 8px', borderRadius: 4 }}>
+                              <span style={{ fontWeight: 600 }}>{dr.created_at ? new Date(dr.created_at).toLocaleDateString('en-IN') : ''}: </span>
+                              {dr.reason}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
                 {/* Order Type and Division row */}
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 13 }}>
                   <EditField label="Order Type" value={editData.order_type} onChange={setField('order_type')}
@@ -774,7 +835,21 @@ const fullAddress = addr.address_line || '—'
                   <InfoRow label="Proposal Engineer" value={enquiry.proposal_engineer_name || '—'} />
                   <InfoRow label="Source of Enquiry" value={enquiry.source_of_enquiry} />
                   <InfoRow label="Priority" value={PRIORITY_LABELS[enquiry.priority] || enquiry.priority} />
-                  <InfoRow label="Due Date" value={enquiry.due_date ? fmtDate(enquiry.due_date) : null} />
+                  <InfoRow
+                    label="Due Date"
+                    value={
+                      enquiry.due_date ? (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                          {fmtDate(enquiry.due_date)}
+                          {isOverdue && (
+                            <span style={{ background: '#fee2e2', color: '#dc2626', fontSize: '11px', fontWeight: 700, padding: '2px 8px', borderRadius: 4 }}>
+                              Overdue
+                            </span>
+                          )}
+                        </span>
+                      ) : null
+                    }
+                  />
                   <InfoRow label="Target Date Submission" value={enquiry.target_submission_date ? fmtDate(enquiry.target_submission_date) : null} />
                 </div>
                 {enquiry.rejection_reason && (
@@ -846,6 +921,31 @@ const fullAddress = addr.address_line || '—'
                     </div>
                   )
                 })}
+              </div>
+            </SectionCard>
+          )}
+
+          {/* Delay History */}
+          {!isEditing && enquiry.delay_reasons && enquiry.delay_reasons.length > 0 && (
+            <SectionCard title={`Delay History (${enquiry.delay_reasons.length})`}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {enquiry.delay_reasons.map((dr, idx) => (
+                  <div key={dr.id || idx} style={{ border: '1px solid #fde68a', background: '#fffbeb', borderRadius: 8, padding: '12px 16px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4, flexWrap: 'wrap', gap: 6 }}>
+                      <span style={{ fontSize: '12px', fontWeight: 700, color: '#b45309', fontFamily: FONT }}>
+                        Recorded on {dr.created_at ? new Date(dr.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
+                      </span>
+                      {dr.created_by_name && (
+                        <span style={{ fontSize: '12px', color: '#78350f', fontFamily: FONT }}>
+                          by <strong>{dr.created_by_name}</strong>
+                        </span>
+                      )}
+                    </div>
+                    <div style={{ fontSize: '13.5px', color: '#451a03', fontFamily: FONT, lineHeight: 1.5 }}>
+                      {dr.reason}
+                    </div>
+                  </div>
+                ))}
               </div>
             </SectionCard>
           )}
@@ -1041,6 +1141,19 @@ const fullAddress = addr.address_line || '—'
       )}
 
       <CreateQuoteModal open={showCreateQuote} onClose={() => setShowCreateQuote(false)} enquiry={enquiry} onSuccess={handleQuoteSuccess} />
+      {showDelayModal && (
+        <DelayReasonModal
+          open={showDelayModal}
+          enquiry={enquiry}
+          actionType="quote"
+          onClose={() => setShowDelayModal(false)}
+          onConfirm={() => {
+            setShowDelayModal(false)
+            setShowCreateQuote(true)
+            refetch()
+          }}
+        />
+      )}
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
     </div>
   )

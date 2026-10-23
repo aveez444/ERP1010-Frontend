@@ -35,6 +35,7 @@ const ic = {
   save: 'M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2zM17 21v-8H7v8M7 3v5h8',
   alertCircle: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 8v4M12 16h.01',
   box: 'M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16zM3.27 6.96L12 12.01l8.73-5.05M12 22.08V12',
+  x: 'M18 6L6 18M6 6l12 12',
 }
 
 const cardStyle = {
@@ -70,7 +71,7 @@ const labelStyle = {
   marginBottom: 6,
 }
 
-export default function ItemMasterCreate({ role = 'employee' }) {
+export default function ItemMasterCreate({ role = 'employee', onClose, onSuccess }) {
   const navigate = useNavigate()
 
   const [form, setForm] = useState({
@@ -150,7 +151,11 @@ export default function ItemMasterCreate({ role = 'employee' }) {
 
     try {
       const res = await api.post('/inventory/items/', payload)
-      navigate(`/${role}/inventory/items/${res.data.id}`)
+      if (onSuccess) {
+        onSuccess(res.data)
+      } else {
+        navigate(`/${role}/inventory/items/${res.data.id}`)
+      }
     } catch (err) {
       console.error('Failed to create item:', err)
       const data = err.response?.data
@@ -164,75 +169,29 @@ export default function ItemMasterCreate({ role = 'employee' }) {
     }
   }
 
-  return (
-    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
-      <style>{`
-        input:focus, select:focus, textarea:focus {
-          border-color: ${PRIMARY} !important;
-          box-shadow: 0 0 0 3px rgba(18,44,65,0.08) !important;
-        }
-      `}</style>
+  const styles = (
+    <style>{`
+      input:focus, select:focus, textarea:focus {
+        border-color: ${PRIMARY} !important;
+        box-shadow: 0 0 0 3px rgba(18,44,65,0.08) !important;
+      }
+    `}</style>
+  );
 
-      <div style={{ maxWidth: 1040, margin: '0 auto', padding: '28px 24px 80px' }}>
-        {/* Back Link */}
-        <button
-          onClick={() => navigate(`/${role}/inventory/items`)}
-          style={{
-            background: 'none', border: 'none', cursor: 'pointer',
-            display: 'inline-flex', alignItems: 'center', gap: 6,
-            color: '#64748b', fontSize: 13, fontWeight: 600, padding: 0, marginBottom: 18,
-          }}
-        >
-          <Icon d={ic.arrowLeft} size={15} color="#64748b" /> Back to Item Master
-        </button>
-
-        {/* Title Header */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-          <div>
-            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: PRIMARY }}>New Item Master</h1>
-            <p style={{ margin: '4px 0 0', fontSize: 14, color: '#64748b' }}>
-              Define a new catalog item for procurement, warehousing, and inventory tracking
-            </p>
-          </div>
-          <div style={{ display: 'flex', gap: 10 }}>
-            <button
-              type="button"
-              onClick={() => navigate(`/${role}/inventory/items`)}
-              style={{
-                border: `1.5px solid ${BORDER}`, background: '#fff', color: '#374151',
-                padding: '9px 18px', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer',
-              }}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={handleSubmit}
-              disabled={saving}
-              style={{
-                background: PRIMARY, color: '#fff', border: 'none', padding: '9px 22px',
-                borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: saving ? 'not-allowed' : 'pointer',
-                display: 'inline-flex', alignItems: 'center', gap: 7, opacity: saving ? 0.7 : 1,
-              }}
-            >
-              <Icon d={ic.save} size={15} color="#fff" />
-              {saving ? 'Creating...' : 'Save Item'}
-            </button>
-          </div>
+  const formContent = (
+    <div>
+      {serverError && (
+        <div style={{
+          background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10,
+          padding: '12px 16px', marginBottom: 20, display: 'flex', alignItems: 'center', gap: 10,
+          color: '#991b1b', fontSize: 13, fontWeight: 500,
+        }}>
+          <Icon d={ic.alertCircle} size={18} color="#dc2626" />
+          <div>{serverError}</div>
         </div>
+      )}
 
-        {serverError && (
-          <div style={{
-            background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10,
-            padding: '12px 16px', marginBottom: 20, display: 'flex', alignItems: 'center', gap: 10,
-            color: '#991b1b', fontSize: 13, fontWeight: 500,
-          }}>
-            <Icon d={ic.alertCircle} size={18} color="#dc2626" />
-            <div>{serverError}</div>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit}>
           {/* Section 1: General Info */}
           <div style={cardStyle}>
             <h2 style={{ margin: '0 0 18px', fontSize: 16, fontWeight: 700, color: PRIMARY }}>
@@ -513,7 +472,7 @@ export default function ItemMasterCreate({ role = 'employee' }) {
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
             <button
               type="button"
-              onClick={() => navigate(`/${role}/inventory/items`)}
+              onClick={() => (onClose ? onClose() : navigate(`/${role}/inventory/items`))}
               style={{
                 border: `1.5px solid ${BORDER}`, background: '#fff', color: '#374151',
                 padding: '10px 22px', borderRadius: 8, fontSize: 13.5, fontWeight: 600, cursor: 'pointer',
@@ -536,6 +495,128 @@ export default function ItemMasterCreate({ role = 'employee' }) {
           </div>
         </form>
       </div>
+  );
+
+  if (onClose) {
+    return (
+      <div style={{
+        position: 'fixed',
+        inset: 0,
+        backgroundColor: 'rgba(15, 23, 42, 0.65)',
+        backdropFilter: 'blur(4px)',
+        zIndex: 1000,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 20,
+      }}>
+        {styles}
+        <div style={{
+          background: '#fff',
+          borderRadius: 16,
+          width: '100%',
+          maxWidth: 960,
+          maxHeight: '90vh',
+          display: 'flex',
+          flexDirection: 'column',
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+          overflow: 'hidden',
+          fontFamily: FONT,
+        }}>
+          {/* Header */}
+          <div style={{
+            padding: '18px 24px',
+            borderBottom: `1px solid ${BORDER}`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            background: '#f8fafc',
+            flexShrink: 0,
+          }}>
+            <div>
+              <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: PRIMARY }}>New Item Master</h2>
+              <p style={{ margin: '2px 0 0', fontSize: 12.5, color: '#64748b' }}>
+                Define a new catalog item for procurement, warehousing, and inventory tracking
+              </p>
+            </div>
+            <button
+              onClick={onClose}
+              style={{
+                background: 'none',
+                border: 'none',
+                cursor: 'pointer',
+                color: '#64748b',
+                padding: 6,
+                display: 'flex',
+                borderRadius: 6,
+              }}
+            >
+              <Icon d={ic.x} size={20} />
+            </button>
+          </div>
+
+          {/* Body */}
+          <div style={{ padding: '24px', overflowY: 'auto', flex: 1 }}>
+            {formContent}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
+      {styles}
+      <div style={{ maxWidth: 1040, margin: '0 auto', padding: '28px 24px 80px' }}>
+        {/* Back Link */}
+        <button
+          onClick={() => navigate(`/${role}/inventory/items`)}
+          style={{
+            background: 'none', border: 'none', cursor: 'pointer',
+            display: 'inline-flex', alignItems: 'center', gap: 6,
+            color: '#64748b', fontSize: 13, fontWeight: 600, padding: 0, marginBottom: 18,
+          }}
+        >
+          <Icon d={ic.arrowLeft} size={15} color="#64748b" /> Back to Item Master
+        </button>
+
+        {/* Title Header */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+          <div>
+            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: PRIMARY }}>New Item Master</h1>
+            <p style={{ margin: '4px 0 0', fontSize: 14, color: '#64748b' }}>
+              Define a new catalog item for procurement, warehousing, and inventory tracking
+            </p>
+          </div>
+          <div style={{ display: 'flex', gap: 10 }}>
+            <button
+              type="button"
+              onClick={() => navigate(`/${role}/inventory/items`)}
+              style={{
+                border: `1.5px solid ${BORDER}`, background: '#fff', color: '#374151',
+                padding: '9px 18px', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer',
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={saving}
+              style={{
+                background: PRIMARY, color: '#fff', border: 'none', padding: '9px 22px',
+                borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: saving ? 'not-allowed' : 'pointer',
+                display: 'inline-flex', alignItems: 'center', gap: 7, opacity: saving ? 0.7 : 1,
+              }}
+            >
+              <Icon d={ic.save} size={15} color="#fff" />
+              {saving ? 'Creating...' : 'Save Item'}
+            </button>
+          </div>
+        </div>
+
+        {formContent}
+      </div>
     </div>
-  )
+  );
 }

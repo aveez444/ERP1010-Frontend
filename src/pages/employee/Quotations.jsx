@@ -14,7 +14,12 @@ const FONT    = "'Inter', 'Segoe UI', sans-serif"
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const cd  = q => q.customer_detail || {}
-const fmt = n => n ? `₹${Number(n).toLocaleString('en-IN')}` : '—'
+const fmt = (n, curr = 'INR') => {
+  if (!n) return '—'
+  const c = curr || 'INR'
+  const prefix = c === 'INR' ? '₹' : `${c} `
+  return `${prefix}${Number(n).toLocaleString('en-IN')}`
+}
 
 // ─── Status maps ──────────────────────────────────────────────────────────────
 const REVIEW_COLORS = {

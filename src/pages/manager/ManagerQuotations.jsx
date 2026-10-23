@@ -202,7 +202,9 @@ export default function ManagerQuotations() {
         isExternal ? (CLIENT_COLORS[q.client_status]?.label || q.client_status) : (REVIEW_COLORS[q.review_status]?.label || q.review_status),
       ]
       if (isExternal) row.push(q.target_submission_date || '')
-      row.push(q.assigned_to_name || '', q.grand_total ? `₹${Number(q.grand_total).toLocaleString('en-IN')}` : '', q.quote_days != null ? `${q.quote_days} Days` : '', toPriorityKey(q.priority), q.phone_mobile || '')
+      const c = q.currency || 'INR'
+      const prefix = c === 'INR' ? '₹' : `${c} `
+      row.push(q.assigned_to_name || '', q.grand_total ? `${prefix}${Number(q.grand_total).toLocaleString('en-IN')}` : '', q.quote_days != null ? `${q.quote_days} Days` : '', toPriorityKey(q.priority), q.phone_mobile || '')
       if (isExternal) row.push(loc)
       return row.map(v => v || '')
     })
@@ -377,7 +379,7 @@ export default function ManagerQuotations() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: PRIMARY }}>Quotation Data</h3>
               <button
-                onClick={() => navigate('/manager/quotation-data')}
+                onClick={() => navigate(isExternal ? '/manager/quotation-data?tab=external' : '/manager/quotation-data')}
                 style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex', color: '#94a3b8' }}
               >
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -521,9 +523,10 @@ export default function ManagerQuotations() {
                   const phone = poc.phone || customer.telephone_primary || ''
                   const email = poc.email || customer.email || ''
                   const loc = [customer.city, customer.state, customer.country].filter(Boolean).join(', ') || '—'
+                  const path = isExternal ? `/manager/quotations/${q.id}/external` : `/manager/quotations/${q.id}`
                   
                   return (
-                    <tr key={q.id} className="q-row" onClick={() => navigate(`/manager/quotations/${q.id}/external`)}>
+                    <tr key={q.id} className="q-row" onClick={() => navigate(path)}>
                       <td style={{ fontWeight: 700, color: PRIMARY }}>{q.quotation_number}</td>
                       <td>{q.created_at?.slice(0, 10) || '—'}</td>
                       <td style={{ fontWeight: 600 }}>{companyName}</td>

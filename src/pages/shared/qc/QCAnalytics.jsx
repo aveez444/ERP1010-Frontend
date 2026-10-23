@@ -126,26 +126,6 @@ export default function QCAnalytics({ role = 'manager' }) {
             </div>
             <div style={{ display: 'flex', gap: 10 }}>
               <button
-                onClick={fetchAnalytics}
-                style={{
-                  background: 'rgba(255,255,255,0.15)',
-                  border: '1px solid rgba(255,255,255,0.3)',
-                  padding: '10px 18px',
-                  borderRadius: 9,
-                  fontWeight: 600,
-                  fontSize: 13,
-                  cursor: 'pointer',
-                  color: '#fff',
-                  fontFamily: FONT,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  backdropFilter: 'blur(4px)',
-                }}
-              >
-                <Icon d={ic.refresh} size={14} color="#fff" /> Refresh Data
-              </button>
-              <button
                 onClick={() => navigate(`/${role}/qc/inspections`)}
                 style={{
                   background: '#fff',

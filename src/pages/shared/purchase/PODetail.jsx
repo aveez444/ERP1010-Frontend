@@ -136,10 +136,10 @@ export default function PODetail({ role = 'employee' }) {
     fetchPO()
   }, [fetchPO])
 
-  const handleAction = async (action) => {
+  const handleAction = async (action, data = {}) => {
     setActionLoading(true)
     try {
-      await api.post(`/purchase/purchase-orders/${id}/${action}/`)
+      await api.post(`/purchase/purchase-orders/${id}/${action}/`, data)
       await fetchPO()
     } catch (err) {
       console.error(`Error ${action}:`, err)

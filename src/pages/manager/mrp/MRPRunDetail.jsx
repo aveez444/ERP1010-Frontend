@@ -1,7 +1,6 @@
 // pages/manager/mrp/MRPRunDetail.jsx
-import { useState, useCallback } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from '../../../api/axios'
 import banner from '../../../assets/dashboard-banner.png'
 
@@ -107,7 +106,6 @@ const btnDanger = {
 export default function MRPRunDetail({ role = 'manager' }) {
   const { id } = useParams()
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
   const isManager = role === 'manager'
 
   const [selectedLines, setSelectedLines] = useState([])
@@ -115,70 +113,53 @@ export default function MRPRunDetail({ role = 'manager' }) {
   const [editingLine, setEditingLine] = useState(null)
   const [editQty, setEditQty] = useState('')
   const [convertAll, setConvertAll] = useState(true)
+  const [isConverting, setIsConverting] = useState(false)
 
-  // ── Fetch MRP Run ──
-  const { data: run, isLoading: runLoading, error: runError, refetch } = useQuery({
-    queryKey: ['mrp-run', id],
-    queryFn: () => api.get(`/mrp/runs/${id}/`).then(r => r.data),
-    enabled: !!id,
-  })
+  // ── Data States ──
+  const [run, setRun] = useState(null)
+  const [runLoading, setRunLoading] = useState(true)
+  const [runError, setRunError] = useState(null)
 
-  // ── Fetch Shortages ──
-  const { data: shortages, isLoading: shortagesLoading } = useQuery({
-    queryKey: ['mrp-shortages', id],
-    queryFn: () => api.get(`/mrp/runs/${id}/shortages/`).then(r => r.data),
-    enabled: !!id && run?.status === 'COMPLETED',
-  })
+  const [shortages, setShortages] = useState([])
+  const [shortagesLoading, setShortagesLoading] = useState(false)
 
-  // ── Fetch All Lines (for the full table) ──
-  const { data: allLines, isLoading: linesLoading } = useQuery({
-    queryKey: ['mrp-lines', id],
-    queryFn: () => api.get(`/mrp/runs/${id}/`).then(r => r.data?.lines || []),
-    enabled: !!id,
-  })
+  const [allLines, setAllLines] = useState([])
+  const [linesLoading, setLinesLoading] = useState(false)
 
-  // ── Convert to Indent Mutation ──
-  const convertMutation = useMutation({
-    mutationFn: (data) => {
-      const payload = {
-        line_ids: data.lineIds,
-        indent_type: data.indentType || 'PRODUCTION',
-        notes: data.notes || '',
+  // ── Fetch Function ──
+  const loadRun = useCallback(async () => {
+    if (!id) return
+    setRunLoading(true)
+    setRunError(null)
+    try {
+      const res = await api.get(`/mrp/runs/${id}/`)
+      setRun(res.data)
+      setAllLines(res.data?.lines || [])
+
+      if (res.data?.status === 'COMPLETED') {
+        setShortagesLoading(true)
+        try {
+          const sRes = await api.get(`/mrp/runs/${id}/shortages/`)
+          setShortages(sRes.data || [])
+        } catch (sErr) {
+          console.error(sErr)
+        } finally {
+          setShortagesLoading(false)
+        }
       }
-      return api.post(`/mrp/runs/${id}/convert-to-indent/`, payload).then(r => r.data)
-    },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries(['mrp-run', id])
-      queryClient.invalidateQueries(['mrp-shortages', id])
-      setShowConvertModal(false)
-      setSelectedLines([])
-      // Navigate to the created indent
-      if (data.indent?.id) {
-        navigate(`/${role}/purchase/indents/${data.indent.id}`)
-      } else {
-        refetch()
-      }
-    },
-    onError: (error) => {
-      alert(error.response?.data?.detail || 'Failed to convert to indent.')
-    },
-  })
+    } catch (err) {
+      console.error(err)
+      setRunError(err)
+    } finally {
+      setRunLoading(false)
+    }
+  }, [id])
 
-  // ── Edit Quantity Mutation ──
-  const editMutation = useMutation({
-    mutationFn: ({ lineId, qty }) => 
-      api.patch(`/mrp/runs/${id}/lines/${lineId}/`, { override_required_qty: qty }).then(r => r.data),
-    onSuccess: () => {
-      queryClient.invalidateQueries(['mrp-run', id])
-      queryClient.invalidateQueries(['mrp-shortages', id])
-      queryClient.invalidateQueries(['mrp-lines', id])
-      setEditingLine(null)
-      setEditQty('')
-    },
-    onError: (error) => {
-      alert(error.response?.data?.detail || 'Failed to update quantity.')
-    },
-  })
+  useEffect(() => {
+    loadRun()
+  }, [loadRun])
+
+  const refetch = loadRun
 
   // ── Export Handler ──
   const handleExport = async () => {
@@ -215,7 +196,7 @@ export default function MRPRunDetail({ role = 'manager' }) {
     }
   }
 
-  const handleConvert = () => {
+  const handleConvert = async (convertData = {}) => {
     const lineIds = convertAll 
       ? shortages?.map(s => s.id) || [] 
       : selectedLines
@@ -225,7 +206,28 @@ export default function MRPRunDetail({ role = 'manager' }) {
       return
     }
     
-    convertMutation.mutate({ lineIds })
+    setIsConverting(true)
+    try {
+      const payload = {
+        line_ids: lineIds,
+        indent_type: convertData.indentType || 'PRODUCTION',
+        notes: convertData.notes || '',
+      }
+      const res = await api.post(`/mrp/runs/${id}/convert-to-indent/`, payload)
+      setShowConvertModal(false)
+      setSelectedLines([])
+      // Navigate to the created indent
+      if (res.data?.indent?.id) {
+        navigate(`/${role}/purchase/indents/${res.data.indent.id}`)
+      } else {
+        await loadRun()
+      }
+    } catch (error) {
+      console.error(error)
+      alert(error.response?.data?.detail || 'Failed to convert to indent.')
+    } finally {
+      setIsConverting(false)
+    }
   }
 
   const toggleLineSelection = (lineId) => {
@@ -248,14 +250,22 @@ export default function MRPRunDetail({ role = 'manager' }) {
     setEditQty(line.required_qty.toString())
   }
 
-  const handleSaveEdit = () => {
+  const handleSaveEdit = async () => {
     if (!editingLine || !editQty) return
     const qty = parseFloat(editQty)
     if (isNaN(qty) || qty < 0) {
       alert('Please enter a valid quantity.')
       return
     }
-    editMutation.mutate({ lineId: editingLine, qty })
+    try {
+      await api.patch(`/mrp/runs/${id}/lines/${editingLine}/`, { override_required_qty: qty })
+      setEditingLine(null)
+      setEditQty('')
+      await loadRun()
+    } catch (error) {
+      console.error(error)
+      alert(error.response?.data?.detail || 'Failed to update quantity.')
+    }
   }
 
   // ── Loading State ──
@@ -621,7 +631,7 @@ export default function MRPRunDetail({ role = 'manager' }) {
           setConvertAll={setConvertAll}
           onConvert={handleConvert}
           onClose={() => setShowConvertModal(false)}
-          isPending={convertMutation.isPending}
+          isPending={isConverting}
         />
       )}
     </div>
@@ -835,7 +845,7 @@ function ConvertModal({
             <button
               className="btn-primary"
               style={btnPrimary}
-              onClick={onConvert}
+              onClick={() => onConvert({ indentType, notes })}
               disabled={isPending || (shortages.length === 0)}
             >
               {isPending ? 'Converting...' : (

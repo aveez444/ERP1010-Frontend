@@ -19,6 +19,7 @@ const ic = {
   save: 'M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2zM17 21v-8H7v8M7 3v5h8',
   alertCircle: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 8v4M12 16h.01',
   warehouse: 'M3 21h18M9 8h1M12 8h1M15 8h1M9 12h1M12 12h1M15 12h1M9 16h1M12 16h1M15 16h1',
+  x: 'M18 6L6 18M6 6l12 12',
 }
 
 const cardStyle = {
@@ -54,7 +55,7 @@ const labelStyle = {
   marginBottom: 6,
 }
 
-export default function WarehouseCreate({ role = 'employee' }) {
+export default function WarehouseCreate({ role = 'employee', onClose, onSuccess }) {
   const navigate = useNavigate()
 
   const [form, setForm] = useState({
@@ -99,7 +100,11 @@ export default function WarehouseCreate({ role = 'employee' }) {
 
     try {
       const res = await api.post('/inventory/warehouses/', payload)
-      navigate(`/${role}/inventory/warehouses/${res.data.id}`)
+      if (onSuccess) {
+        onSuccess(res.data)
+      } else {
+        navigate(`/${role}/inventory/warehouses/${res.data.id}`)
+      }
     } catch (err) {
       console.error('Failed to create warehouse:', err)
       const data = err.response?.data
@@ -113,15 +118,180 @@ export default function WarehouseCreate({ role = 'employee' }) {
     }
   }
 
+  const styles = (
+    <style>{`
+      input:focus, textarea:focus {
+        border-color: ${PRIMARY} !important;
+        box-shadow: 0 0 0 3px rgba(18,44,65,0.08) !important;
+      }
+    `}</style>
+  );
+
+  const formContent = (
+    <div>
+      {serverError && (
+        <div style={{
+          background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10,
+          padding: '12px 16px', marginBottom: 20, display: 'flex', alignItems: 'center', gap: 10,
+          color: '#991b1b', fontSize: 13, fontWeight: 500,
+        }}>
+          <Icon d={ic.alertCircle} size={18} color="#dc2626" />
+          <div>{serverError}</div>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit}>
+        <div style={cardStyle}>
+          <h2 style={{ margin: '0 0 18px', fontSize: 16, fontWeight: 700, color: PRIMARY }}>
+            Warehouse Details
+          </h2>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 16, marginBottom: 16 }}>
+            <div>
+              <label style={labelStyle}>Warehouse Code *</label>
+              <input
+                style={{ ...inputStyle, borderColor: errors.code ? '#dc2626' : BORDER }}
+                placeholder="e.g. WH-01, RM-STORE"
+                value={form.code}
+                onChange={e => handleChange('code', e.target.value)}
+              />
+              {errors.code && <span style={{ color: '#dc2626', fontSize: 11, marginTop: 4, display: 'block' }}>{errors.code}</span>}
+            </div>
+
+            <div>
+              <label style={labelStyle}>Warehouse Name *</label>
+              <input
+                style={{ ...inputStyle, borderColor: errors.name ? '#dc2626' : BORDER }}
+                placeholder="e.g. Central Raw Materials & Consumables Store"
+                value={form.name}
+                onChange={e => handleChange('name', e.target.value)}
+              />
+              {errors.name && <span style={{ color: '#dc2626', fontSize: 11, marginTop: 4, display: 'block' }}>{errors.name}</span>}
+            </div>
+          </div>
+
+          <div style={{ marginBottom: 16 }}>
+            <label style={labelStyle}>Physical Address / Location</label>
+            <textarea
+              style={{ ...inputStyle, height: 85, resize: 'vertical' }}
+              placeholder="Building number, floor, gate, or industrial estate address..."
+              value={form.address}
+              onChange={e => handleChange('address', e.target.value)}
+            />
+          </div>
+
+          <div style={{ paddingTop: 6 }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: 13.5, color: '#1e293b' }}>
+              <input
+                type="checkbox"
+                checked={form.is_active}
+                onChange={e => handleChange('is_active', e.target.checked)}
+                style={{ width: 17, height: 17, accentColor: PRIMARY, cursor: 'pointer' }}
+              />
+              Active Warehouse (Open for stock receipts, issues, and storage locations)
+            </label>
+          </div>
+        </div>
+
+        {/* Bottom Actions */}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
+          <button
+            type="button"
+            onClick={() => (onClose ? onClose() : navigate(`/${role}/inventory/warehouses`))}
+            style={{
+              border: `1.5px solid ${BORDER}`, background: '#fff', color: '#374151',
+              padding: '10px 22px', borderRadius: 8, fontSize: 13.5, fontWeight: 600, cursor: 'pointer',
+            }}
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={saving}
+            style={{
+              background: PRIMARY, color: '#fff', border: 'none', padding: '10px 28px',
+              borderRadius: 8, fontSize: 13.5, fontWeight: 600, cursor: saving ? 'not-allowed' : 'pointer',
+              display: 'inline-flex', alignItems: 'center', gap: 7, opacity: saving ? 0.7 : 1,
+            }}
+          >
+            <Icon d={ic.save} size={15} color="#fff" />
+            {saving ? 'Creating Warehouse...' : 'Create Warehouse'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+
+  if (onClose) {
+    return (
+      <div style={{
+        position: 'fixed',
+        inset: 0,
+        backgroundColor: 'rgba(15, 23, 42, 0.65)',
+        backdropFilter: 'blur(4px)',
+        zIndex: 1000,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 20,
+      }}>
+        {styles}
+        <div style={{
+          background: '#fff',
+          borderRadius: 16,
+          width: '100%',
+          maxWidth: 780,
+          maxHeight: '90vh',
+          display: 'flex',
+          flexDirection: 'column',
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+          overflow: 'hidden',
+          fontFamily: FONT,
+        }}>
+          {/* Header */}
+          <div style={{
+            padding: '18px 24px',
+            borderBottom: `1px solid ${BORDER}`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            background: '#f8fafc',
+            flexShrink: 0,
+          }}>
+            <div>
+              <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: PRIMARY }}>New Warehouse</h2>
+              <p style={{ margin: '2px 0 0', fontSize: 12.5, color: '#64748b' }}>
+                Add a physical warehouse, storage yard, or factory store location
+              </p>
+            </div>
+            <button
+              onClick={onClose}
+              style={{
+                background: 'none',
+                border: 'none',
+                cursor: 'pointer',
+                color: '#64748b',
+                padding: 6,
+                display: 'flex',
+                borderRadius: 6,
+              }}
+            >
+              <Icon d={ic.x} size={20} />
+            </button>
+          </div>
+
+          {/* Body */}
+          <div style={{ padding: '24px', overflowY: 'auto', flex: 1 }}>
+            {formContent}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
-      <style>{`
-        input:focus, textarea:focus {
-          border-color: ${PRIMARY} !important;
-          box-shadow: 0 0 0 3px rgba(18,44,65,0.08) !important;
-        }
-      `}</style>
-
+      {styles}
       <div style={{ maxWidth: 780, margin: '0 auto', padding: '28px 24px 80px' }}>
         {/* Back Link */}
         <button
@@ -170,96 +340,7 @@ export default function WarehouseCreate({ role = 'employee' }) {
           </div>
         </div>
 
-        {serverError && (
-          <div style={{
-            background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10,
-            padding: '12px 16px', marginBottom: 20, display: 'flex', alignItems: 'center', gap: 10,
-            color: '#991b1b', fontSize: 13, fontWeight: 500,
-          }}>
-            <Icon d={ic.alertCircle} size={18} color="#dc2626" />
-            <div>{serverError}</div>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit}>
-          <div style={cardStyle}>
-            <h2 style={{ margin: '0 0 18px', fontSize: 16, fontWeight: 700, color: PRIMARY }}>
-              Warehouse Details
-            </h2>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 16, marginBottom: 16 }}>
-              <div>
-                <label style={labelStyle}>Warehouse Code *</label>
-                <input
-                  style={{ ...inputStyle, borderColor: errors.code ? '#dc2626' : BORDER }}
-                  placeholder="e.g. WH-01, RM-STORE"
-                  value={form.code}
-                  onChange={e => handleChange('code', e.target.value)}
-                />
-                {errors.code && <span style={{ color: '#dc2626', fontSize: 11, marginTop: 4, display: 'block' }}>{errors.code}</span>}
-              </div>
-
-              <div>
-                <label style={labelStyle}>Warehouse Name *</label>
-                <input
-                  style={{ ...inputStyle, borderColor: errors.name ? '#dc2626' : BORDER }}
-                  placeholder="e.g. Central Raw Materials & Consumables Store"
-                  value={form.name}
-                  onChange={e => handleChange('name', e.target.value)}
-                />
-                {errors.name && <span style={{ color: '#dc2626', fontSize: 11, marginTop: 4, display: 'block' }}>{errors.name}</span>}
-              </div>
-            </div>
-
-            <div style={{ marginBottom: 16 }}>
-              <label style={labelStyle}>Physical Address / Location</label>
-              <textarea
-                style={{ ...inputStyle, height: 85, resize: 'vertical' }}
-                placeholder="Building number, floor, gate, or industrial estate address..."
-                value={form.address}
-                onChange={e => handleChange('address', e.target.value)}
-              />
-            </div>
-
-            <div style={{ paddingTop: 6 }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: 13.5, color: '#1e293b' }}>
-                <input
-                  type="checkbox"
-                  checked={form.is_active}
-                  onChange={e => handleChange('is_active', e.target.checked)}
-                  style={{ width: 17, height: 17, accentColor: PRIMARY, cursor: 'pointer' }}
-                />
-                Active Warehouse (Open for stock receipts, issues, and storage locations)
-              </label>
-            </div>
-          </div>
-
-          {/* Bottom Actions */}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
-            <button
-              type="button"
-              onClick={() => navigate(`/${role}/inventory/warehouses`)}
-              style={{
-                border: `1.5px solid ${BORDER}`, background: '#fff', color: '#374151',
-                padding: '10px 22px', borderRadius: 8, fontSize: 13.5, fontWeight: 600, cursor: 'pointer',
-              }}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              style={{
-                background: PRIMARY, color: '#fff', border: 'none', padding: '10px 28px',
-                borderRadius: 8, fontSize: 13.5, fontWeight: 600, cursor: saving ? 'not-allowed' : 'pointer',
-                display: 'inline-flex', alignItems: 'center', gap: 7, opacity: saving ? 0.7 : 1,
-              }}
-            >
-              <Icon d={ic.save} size={15} color="#fff" />
-              {saving ? 'Creating Warehouse...' : 'Create Warehouse'}
-            </button>
-          </div>
-        </form>
+        {formContent}
       </div>
     </div>
   )

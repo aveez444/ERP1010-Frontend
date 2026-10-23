@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import api from '../../api/axios'
+import { getTodayStr, isEnquiryOverdue } from './DelayReasonModal'
 
 // ─── Design tokens ─────────────────────────────────────────────────────────────
 const FONT = 'Lato, sans-serif'
@@ -829,6 +830,11 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
     return
   }
 
+  if (isEnquiryOverdue(s2.due_date)) {
+    alert('Due Date cannot be in the past when creating a new enquiry.')
+    return
+  }
+
   if (!s2.target_submission_date) {
     alert('Target Date Submission is required.')
     return
@@ -1357,7 +1363,7 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
                   {/* Due Date + Target Submission */}
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
                     <Field label="Due Date *">
-                      <input type="date" style={baseInput} value={s2.due_date} onChange={e => setS2(p => ({ ...p, due_date: e.target.value }))} />
+                      <input type="date" min={getTodayStr()} style={baseInput} value={s2.due_date} onChange={e => setS2(p => ({ ...p, due_date: e.target.value }))} />
                     </Field>
                     <Field label="Target Date Submission *">
                       <input type="date" style={baseInput} value={s2.target_submission_date} onChange={e => setS2(p => ({ ...p, target_submission_date: e.target.value }))} />

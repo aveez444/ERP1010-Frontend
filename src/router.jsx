@@ -201,25 +201,26 @@ const QCAnalytics = lazyPage(() => import('./pages/shared/qc/QCAnalytics'))
 // ============================================================
 // NEW: FIELD SERVICE MODULE IMPORTS (Shared)
 // ============================================================
-const ServiceDashboard = lazyPage(() => import('./pages/shared/field_service/ServiceDashboard'))
-const ServiceContractsList = lazyPage(() => import('./pages/shared/field_service/ServiceContractsList'))
-const ServiceContractDetail = lazyPage(() => import('./pages/shared/field_service/ServiceContractDetail'))
-const ServiceTicketsList = lazyPage(() => import('./pages/shared/field_service/ServiceTicketsList'))
-const ServiceTicketDetail = lazyPage(() => import('./pages/shared/field_service/ServiceTicketDetail'))
-const ServiceVisitsList = lazyPage(() => import('./pages/shared/field_service/ServiceVisitsList'))
-const ServiceVisitDetail = lazyPage(() => import('./pages/shared/field_service/ServiceVisitDetail'))
-const ServiceVisitCreate = lazyPage(() => import('./pages/shared/field_service/ServiceVisitCreate'))
-const EngineerList = lazyPage(() => import('./pages/shared/field_service/EngineerList'))
-const EngineerDetail = lazyPage(() => import('./pages/shared/field_service/EngineerDetail'))
-const ServiceProfitability = lazyPage(() => import('./pages/shared/field_service/ServiceProfitability'))
-const ServiceDocsControl = lazyPage(() => import('./pages/shared/field_service/ServiceDocsControl'))
-const OpenSitesList = lazyPage(() => import('./pages/shared/field_service/OpenSitesList'))
-const ServiceEnquiryList = lazyPage(() => import('./pages/shared/field_service/ServiceEnquiryList'))
-const ServiceEnquiryDetail = lazyPage(() => import('./pages/shared/field_service/ServiceEnquiryDetail'))
-const ServiceQuotationList = lazyPage(() => import('./pages/shared/field_service/ServiceQuotationList'))
-const ServiceQuotationDetail = lazyPage(() => import('./pages/shared/field_service/ServiceQuotationDetail'))
-const ServiceOAList = lazyPage(() => import('./pages/shared/field_service/ServiceOAList'))
-const ServiceOADetail = lazyPage(() => import('./pages/shared/field_service/ServiceOADetail'))
+import ServiceDashboard from './pages/shared/field_service/ServiceDashboard'
+import ServiceContractsList from './pages/shared/field_service/ServiceContractsList'
+import ServiceContractDetail from './pages/shared/field_service/ServiceContractDetail'
+import ServiceTicketsList from './pages/shared/field_service/ServiceTicketsList'
+import ServiceTicketDetail from './pages/shared/field_service/ServiceTicketDetail'
+import ServiceVisitsList from './pages/shared/field_service/ServiceVisitsList'
+import ServiceVisitDetail from './pages/shared/field_service/ServiceVisitDetail'
+import ServiceVisitCreate from './pages/shared/field_service/ServiceVisitCreate'
+import EngineerList from './pages/shared/field_service/EngineerList'
+import EngineerDetail from './pages/shared/field_service/EngineerDetail'
+import ServiceProfitability from './pages/shared/field_service/ServiceProfitability'
+import ServiceDocsControl from './pages/shared/field_service/ServiceDocsControl'
+import OpenSitesList from './pages/shared/field_service/OpenSitesList'
+import OpenSiteDetail from './pages/shared/field_service/OpenSiteDetail'
+import ServiceEnquiryList from './pages/shared/field_service/ServiceEnquiryList'
+import ServiceEnquiryDetail from './pages/shared/field_service/ServiceEnquiryDetail'
+import ServiceQuotationList from './pages/shared/field_service/ServiceQuotationList'
+import ServiceQuotationDetail from './pages/shared/field_service/ServiceQuotationDetail'
+import ServiceOAList from './pages/shared/field_service/ServiceOAList'
+import ServiceOADetail from './pages/shared/field_service/ServiceOADetail'
 
 
 function ProtectedRoute({ children, allowedRole }) {
@@ -393,6 +394,7 @@ const router = createBrowserRouter([
       { path: 'field-service/contracts', element: <ServiceContractsList role="employee" /> },
       { path: 'field-service/contracts/:id', element: <ServiceContractDetail role="employee" /> },
       { path: 'field-service/open-sites', element: <OpenSitesList role="employee" /> },
+      { path: 'field-service/open-sites/:id', element: <OpenSiteDetail role="employee" /> },
       { path: 'field-service/engineers/:id', element: <EngineerDetail role="employee" /> },
       { path: 'field-service/documents', element: <ServiceDocsControl role="employee" /> },
 
@@ -575,6 +577,7 @@ const router = createBrowserRouter([
       { path: 'field-service/contracts', element: <ServiceContractsList role="manager" /> },
       { path: 'field-service/contracts/:id', element: <ServiceContractDetail role="manager" /> },
       { path: 'field-service/open-sites', element: <OpenSitesList role="manager" /> },
+      { path: 'field-service/open-sites/:id', element: <OpenSiteDetail role="manager" /> },
       { path: 'field-service/engineers', element: <EngineerList role="manager" /> },
       { path: 'field-service/engineers/:id', element: <EngineerDetail role="manager" /> },
       { path: 'field-service/profitability', element: <ServiceProfitability role="manager" /> },

@@ -36,36 +36,11 @@ export default function EngineerList({ role = 'manager' }) {
       if (selectedRegion) params.region = selectedRegion
 
       const res = await api.get('/field-service/engineers/', { params })
-      let data = res.data?.results || res.data || []
-
-      if (!data || data.length === 0) {
-        const uRes = await api.get('/accounts/users/?role=all').catch(() => ({ data: [] }))
-        const users = uRes.data?.results || uRes.data || []
-        data = users.map(u => ({
-          id: u.id,
-          user: u.id,
-          employee_code: `EMP-${u.id}`,
-          username: u.username,
-          user_detail: {
-            id: u.id,
-            username: u.username,
-            full_name: `${u.first_name || ''} ${u.last_name || ''}`.trim() || u.username,
-            email: u.email,
-          },
-          primary_region: 'WEST',
-          secondary_regions: [],
-          skill_level: 'MID',
-          base_daily_rate: 2500,
-          region_allowance: 500,
-          effective_daily_rate: 3000,
-          active_ticket_count: 0,
-          is_active_field_engineer: true,
-        }))
-      }
-
+      const data = res.data?.results || res.data || []
       setEngineers(data)
     } catch (err) {
       console.error('Error fetching engineers:', err)
+      setEngineers([])
     } finally {
       setLoading(false)
     }
@@ -79,8 +54,15 @@ export default function EngineerList({ role = 'manager' }) {
   }
 
   const filtered = engineers.filter(eng => {
+    if (selectedRegion) {
+      const pReg = (eng.primary_region || '').toUpperCase()
+      const sRegs = (eng.secondary_regions || []).map(r => (r || '').toUpperCase())
+      if (pReg !== selectedRegion.toUpperCase() && !sRegs.includes(selectedRegion.toUpperCase())) {
+        return false
+      }
+    }
     if (!search) return true
-    const q = search.toLowerCase()
+    const q = search.trim().toLowerCase()
     const name = (eng.user_detail?.full_name || eng.username || '').toLowerCase()
     const code = (eng.employee_code || '').toLowerCase()
     return name.includes(q) || code.includes(q)
@@ -105,7 +87,7 @@ export default function EngineerList({ role = 'manager' }) {
             fontWeight: 700,
           }}
         >
-          ✓ {successToast}
+          {successToast}
         </div>
       )}
 
@@ -197,7 +179,33 @@ export default function EngineerList({ role = 'manager' }) {
           </div>
         ) : filtered.length === 0 ? (
           <div style={{ padding: '60px 0', textAlign: 'center', color: '#94a3b8' }}>
-            No engineer profiles found matching criteria.
+            <div style={{ fontSize: 16, fontWeight: 700, color: '#64748b', marginBottom: 6 }}>
+              No engineers found{selectedRegion ? ` for region ${selectedRegion}` : ''}
+            </div>
+            <div style={{ fontSize: 13, color: '#94a3b8', maxWidth: 460, margin: '0 auto' }}>
+              {selectedRegion
+                ? `There are currently no field engineers assigned to the ${selectedRegion} region as primary or secondary.`
+                : 'No engineer profiles match your search criteria.'}
+            </div>
+            {selectedRegion && (
+              <button
+                type="button"
+                onClick={() => setSelectedRegion('')}
+                style={{
+                  marginTop: 14,
+                  background: '#f1f5f9',
+                  color: PRIMARY,
+                  border: `1px solid ${BORDER}`,
+                  borderRadius: 8,
+                  padding: '7px 16px',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                Clear Region Filter (Show All)
+              </button>
+            )}
           </div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
@@ -300,7 +308,7 @@ export default function EngineerList({ role = 'manager' }) {
                                 cursor: 'pointer',
                               }}
                             >
-                              ✏️ Quick Edit
+                              Quick Edit
                             </button>
                           )}
                           <button

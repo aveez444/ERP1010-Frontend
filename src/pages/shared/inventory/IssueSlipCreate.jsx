@@ -63,7 +63,7 @@ const btnSuccess = {
   display: 'inline-flex', alignItems: 'center', gap: 7,
 }
 
-export default function IssueSlipCreate({ role = 'employee' }) {
+export default function IssueSlipCreate({ role = 'employee', onClose, onSuccess }) {
   const navigate = useNavigate()
   const isManager = role === 'manager'
 
@@ -208,9 +208,15 @@ export default function IssueSlipCreate({ role = 'employee' }) {
       const res = await api.post('/inventory/issue-slips/', payload)
       setSuccess(`Issue Slip ${res.data.slip_number} created successfully!`)
       
-      setTimeout(() => {
-        navigate(`/${role}/inventory/issue-slips/${res.data.id}`)
-      }, 1500)
+      if (onSuccess) {
+        setTimeout(() => {
+          onSuccess(res.data)
+        }, 500)
+      } else {
+        setTimeout(() => {
+          navigate(`/${role}/inventory/issue-slips/${res.data.id}`)
+        }, 1200)
+      }
     } catch (err) {
       console.error('Error creating issue slip:', err)
       const data = err.response?.data
@@ -221,58 +227,39 @@ export default function IssueSlipCreate({ role = 'employee' }) {
     }
   }
 
-  return (
-    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-        * { box-sizing: border-box; }
-        input:focus, select:focus, textarea:focus { outline:none; border-color:${ACCENT} !important; box-shadow:0 0 0 3px ${ACCENT}18 !important; }
-        input, select, textarea { font-family:${FONT} !important; }
-        .btn-primary:hover { background:#1a3f5c !important; }
-        .btn-outline:hover { background:#f1f5f9 !important; }
-        .btn-success:hover { background:#15803d !important; }
+  const styles = (
+    <style>{`
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+      * { box-sizing: border-box; }
+      input:focus, select:focus, textarea:focus { outline:none; border-color:${ACCENT} !important; box-shadow:0 0 0 3px ${ACCENT}18 !important; }
+      input, select, textarea { font-family:${FONT} !important; }
+      .btn-primary:hover { background:#1a3f5c !important; }
+      .btn-outline:hover { background:#f1f5f9 !important; }
+      .btn-success:hover { background:#15803d !important; }
 
-        thead th {
-          background: ${PRIMARY}; color: #e2e8f0; font-size: 11px; font-weight: 600;
-          text-transform: uppercase; letter-spacing: 0.04em; padding: 10px 14px;
-          text-align: left; white-space: nowrap;
-        }
-        thead th:first-child { border-radius: 8px 0 0 0; }
-        thead th:last-child { border-radius: 0 8px 0 0; }
+      thead th {
+        background: ${PRIMARY}; color: #e2e8f0; font-size: 11px; font-weight: 600;
+        text-transform: uppercase; letter-spacing: 0.04em; padding: 10px 14px;
+        text-align: left; white-space: nowrap;
+      }
+      thead th:first-child { border-radius: 8px 0 0 0; }
+      thead th:last-child { border-radius: 0 8px 0 0; }
 
-        tbody td { padding: 10px 14px; font-size: 13px; color: #374151; border-bottom: 1px solid #f1f5f9; }
-        tbody tr:last-child td { border-bottom: none; }
+      tbody td { padding: 10px 14px; font-size: 13px; color: #374151; border-bottom: 1px solid #f1f5f9; }
+      tbody tr:last-child td { border-bottom: none; }
 
-        .item-selector-item { transition: all .15s; cursor: pointer; }
-        .item-selector-item:hover { background: #f1f5f9; }
-      `}</style>
+      .item-selector-item { transition: all .15s; cursor: pointer; }
+      .item-selector-item:hover { background: #f1f5f9; }
+    `}</style>
+  );
 
-      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '24px 20px 60px' }}>
-
-        {/* ── HEADER ── */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 22 }}>
-          <button
-            onClick={() => navigate(`/${role}/inventory/issue-slips`)}
-            className="btn-outline"
-            style={{ ...btnOutline, width: 34, height: 34, padding: 0, justifyContent: 'center' }}
-          >
-            <Icon d={ic.arrowLeft} size={16} color="#6b7280" />
-          </button>
-          <div>
-            <h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>New Material Issue Slip</h1>
-            <p style={{ margin: '2px 0 0', fontSize: 13, color: '#6b7280' }}>
-              Request materials for a project or production
-            </p>
-          </div>
-        </div>
-
-        {loadingData ? (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, fontFamily: FONT }}>
-            <div style={{ width: 36, height: 36, border: `3px solid ${BORDER}`, borderTopColor: PRIMARY, borderRadius: '50%', animation: 'spin .8s linear infinite' }} />
-            <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
-          </div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+  const formContent = loadingData ? (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, fontFamily: FONT }}>
+      <div style={{ width: 36, height: 36, border: `3px solid ${BORDER}`, borderTopColor: PRIMARY, borderRadius: '50%', animation: 'spin .8s linear infinite' }} />
+      <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+    </div>
+  ) : (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
             {/* ── FORM ── */}
             <div style={card}>
@@ -464,7 +451,7 @@ export default function IssueSlipCreate({ role = 'employee' }) {
 
             {/* ── ACTIONS ── */}
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-              <button className="btn-outline" style={btnOutline} onClick={() => navigate(`/${role}/inventory/issue-slips`)}>
+              <button className="btn-outline" style={btnOutline} onClick={() => (onClose ? onClose() : navigate(`/${role}/inventory/issue-slips`))}>
                 Cancel
               </button>
               <button
@@ -481,104 +468,197 @@ export default function IssueSlipCreate({ role = 'employee' }) {
               </button>
             </div>
           </div>
+  );
+
+  const itemSelectorModal = showItemSelector && (
+    <ModalShell title="Select Item" onClose={() => setShowItemSelector(false)}>
+      <div style={{ marginBottom: 14 }}>
+        <label style={labelBase}>Search Item</label>
+        <input
+          value={itemSearch}
+          onChange={e => setItemSearch(e.target.value)}
+          placeholder="Type item code or name..."
+          style={inputBase}
+          autoFocus
+        />
+      </div>
+
+      <div style={{ maxHeight: 200, overflowY: 'auto', border: `1px solid ${BORDER}`, borderRadius: 8, marginBottom: 14 }}>
+        {filteredItems.length === 0 ? (
+          <div style={{ padding: 20, textAlign: 'center', color: '#9ca3af' }}>No items found.</div>
+        ) : (
+          filteredItems.slice(0, 20).map(item => (
+            <div
+              key={item.id}
+              className="item-selector-item"
+              onClick={() => setSelectedItem(item)}
+              style={{
+                padding: '10px 14px',
+                borderBottom: `1px solid ${BORDER}`,
+                background: selectedItem?.id === item.id ? '#f0f7ff' : 'transparent',
+                display: 'flex', justifyContent: 'space-between',
+              }}
+            >
+              <div>
+                <span style={{ fontFamily: 'monospace', fontWeight: 600, color: PRIMARY }}>{item.item_code}</span>
+                <span style={{ marginLeft: 10, color: '#374151' }}>{item.name}</span>
+              </div>
+              <span style={{ fontSize: 12, color: '#6b7280' }}>{item.uom}</span>
+            </div>
+          ))
         )}
       </div>
 
-      {/* ── ITEM SELECTOR MODAL ── */}
-      {showItemSelector && (
-        <ModalShell title="Select Item" onClose={() => setShowItemSelector(false)}>
-          <div style={{ marginBottom: 14 }}>
-            <label style={labelBase}>Search Item</label>
-            <input
-              value={itemSearch}
-              onChange={e => setItemSearch(e.target.value)}
-              placeholder="Type item code or name..."
-              style={inputBase}
-              autoFocus
-            />
-          </div>
-
-          <div style={{ maxHeight: 200, overflowY: 'auto', border: `1px solid ${BORDER}`, borderRadius: 8, marginBottom: 14 }}>
-            {filteredItems.length === 0 ? (
-              <div style={{ padding: 20, textAlign: 'center', color: '#9ca3af' }}>No items found.</div>
-            ) : (
-              filteredItems.slice(0, 20).map(item => (
-                <div
-                  key={item.id}
-                  className="item-selector-item"
-                  onClick={() => setSelectedItem(item)}
-                  style={{
-                    padding: '10px 14px',
-                    borderBottom: `1px solid ${BORDER}`,
-                    background: selectedItem?.id === item.id ? '#f0f7ff' : 'transparent',
-                    display: 'flex', justifyContent: 'space-between',
-                  }}
-                >
-                  <div>
-                    <span style={{ fontFamily: 'monospace', fontWeight: 600, color: PRIMARY }}>{item.item_code}</span>
-                    <span style={{ marginLeft: 10, color: '#374151' }}>{item.name}</span>
-                  </div>
-                  <span style={{ fontSize: 12, color: '#6b7280' }}>{item.uom}</span>
-                </div>
-              ))
-            )}
-          </div>
-
-          {selectedItem && (
-            <div style={{ padding: '10px 14px', background: '#f0f7ff', borderRadius: 8, marginBottom: 14 }}>
-              <span style={{ fontWeight: 600, color: PRIMARY }}>Selected: </span>
-              <span>{selectedItem.item_code} — {selectedItem.name}</span>
-            </div>
-          )}
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 }}>
-            <div>
-              <label style={labelBase}>Quantity *</label>
-              <input
-                type="number"
-                step="0.001"
-                min="0.001"
-                value={itemQty}
-                onChange={e => setItemQty(parseFloat(e.target.value) || 0)}
-                style={inputBase}
-              />
-            </div>
-            <div>
-              <label style={labelBase}>UOM</label>
-              <input
-                value={itemUom}
-                onChange={e => setItemUom(e.target.value)}
-                placeholder="e.g. NOS"
-                style={inputBase}
-              />
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-            <button className="btn-outline" style={btnOutline} onClick={() => setShowItemSelector(false)}>
-              Cancel
-            </button>
-            <button
-              className="btn-primary"
-              style={btnPrimary}
-              disabled={!selectedItem}
-              onClick={handleAddItem}
-            >
-              <Icon d={ic.plus} size={14} color="#fff" /> Add Item
-            </button>
-          </div>
-        </ModalShell>
+      {selectedItem && (
+        <div style={{ padding: '10px 14px', background: '#f0f7ff', borderRadius: 8, marginBottom: 14 }}>
+          <span style={{ fontWeight: 600, color: PRIMARY }}>Selected: </span>
+          <span>{selectedItem.item_code} — {selectedItem.name}</span>
+        </div>
       )}
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 }}>
+        <div>
+          <label style={labelBase}>Quantity *</label>
+          <input
+            type="number"
+            step="0.001"
+            min="0.001"
+            value={itemQty}
+            onChange={e => setItemQty(parseFloat(e.target.value) || 0)}
+            style={inputBase}
+          />
+        </div>
+        <div>
+          <label style={labelBase}>UOM</label>
+          <input
+            value={itemUom}
+            onChange={e => setItemUom(e.target.value)}
+            placeholder="e.g. NOS"
+            style={inputBase}
+          />
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+        <button className="btn-outline" style={btnOutline} onClick={() => setShowItemSelector(false)}>
+          Cancel
+        </button>
+        <button
+          className="btn-primary"
+          style={btnPrimary}
+          disabled={!selectedItem}
+          onClick={handleAddItem}
+        >
+          <Icon d={ic.plus} size={14} color="#fff" /> Add Item
+        </button>
+      </div>
+    </ModalShell>
+  );
+
+  if (onClose) {
+    return (
+      <div style={{
+        position: 'fixed',
+        inset: 0,
+        backgroundColor: 'rgba(15, 23, 42, 0.65)',
+        backdropFilter: 'blur(4px)',
+        zIndex: 1000,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 20,
+      }}>
+        {styles}
+        <div style={{
+          background: '#fff',
+          borderRadius: 16,
+          width: '100%',
+          maxWidth: 960,
+          maxHeight: '90vh',
+          display: 'flex',
+          flexDirection: 'column',
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+          overflow: 'hidden',
+          fontFamily: FONT,
+        }}>
+          {/* Header */}
+          <div style={{
+            padding: '18px 24px',
+            borderBottom: `1px solid ${BORDER}`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            background: '#f8fafc',
+            flexShrink: 0,
+          }}>
+            <div>
+              <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: PRIMARY }}>New Material Issue Slip</h2>
+              <p style={{ margin: '2px 0 0', fontSize: 12.5, color: '#64748b' }}>
+                Request materials for a project or production
+              </p>
+            </div>
+            <button
+              onClick={onClose}
+              style={{
+                background: 'none',
+                border: 'none',
+                cursor: 'pointer',
+                color: '#64748b',
+                padding: 6,
+                display: 'flex',
+                borderRadius: 6,
+              }}
+            >
+              <Icon d={ic.x} size={20} />
+            </button>
+          </div>
+
+          {/* Body */}
+          <div style={{ padding: '24px', overflowY: 'auto', flex: 1 }}>
+            {formContent}
+          </div>
+        </div>
+
+        {itemSelectorModal}
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
+      {styles}
+      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '24px 20px 60px' }}>
+        {/* HEADER */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 22 }}>
+          <button
+            onClick={() => navigate(`/${role}/inventory/issue-slips`)}
+            className="btn-outline"
+            style={{ ...btnOutline, width: 34, height: 34, padding: 0, justifyContent: 'center' }}
+          >
+            <Icon d={ic.arrowLeft} size={16} color="#6b7280" />
+          </button>
+          <div>
+            <h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>New Material Issue Slip</h1>
+            <p style={{ margin: '2px 0 0', fontSize: 13, color: '#6b7280' }}>
+              Request materials for a project or production
+            </p>
+          </div>
+        </div>
+
+        {formContent}
+      </div>
+
+      {itemSelectorModal}
     </div>
-  )
+  );
 }
 
 function ModalShell({ title, onClose, children }) {
   return (
     <div style={{
-      position: 'fixed', inset: 0, background: 'rgba(15,23,42,.5)',
+      position: 'fixed', inset: 0, background: 'rgba(15,23,42,.65)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      zIndex: 1000, backdropFilter: 'blur(4px)', padding: 16,
+      zIndex: 1100, backdropFilter: 'blur(4px)', padding: 16,
     }}>
       <div style={{
         background: '#fff', borderRadius: 16, width: '100%', maxWidth: 520,
@@ -603,5 +683,5 @@ function ModalShell({ title, onClose, children }) {
         <div style={{ padding: '20px 22px' }}>{children}</div>
       </div>
     </div>
-  )
+  );
 }

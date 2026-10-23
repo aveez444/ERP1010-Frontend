@@ -3,6 +3,7 @@ import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
 import banner from '../../../assets/dashboard-banner.png'
+import POCreate from './POCreate'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -132,6 +133,7 @@ export default function POList({ role = 'employee' }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [stats, setStats] = useState({ total: 0, pending: 0, approved: 0, received: 0 })
+  const [showCreateModal, setShowCreateModal] = useState(false)
 
   // Filters
   const [search, setSearch] = useState('')
@@ -304,27 +306,7 @@ export default function POList({ role = 'employee' }) {
             </div>
             <div style={{ display: 'flex', gap: 10 }}>
               <button
-                onClick={fetchPOs}
-                style={{
-                  background: 'rgba(255,255,255,0.15)',
-                  border: '1px solid rgba(255,255,255,0.3)',
-                  padding: '10px 18px',
-                  borderRadius: 9,
-                  fontWeight: 600,
-                  fontSize: 13,
-                  cursor: 'pointer',
-                  color: '#fff',
-                  fontFamily: FONT,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  backdropFilter: 'blur(4px)',
-                }}
-              >
-                <Icon d={ic.refresh} size={14} color="#fff" /> Refresh
-              </button>
-              <button
-                onClick={() => navigate(`/${role}/purchase/purchase-orders/new`)}
+                onClick={() => setShowCreateModal(true)}
                 style={{
                   background: '#fff',
                   border: 'none',
@@ -591,6 +573,17 @@ export default function POList({ role = 'employee' }) {
           )}
         </div>
       </div>
+
+      {showCreateModal && (
+        <POCreate
+          role={role}
+          onClose={() => setShowCreateModal(false)}
+          onSuccess={() => {
+            setShowCreateModal(false)
+            fetchPOs()
+          }}
+        />
+      )}
     </div>
   )
-}
+}

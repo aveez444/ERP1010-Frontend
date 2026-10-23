@@ -77,16 +77,6 @@ export default function ServiceOADetail({ role = 'manager' }) {
 
   return (
     <div style={{ fontFamily: FONT, color: '#1e293b', paddingBottom: 40 }}>
-      {/* Back button */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-        <button
-          onClick={() => navigate(`${basePath}/soa`)}
-          style={{ background: 'none', border: 'none', color: '#2563eb', fontSize: 13, fontWeight: 600, cursor: 'pointer', padding: 0 }}
-        >
-          ← Back to Service SOAs
-        </button>
-      </div>
-
       {/* Header Document Card */}
       <div style={{ background: '#fff', borderRadius: 14, border: `1px solid ${BORDER}`, padding: '24px 28px', marginBottom: 20 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 16 }}>
@@ -100,9 +90,41 @@ export default function ServiceOADetail({ role = 'manager' }) {
               </span>
             </div>
 
-            <h1 style={{ fontSize: 26, fontWeight: 800, margin: '0 0 4px', color: PRIMARY }}>
-              {soa.soa_number}
-            </h1>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '0 0 4px' }}>
+              <button
+                onClick={() => navigate(`${basePath}/soa`)}
+                title="Back to Service SOAs"
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 9,
+                  border: '1.5px solid #e5e7eb',
+                  background: '#fff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
+                  transition: 'all 0.15s',
+                  flexShrink: 0,
+                }}
+                onMouseEnter={e => {
+                  e.currentTarget.style.borderColor = '#cbd5e1'
+                  e.currentTarget.style.background = '#f8fafc'
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.borderColor = '#e5e7eb'
+                  e.currentTarget.style.background = '#fff'
+                }}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M19 12H5M12 19l-7-7 7-7" />
+                </svg>
+              </button>
+              <h1 style={{ fontSize: 26, fontWeight: 800, margin: 0, color: PRIMARY }}>
+                {soa.soa_number}
+              </h1>
+            </div>
             <div style={{ fontSize: 15, fontWeight: 600, color: '#334155' }}>
               Customer: <strong>{soa.customer_name}</strong>
             </div>
@@ -117,7 +139,25 @@ export default function ServiceOADetail({ role = 'manager' }) {
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+            <button
+              onClick={() => window.print()}
+              style={{
+                background: '#fff',
+                border: `1.5px solid ${BORDER}`,
+                color: '#334155',
+                borderRadius: 8,
+                padding: '9px 16px',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              Print SOA
+            </button>
             {isManager && !isConfirmed && soa.status !== 'CANCELLED' && (
               <button
                 disabled={confirming}
@@ -137,7 +177,6 @@ export default function ServiceOADetail({ role = 'manager' }) {
                   gap: 8,
                 }}
               >
-                <span>✓</span>
                 {confirming ? 'Confirming...' : 'Confirm SOA & Generate Contracts'}
               </button>
             )}
@@ -269,11 +308,15 @@ export default function ServiceOADetail({ role = 'manager' }) {
                       </td>
                       <td style={{ padding: '10px 14px', fontWeight: 600 }}>{c.service_type_display || c.service_type}</td>
                       <td style={{ padding: '10px 14px', color: '#64748b' }}>
-                        {fmtDate(c.start_date)} — {fmtDate(c.end_date)}
+                        {c.start_date || c.end_date
+                          ? `${fmtDate(c.start_date)} — ${fmtDate(c.end_date)}`
+                          : 'Validity not set'}
                       </td>
-                      <td style={{ padding: '10px 14px', fontWeight: 600 }}>{c.total_man_days} Days</td>
-                      <td style={{ padding: '10px 14px', color: c.man_days_consumed > 0 ? '#ea580c' : '#64748b' }}>
-                        {c.man_days_consumed} Days
+                      <td style={{ padding: '10px 14px', fontWeight: 600 }}>
+                        {c.total_man_days_sold ?? c.total_man_days ?? 0} Days
+                      </td>
+                      <td style={{ padding: '10px 14px', color: Number(c.man_days_consumed) > 0 ? '#ea580c' : '#64748b' }}>
+                        {Number(c.man_days_consumed || 0).toFixed(2)} Days
                       </td>
                       <td style={{ padding: '10px 14px' }}>
                         <span style={{ background: cSt.bg, color: cSt.color, padding: '3px 8px', borderRadius: 10, fontSize: 11, fontWeight: 700 }}>
@@ -314,7 +357,7 @@ export default function ServiceOADetail({ role = 'manager' }) {
         {/* Service Lines Table */}
         <div style={{ marginBottom: 20 }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: '#1d4ed8', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span>🛠</span> Service Line Items (Field Execution & Entitlement)
+            Service Line Items (Field Execution & Entitlement)
           </div>
           {serviceLines.length === 0 ? (
             <div style={{ padding: '12px 16px', background: '#f8fafc', borderRadius: 6, color: '#94a3b8', fontSize: 12 }}>
@@ -353,7 +396,7 @@ export default function ServiceOADetail({ role = 'manager' }) {
         {/* Spares Lines Table */}
         <div>
           <div style={{ fontSize: 13, fontWeight: 700, color: '#b45309', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span>📦</span> Spares & Consumables (Logistics & Supply)
+            Spares & Consumables (Logistics & Supply)
           </div>
           {spareLines.length === 0 ? (
             <div style={{ padding: '12px 16px', background: '#f8fafc', borderRadius: 6, color: '#94a3b8', fontSize: 12 }}>

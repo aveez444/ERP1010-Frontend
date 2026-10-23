@@ -2,6 +2,8 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
+import CreateProjectModal from '../../../components/modals/CreateProjectModal'
+import banner from '../../../assets/dashboard-banner.png'
 
 const PRIMARY = '#122C41'
 const ACCENT  = '#1e88e5'
@@ -66,6 +68,7 @@ export default function ProjectList() {
   const [error, setError] = useState(null)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
+  const [showCreateModal, setShowCreateModal] = useState(false)
 
   const fetchProjects = useCallback(async () => {
     setLoading(true)
@@ -205,10 +208,16 @@ export default function ProjectList() {
 
         {/* BANNER */}
         <div style={{
-          background: `linear-gradient(120deg, ${PRIMARY}, #1a3f5c)`,
-          borderRadius: 16, padding: '28px 32px 110px', position: 'relative', marginBottom: 72, marginTop: 24,
+          backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          borderRadius: 16,
+          padding: '28px 32px 110px',
+          position: 'relative',
+          marginBottom: 72,
+          marginTop: 24,
         }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'relative', zIndex: 2 }}>
             <div>
               <p style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1, color: 'rgba(255,255,255,.6)', marginBottom: 6, textTransform: 'uppercase' }}>
                 Engineering &amp; Projects
@@ -222,7 +231,7 @@ export default function ProjectList() {
             </div>
             <button
               className="no-print"
-              onClick={() => navigate('/manager/projects/new')}
+              onClick={() => setShowCreateModal(true)}
               style={{
                 background: '#fff', border: 'none', padding: '11px 22px', borderRadius: 10, fontWeight: 700,
                 fontSize: 14, cursor: 'pointer', color: PRIMARY, fontFamily: FONT,
@@ -236,7 +245,7 @@ export default function ProjectList() {
             </button>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 16, position: 'absolute', bottom: -52, left: 32, right: 32 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 16, position: 'absolute', bottom: -52, left: 32, right: 32, zIndex: 3 }}>
             {STAT_CARDS.map((card, i) => <StatCard key={i} label={card.label} value={stats[card.key]} />)}
           </div>
         </div>
@@ -338,7 +347,9 @@ export default function ProjectList() {
                           <path d="M3 21h18M9 8h1M12 8h1M15 8h1M9 12h1M12 12h1M15 12h1M9 16h1M12 16h1M15 16h1" />
                         </svg>
                         <div style={{ fontSize: 14, fontWeight: 600, color: '#64748b' }}>No projects found</div>
-                        <div style={{ fontSize: 13 }}>Click "New Project" to create one from a confirmed order.</div>
+                        <div style={{ fontSize: 13 }}>
+                          Click <span onClick={() => setShowCreateModal(true)} style={{ color: ACCENT, cursor: 'pointer', fontWeight: 600, textDecoration: 'underline' }}>"New Project"</span> to create one from a confirmed order.
+                        </div>
                       </div>
                     </td>
                   </tr>
@@ -362,6 +373,21 @@ export default function ProjectList() {
           </div>
         </div>
       </div>
+
+      {/* CREATE PROJECT MODAL */}
+      {showCreateModal && (
+        <CreateProjectModal
+          open={showCreateModal}
+          onClose={() => setShowCreateModal(false)}
+          onSuccess={(newProject) => {
+            setShowCreateModal(false)
+            fetchProjects()
+            if (newProject?.id) {
+              navigate(`/manager/projects/${newProject.id}`)
+            }
+          }}
+        />
+      )}
     </div>
   )
 }

@@ -371,7 +371,7 @@ function LineItemCard({ item, idx, onChange, onDelete, currency }) {
         <FL label="Line Total" gray>
           <input
             style={roStyle} readOnly
-            value={lineTotal ? `${currency === 'INR' ? '₹' : currency}${fmt(lineTotal)}` : ''}
+            value={lineTotal ? `${currency === 'INR' ? '₹' : `${currency} `}${fmt(lineTotal)}` : ''}
             placeholder="—"
           />
         </FL>
@@ -417,7 +417,7 @@ function LineItemCard({ item, idx, onChange, onDelete, currency }) {
               borderRadius: 20, padding: '4px 14px',
               fontSize: '12px', color: '#15803d', fontFamily: FONT, fontWeight: 500,
             }}>
-              Tax ({item.tax_percent}%): {currency === 'INR' ? '₹' : currency}{fmt(taxAmt)}
+              Tax ({item.tax_percent}%): {currency === 'INR' ? '₹' : `${currency} `}{fmt(taxAmt)}
             </span>
           )}
           <span style={{
@@ -425,7 +425,7 @@ function LineItemCard({ item, idx, onChange, onDelete, currency }) {
             borderRadius: 20, padding: '4px 14px',
             fontSize: '12px', color: '#1d4ed8', fontFamily: FONT, fontWeight: 500,
           }}>
-            Incl. Tax: {currency === 'INR' ? '₹' : currency}{fmt(lineTotal + taxAmt)}
+            Incl. Tax: {currency === 'INR' ? '₹' : `${currency} `}{fmt(lineTotal + taxAmt)}
           </span>
         </div>
       )}
@@ -626,7 +626,7 @@ function ProductSearchPanel({ addedProductIds, onAdd, currency = 'INR' }) {
                     </div>
                     {product.default_sale_price && (
                       <div style={{ fontSize: '12px', fontWeight: 600, color: ACCENT, fontFamily: FONT }}>
-                        {currency === 'INR' ? '₹' : currency}{fmt(product.default_sale_price)}
+                        {currency === 'INR' ? '₹' : `${currency} `}{fmt(product.default_sale_price)}
                       </div>
                     )}
                   </div>
@@ -960,13 +960,13 @@ export default function AddProductsModal({ open, onClose, initialItems = [], onS
                   <div>
                     <div style={{ fontSize: '11px', color: '#9ca3af', fontFamily: FONT, marginBottom: 2 }}>Sub Total</div>
                     <div style={{ fontSize: '14px', fontWeight: 600, color: '#374151', fontFamily: FONT }}>
-                      {currency === 'INR' ? '₹' : currency}{fmt(totalOrderValue)}
+                      {currency === 'INR' ? '₹' : `${currency} `}{fmt(totalOrderValue)}
                     </div>
                   </div>
                   <div>
                     <div style={{ fontSize: '11px', color: '#9ca3af', fontFamily: FONT, marginBottom: 2 }}>Tax</div>
                     <div style={{ fontSize: '14px', fontWeight: 600, color: '#374151', fontFamily: FONT }}>
-                      {currency === 'INR' ? '₹' : currency}{fmt(totalTax)}
+                      {currency === 'INR' ? '₹' : `${currency} `}{fmt(totalTax)}
                     </div>
                   </div>
                   <div>

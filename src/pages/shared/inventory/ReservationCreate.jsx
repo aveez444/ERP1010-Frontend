@@ -19,6 +19,7 @@ const ic = {
   save: 'M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2zM17 21v-8H7v8M7 3v5h8',
   alertCircle: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 8v4M12 16h.01',
   lock: 'M19 11H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2zM7 11V7a5 5 0 0 1 10 0v4',
+  x: 'M18 6L6 18M6 6l12 12',
 }
 
 const inputBase = {
@@ -57,7 +58,7 @@ const btnSuccess = {
   display: 'inline-flex', alignItems: 'center', gap: 7,
 }
 
-export default function ReservationCreate({ role = 'employee' }) {
+export default function ReservationCreate({ role = 'employee', onClose, onSuccess }) {
   const navigate = useNavigate()
   const isManager = role === 'manager'
 
@@ -147,9 +148,15 @@ export default function ReservationCreate({ role = 'employee' }) {
       const res = await api.post('/inventory/reservations/', payload)
       setSuccess(`Reservation created successfully!`)
       
-      setTimeout(() => {
-        navigate(`/${role}/inventory/reservations/${res.data.id}`)
-      }, 1500)
+      if (onSuccess) {
+        setTimeout(() => {
+          onSuccess(res.data)
+        }, 500)
+      } else {
+        setTimeout(() => {
+          navigate(`/${role}/inventory/reservations/${res.data.id}`)
+        }, 1200)
+      }
     } catch (err) {
       console.error('Error creating reservation:', err)
       const data = err.response?.data
@@ -160,44 +167,25 @@ export default function ReservationCreate({ role = 'employee' }) {
     }
   }
 
-  return (
-    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-        * { box-sizing: border-box; }
-        input:focus, select:focus, textarea:focus { outline:none; border-color:${ACCENT} !important; box-shadow:0 0 0 3px ${ACCENT}18 !important; }
-        input, select, textarea { font-family:${FONT} !important; }
-        .btn-primary:hover { background:#1a3f5c !important; }
-        .btn-outline:hover { background:#f1f5f9 !important; }
-        .btn-success:hover { background:#15803d !important; }
-      `}</style>
+  const styles = (
+    <style>{`
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+      * { box-sizing: border-box; }
+      input:focus, select:focus, textarea:focus { outline:none; border-color:${ACCENT} !important; box-shadow:0 0 0 3px ${ACCENT}18 !important; }
+      input, select, textarea { font-family:${FONT} !important; }
+      .btn-primary:hover { background:#1a3f5c !important; }
+      .btn-outline:hover { background:#f1f5f9 !important; }
+      .btn-success:hover { background:#15803d !important; }
+    `}</style>
+  );
 
-      <div style={{ maxWidth: 800, margin: '0 auto', padding: '24px 20px 60px' }}>
-
-        {/* ── HEADER ── */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 22 }}>
-          <button
-            onClick={() => navigate(`/${role}/inventory/reservations`)}
-            className="btn-outline"
-            style={{ ...btnOutline, width: 34, height: 34, padding: 0, justifyContent: 'center' }}
-          >
-            <Icon d={ic.arrowLeft} size={16} color="#6b7280" />
-          </button>
-          <div>
-            <h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>New Stock Reservation</h1>
-            <p style={{ margin: '2px 0 0', fontSize: 13, color: '#6b7280' }}>
-              Soft-lock stock for a project (requires store manager approval)
-            </p>
-          </div>
-        </div>
-
-        {loadingData ? (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, fontFamily: FONT }}>
-            <div style={{ width: 36, height: 36, border: `3px solid ${BORDER}`, borderTopColor: PRIMARY, borderRadius: '50%', animation: 'spin .8s linear infinite' }} />
-            <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
-          </div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+  const formContent = loadingData ? (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, fontFamily: FONT }}>
+      <div style={{ width: 36, height: 36, border: `3px solid ${BORDER}`, borderTopColor: PRIMARY, borderRadius: '50%', animation: 'spin .8s linear infinite' }} />
+      <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+    </div>
+  ) : (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
             {/* ── FORM ── */}
             <div style={card}>
@@ -323,7 +311,7 @@ export default function ReservationCreate({ role = 'employee' }) {
 
             {/* ── ACTIONS ── */}
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-              <button className="btn-outline" style={btnOutline} onClick={() => navigate(`/${role}/inventory/reservations`)}>
+              <button className="btn-outline" style={btnOutline} onClick={() => (onClose ? onClose() : navigate(`/${role}/inventory/reservations`))}>
                 Cancel
               </button>
               <button
@@ -340,8 +328,98 @@ export default function ReservationCreate({ role = 'employee' }) {
               </button>
             </div>
           </div>
-        )}
+  );
+
+  if (onClose) {
+    return (
+      <div style={{
+        position: 'fixed',
+        inset: 0,
+        backgroundColor: 'rgba(15, 23, 42, 0.65)',
+        backdropFilter: 'blur(4px)',
+        zIndex: 1000,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 20,
+      }}>
+        {styles}
+        <div style={{
+          background: '#fff',
+          borderRadius: 16,
+          width: '100%',
+          maxWidth: 800,
+          maxHeight: '90vh',
+          display: 'flex',
+          flexDirection: 'column',
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+          overflow: 'hidden',
+          fontFamily: FONT,
+        }}>
+          {/* Header */}
+          <div style={{
+            padding: '18px 24px',
+            borderBottom: `1px solid ${BORDER}`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            background: '#f8fafc',
+            flexShrink: 0,
+          }}>
+            <div>
+              <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: PRIMARY }}>New Stock Reservation</h2>
+              <p style={{ margin: '2px 0 0', fontSize: 12.5, color: '#64748b' }}>
+                Soft-lock stock for a project (requires store manager approval)
+              </p>
+            </div>
+            <button
+              onClick={onClose}
+              style={{
+                background: 'none',
+                border: 'none',
+                cursor: 'pointer',
+                color: '#64748b',
+                padding: 6,
+                display: 'flex',
+                borderRadius: 6,
+              }}
+            >
+              <Icon d={ic.x} size={20} />
+            </button>
+          </div>
+
+          {/* Body */}
+          <div style={{ padding: '24px', overflowY: 'auto', flex: 1 }}>
+            {formContent}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
+      {styles}
+      <div style={{ maxWidth: 800, margin: '0 auto', padding: '24px 20px 60px' }}>
+        {/* HEADER */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 22 }}>
+          <button
+            onClick={() => navigate(`/${role}/inventory/reservations`)}
+            className="btn-outline"
+            style={{ ...btnOutline, width: 34, height: 34, padding: 0, justifyContent: 'center' }}
+          >
+            <Icon d={ic.arrowLeft} size={16} color="#6b7280" />
+          </button>
+          <div>
+            <h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>New Stock Reservation</h1>
+            <p style={{ margin: '2px 0 0', fontSize: 13, color: '#6b7280' }}>
+              Soft-lock stock for a project (requires store manager approval)
+            </p>
+          </div>
+        </div>
+
+        {formContent}
       </div>
     </div>
-  )
+  );
 }

@@ -3,408 +3,327 @@ import { useParams, useNavigate } from 'react-router-dom'
 import api from '../../api/axios'
 import Toast from '../../components/Toast'
 import EditQuoteModal from '../../components/modals/EditQuoteModal'
-import { printQuotationDetail } from '../../components/PrintQuotationDetail'
 
-// ── Status colors ─────────────────────────────────────────────────────────────
-const REVIEW_COLORS = {
-  'UNDER_REVIEW': { bg: '#FFF8E1', color: '#F59E0B', dot: '#F59E0B', label: 'Pending' },
-  'APPROVED':     { bg: '#EEFFEE', color: '#43A047', dot: '#43A047', label: 'Approved' },
-  'REJECTED':     { bg: '#FFF5F5', color: '#E53935', dot: '#E53935', label: 'Rejected' },
-}
-const CLIENT_COLORS = {
-  'DRAFT':              { bg: '#F3F4F6', color: '#6B7280', dot: '#9CA3AF', label: 'Draft' },
-  'SENT':               { bg: '#E2F1FF', color: '#1E88E5', dot: '#1E88E5', label: 'Quoted' },
-  'UNDER_NEGOTIATION':  { bg: '#FAE7FF', color: '#8E24AA', dot: '#8E24AA', label: 'Under Negotiation' },
-  'ACCEPTED':           { bg: '#EEFFEE', color: '#43A047', dot: '#43A047', label: 'Accepted' },
-  'REJECTED_BY_CLIENT': { bg: '#FFF5F5', color: '#E53935', dot: '#E53935', label: 'Rejected by Client' },
-}
+// ── Styles (scoped by .qd) ────────────────────────────────────────────────────
+const CSS = `
+.qd{font-family:Lato,sans-serif;color:#232323}
+.qd *{box-sizing:border-box}
+.qd-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;align-items:start}
+.qd-main{display:flex;flex-direction:column;gap:18px;min-width:0}
+.qd-aside{position:sticky;top:16px;display:flex;flex-direction:column;gap:16px}
+.qd-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.qd-titlerow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.qd-title{font-size:22px;font-weight:800;color:#122C41;margin:0;letter-spacing:.2px}
+.qd-sub{display:flex;gap:16px;flex-wrap:wrap;margin-top:4px;font-size:13px;color:#6b7280}
+.qd-sub span{display:inline-flex;align-items:center;gap:5px}
+.qd-actions{display:flex;gap:8px;flex-wrap:wrap}
+.qd-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 18px;border-radius:8px;font:600 13px Lato,sans-serif;cursor:pointer;border:1px solid #d1d5db;background:#fff;color:#374151;transition:background .15s,box-shadow .15s}
+.qd-btn:hover:not(:disabled){background:#f3f4f6}
+.qd-btn:disabled{opacity:.6;cursor:not-allowed}
+.qd-btn:focus-visible,.qd-tab:focus-visible{outline:2px solid #1E88E5;outline-offset:2px}
+.qd-btn.navy{background:#122C41;border-color:#122C41;color:#fff}
+.qd-btn.navy:hover:not(:disabled){background:#0d2132}
+.qd-btn.green{background:#16a34a;border-color:#16a34a;color:#fff;box-shadow:0 1px 3px rgba(22,163,74,.35)}
+.qd-btn.green:hover:not(:disabled){background:#15803d}
+.qd-btn.red{border-color:#ef4444;color:#dc2626}
+.qd-btn.red:hover:not(:disabled){background:#fef2f2}
+.qd-btn.solidred{background:#ef4444;border-color:#ef4444;color:#fff}
+.qd-btn.solidred:hover:not(:disabled){background:#dc2626}
+.qd-btn.block{width:100%}
+.qd-strip{display:grid;grid-template-columns:1.5fr repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px}
+.qd-stat{display:flex;align-items:center;gap:12px;padding:14px 16px;background:#fff;border:1px solid #e5e7eb;border-radius:12px;min-width:0}
+.qd-stat .ic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;flex-shrink:0;background:var(--bg);color:var(--fg)}
+.qd-stat .t{min-width:0}
+.qd-stat .qd-lbl{margin:0}
+.qd-stat b{display:block;font-size:15px;font-weight:700;color:#122C41;margin-top:2px;white-space:nowrap}
+.qd-stat small{display:block;font-size:11.5px;font-weight:600;color:var(--fg);margin-top:1px}
+.qd-stat.amount{background:#122C41;border-color:#122C41}
+.qd-stat.amount .ic{background:rgba(255,255,255,.14);color:#fff}
+.qd-stat.amount .qd-lbl{color:#9db4c7}
+.qd-stat.amount b{color:#fff;font-size:21px;font-weight:800}
+.qd-stat.amount small{color:#9db4c7}
+.qd-stat.late{border-color:#fecaca;background:#fffafa}
+@media (max-width:900px){.qd-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.qd-stat.amount{grid-column:1/-1}}
+.qd-tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin}
+.qd-tab{flex-shrink:0;padding:9px 16px;border-radius:999px;border:1px solid transparent;background:transparent;font:500 13.5px Lato,sans-serif;color:#6b7280;cursor:pointer}
+.qd-tab:hover{background:#eef1f5}
+.qd-tab.on{background:#fff;border-color:#d7dde5;color:#122C41;font-weight:700;box-shadow:0 1px 2px rgba(16,24,40,.06)}
+.qd-card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:20px 24px}
+.qd-card h3{margin:0 0 16px;font-size:15px;font-weight:700;color:#122C41}
+.qd-card h4{margin:0 0 10px;font-size:13px;font-weight:700;color:#122C41}
+.qd-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px 28px}
+.qd-fields .wide{grid-column:1/-1}
+.qd-lbl{font-size:12px;font-weight:600;color:#6b7280;margin-bottom:3px}
+.qd-val{font-size:13.5px;font-weight:600;color:#1f2937;overflow-wrap:anywhere;white-space:pre-wrap}
+.qd-val.soft{font-weight:400;color:#4b5563}
+.qd-sep{border:0;border-top:1px solid #f0f1f3;margin:20px 0}
+.qd-tablewrap{overflow-x:auto;border:1px solid #e5e7eb;border-radius:10px;-webkit-overflow-scrolling:touch}
+.qd-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.qd-table th{background:#122C41;color:#fff;font-weight:700;text-align:left;padding:11px 12px;white-space:nowrap}
+.qd-table td{padding:11px 12px;border-bottom:1px solid #f0f1f3;vertical-align:top;white-space:nowrap}
+.qd-table td.wrap{white-space:normal;min-width:260px;line-height:1.45}
+.qd-table .num{text-align:right;font-variant-numeric:tabular-nums}
+.qd-table tbody tr:nth-child(even){background:#fafbfc}
+.qd-table tbody tr:last-child td{border-bottom:0}
+.qd-totals{margin:14px 0 0 auto;max-width:360px;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.qd-totals div{display:flex;justify-content:space-between;gap:16px;color:#4b5563}
+.qd-totals .grand{border-top:1px solid #e5e7eb;padding-top:8px;margin-top:2px;font-size:15px;font-weight:800;color:#122C41}
+.qd-check{display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid #e5e7eb;border-radius:8px;background:#fafafa;font-size:13px;font-weight:600;color:#4b5563}
+.qd-check.on{background:#f0fdf4;border-color:#bbf7d0;color:#14532d}
+.qd-check i{width:20px;height:20px;border-radius:50%;background:#d1d5db;color:#fff;font-size:11px;font-style:normal;display:grid;place-items:center;flex-shrink:0}
+.qd-check.on i{background:#22c55e}
+.qd-row{display:flex;gap:12px;align-items:center;padding:10px 14px;background:#fafafa;border:1px solid #e5e7eb;border-radius:8px;font-size:13px;font-weight:500}
+.qd-file{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border:1px solid #e5e7eb;border-radius:10px;background:#fafafa}
+.qd-file a{color:#6b7280;display:flex;padding:4px}
+.qd-file a:hover{color:#122C41}
+.qd-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 14px;border-radius:20px;font-size:12px;font-weight:600;border:1px solid}
+.qd-panel{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.qd-panel>strong{font-size:14px;color:#122C41}
+.qd-select,.qd-text{width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;font:13px Lato,sans-serif;color:#232323;background:#fff;outline:none}
+.qd-select:focus,.qd-text:focus{border-color:#1E88E5;box-shadow:0 0 0 3px rgba(30,136,229,.15)}
+.qd-text{resize:vertical}
+.qd-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.qd-seg button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0;border:1px solid #e5e7eb;border-radius:8px;background:#fff;font:600 12px Lato,sans-serif;color:#6b7280;cursor:pointer}
+.qd-seg button:hover{background:#f9fafb}
+.qd-meta{display:flex;justify-content:space-between;font-size:12.5px;color:#6b7280}
+.qd-meta b{color:#122C41}
+.qd-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:1000;display:grid;place-items:center;padding:16px}
+.qd-modal{background:#fff;border-radius:14px;width:100%;max-width:460px;box-shadow:0 20px 60px rgba(0,0,0,.18);padding:24px}
+.qd-modal h2{margin:0 0 10px;font-size:18px;color:#122C41}
+.qd-modal p{margin:0 0 16px;font-size:13px;line-height:1.6;color:#6b7280}
+.qd-modal .foot{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+@media (max-width:1100px){.qd-layout{grid-template-columns:minmax(0,1fr)}.qd-aside{position:static}}
+`
 
-// model: priority 1=HIGH, 2=MEDIUM, 3=LOW
-function toPriorityKey(p) {
-  // if (p === 1) return 'HIGH'
-  // if (p === 3) return 'LOW'
-  if (p === 'HIGH' || p === 1) return 'HIGH'
-  if (p === 'LOW' || p === 3) return 'LOW'
-  return 'MEDIUM'
+// ── Helpers ───────────────────────────────────────────────────────────────────
+const REVIEW = {
+  UNDER_REVIEW: ['#FFF8E1', '#F59E0B', 'Pending'],
+  APPROVED: ['#EEFFEE', '#43A047', 'Approved'],
+  REJECTED: ['#FFF5F5', '#E53935', 'Rejected'],
 }
-function fromPriorityKey(k) {
-  if (k === 'HIGH') return 1
-  if (k === 'LOW') return 3
-  return 2
+const CLIENT = {
+  DRAFT: ['#F3F4F6', '#6B7280', 'Draft'],
+  SENT: ['#E2F1FF', '#1E88E5', 'Quoted'],
+  UNDER_NEGOTIATION: ['#FAE7FF', '#8E24AA', 'Under Negotiation'],
+  ACCEPTED: ['#EEFFEE', '#43A047', 'Accepted'],
+  REJECTED_BY_CLIENT: ['#FFF5F5', '#E53935', 'Rejected by Client'],
+}
+const PRIORITIES = [
+  { key: 'LOW', color: '#22c55e', label: 'Low' },
+  { key: 'MEDIUM', color: '#f59e0b', label: 'Medium' },
+  { key: 'HIGH', color: '#ef4444', label: 'High' },
+]
+const toPriorityKey = p => (p === 'HIGH' || p === 1 ? 'HIGH' : p === 'LOW' || p === 3 ? 'LOW' : 'MEDIUM')
+
+const SYMBOLS = { INR: '₹', USD: '$', EUR: '€', GBP: '£' }
+const money = (v, cur = 'INR') => {
+  if (v == null || v === '' || isNaN(Number(v))) return '—'
+  return `${SYMBOLS[cur] || cur + ' '}${Number(v).toLocaleString('en-IN')}`
+}
+const dash = v => (v === 0 || v ? v : '—')
+
+function Icon({ d, size = 14, color = 'currentColor', children }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      {d ? <path d={d} /> : children}
+    </svg>
+  )
+}
+function Flag({ color, active = true, size = 16 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill={active ? color : '#f3f4f6'} stroke={active ? color : '#d1d5db'} strokeWidth={1.5}>
+      <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" /><line x1="4" y1="22" x2="4" y2="15" />
+    </svg>
+  )
 }
 
 function StatusBadge({ status, external }) {
-  const s = (external ? CLIENT_COLORS : REVIEW_COLORS)[status] || { bg: '#f3f4f6', color: '#6b7280', dot: '#9ca3af', label: status }
+  const [bg, color, label] = (external ? CLIENT : REVIEW)[status] || ['#f3f4f6', '#6b7280', status || '—']
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: s.bg, color: s.color, padding: '4px 14px', borderRadius: 20, fontSize: '12px', fontWeight: 600, fontFamily: 'Lato, sans-serif', border: `1px solid ${s.dot}44` }}>
-      <span style={{ width: 6, height: 6, borderRadius: '50%', background: s.dot }} />
-      {s.label}
+    <span className="qd-badge" style={{ background: bg, color, borderColor: color + '44' }}>
+      <span style={{ width: 6, height: 6, borderRadius: '50%', background: color }} />
+      {label}
     </span>
   )
 }
 
-function InfoItem({ label, value }) {
+const Card = ({ title, children }) => (
+  <section className="qd-card">{title && <h3>{title}</h3>}{children}</section>
+)
+const Field = ({ label, value, wide, soft }) => (
+  <div className={wide ? 'wide' : undefined}>
+    <div className="qd-lbl">{label}</div>
+    <div className={`qd-val${soft ? ' soft' : ''}`}>{dash(value)}</div>
+  </div>
+)
+const Fields = ({ items }) => (
+  <div className="qd-fields">{items.map(([label, value, wide]) => <Field key={label} label={label} value={value} wide={wide} />)}</div>
+)
+const Checks = ({ data }) => (
+  <div className="qd-fields" style={{ gap: 10 }}>
+    {Object.entries(data || {}).map(([k, v]) => (
+      <div key={k} className={`qd-check${v ? ' on' : ''}`}><i>{v ? '✓' : '✕'}</i>{k}</div>
+    ))}
+  </div>
+)
+function DataTable({ cols, rows, min = 600 }) {
   return (
-    <div>
-      <span style={{ fontSize: '13px', color: '#6b7280', fontFamily: 'Lato, sans-serif' }}>{label} : </span>
-      <span style={{ fontSize: '13px', fontWeight: 600, color: '#232323', fontFamily: 'Lato, sans-serif' }}>{value || '—'}</span>
+    <div className="qd-tablewrap">
+      <table className="qd-table" style={{ minWidth: min }}>
+        <thead><tr>{cols.map(c => <th key={c.h} className={c.num ? 'num' : undefined}>{c.h}</th>)}</tr></thead>
+        <tbody>
+          {rows.map((row, i) => (
+            <tr key={i}>
+              {cols.map(c => (
+                <td key={c.h} className={[c.num && 'num', c.wrap && 'wrap'].filter(Boolean).join(' ') || undefined}>{dash(c.get(row, i))}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   )
 }
-function Card({ title, children }) {
+function FileCard({ url, title, sub }) {
   return (
-    <div style={{ background: '#fff', borderRadius: 10, border: '1px solid #e5e7eb', padding: '20px 24px' }}>
-      <div style={{ fontSize: '15px', fontWeight: 700, color: '#122C41', fontFamily: 'Lato, sans-serif', marginBottom: 16 }}>{title}</div>
-      {children}
-    </div>
-  )
-}
-function InfoGrid({ items, cols = 3 }) {
-  return (
-    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: '10px 0', marginBottom: 10 }}>
-      {items.map(({ label, value }) => <InfoItem key={label} label={label} value={value} />)}
-    </div>
-  )
-}
-function FilesGrid({ attachments }) {
-  if (!attachments?.length) return null
-  return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 10 }}>
-      {attachments.map((att, i) => {
-        const filename = att.file?.split('/').pop() || `File ${i + 1}`
-        const ext = filename.split('.').pop()?.toUpperCase() || 'FILE'
-        return (
-          <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', border: '1px solid #e5e7eb', borderRadius: 8, padding: '10px 14px', background: i === 0 ? '#EEF3FF' : '#fafafa' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div style={{ width: 34, height: 34, borderRadius: 6, background: i === 0 ? '#dbeafe' : '#f3f4f6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="#122C41" strokeWidth={2}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-              </div>
-              <div>
-                <div style={{ fontSize: '12px', fontWeight: 600, color: i === 0 ? '#122C41' : '#374151', fontFamily: 'Lato, sans-serif' }}>{filename.length > 22 ? filename.slice(0, 22) + '…' : filename}</div>
-                <div style={{ fontSize: '11px', color: '#9ca3af', fontFamily: 'Lato, sans-serif' }}>{ext} File</div>
-              </div>
-            </div>
-            <div style={{ display: 'flex', gap: 6 }}>
-              <a href={att.file} target="_blank" rel="noopener noreferrer" style={{ color: '#6b7280', display: 'flex' }}>
-                <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-              </a>
-              <a href={att.file} download style={{ color: '#6b7280', display: 'flex' }}>
-                <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              </a>
-            </div>
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
-function SidePanel({ icon, title, children }) {
-  return (
-    <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 10, padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        {icon}
-        <span style={{ fontSize: '14px', fontWeight: 700, color: '#122C41', fontFamily: 'Lato, sans-serif' }}>{title}</span>
+    <div className="qd-file">
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+        <div style={{ width: 36, height: 36, borderRadius: 8, background: '#EEF3FF', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+          <Icon color="#122C41" size={16}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /></Icon>
+        </div>
+        <div style={{ minWidth: 0 }}>
+          <div className="qd-lbl" style={{ margin: 0 }}>{sub}</div>
+          <div title={title} style={{ fontSize: 13, fontWeight: 600, color: '#122C41', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 220 }}>{title}</div>
+        </div>
       </div>
-      {children}
+      <div style={{ display: 'flex', flexShrink: 0 }}>
+        <a href={url} target="_blank" rel="noopener noreferrer" title="Open"><Icon size={15}><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></Icon></a>
+        <a href={url} download title="Download"><Icon size={15}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></Icon></a>
+      </div>
+    </div>
+  )
+}
+const FileGrid = ({ children }) => <div className="qd-fields" style={{ gap: 12 }}>{children}</div>
+
+function Modal({ title, onClose, children, footer }) {
+  return (
+    <div className="qd-overlay" onClick={onClose}>
+      <div className="qd-modal" onClick={e => e.stopPropagation()}>
+        <h2>{title}</h2>
+        {children}
+        <div className="foot">{footer}</div>
+      </div>
     </div>
   )
 }
 
-// ─── Commercial Terms Card ─────────────────────────────────────────────────────
-function CommercialTermsCard({ terms }) {
-  if (!terms) return null
-
-  const milestones = terms.payment_milestones || []
-  const notes = terms.special_notes || []
-  const escalation = terms.escalation_metrics || []
+// ── Tab sections ──────────────────────────────────────────────────────────────
+function CommercialTerms({ terms }) {
+  if (!terms) return <Card title="Commercial Terms & Conditions"><div className="qd-val soft">No commercial terms added.</div></Card>
+  const t = terms
+  const milestones = t.payment_milestones || []
+  const notes = t.special_notes || []
+  const escalation = t.escalation_metrics || []
+  const delivery = [t.delivery_period_weeks && `${t.delivery_period_weeks} Weeks`, t.delivery_basis && `(${t.delivery_basis})`].filter(Boolean).join(' ') || t.delivery
+  const commissioning = t.commissioning_support
+    ? `${t.commissioning_support}${t.commissioning_visits || t.commissioning_days ? ` (${t.commissioning_visits || 0} visits, ${t.commissioning_days || 0} days)` : ''}`
+    : null
+  const optional = [
+    ['Technical specification note', t.technical_spec_note, true],
+    ['Erection guidelines', t.erection_guidelines],
+    ['Commissioning assistance', commissioning],
+    ['Ordering information', t.ordering_info, true],
+    ['Force majeure', t.force_majeure, true],
+  ].filter(x => x[1])
 
   return (
     <Card title="Commercial Terms & Conditions">
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 24, fontFamily: 'Lato, sans-serif' }}>
-        
-        {/* Row 1: Core Pricing Terms */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '16px 20px' }}>
-          <div>
-            <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Price Basis</div>
-            <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#232323' }}>{terms.price_basis || '—'}</div>
-          </div>
-          <div>
-            <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Packing & Forwarding</div>
-            <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#232323' }}>
-              {terms.packing_forwarding || '—'} 
-              {terms.packing_forwarding === 'Extra' && terms.packing_extra_percentage ? ` (${terms.packing_extra_percentage}%)` : ''}
-            </div>
-          </div>
-          <div>
-            <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Freight</div>
-            <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#232323' }}>{terms.freight || '—'}</div>
-          </div>
-          <div>
-            <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Insurance</div>
-            <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#232323' }}>{terms.insurance || '—'}</div>
-          </div>
-          <div>
-            <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>GST / Sales Tax</div>
-            <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#232323' }}>{terms.gst_terms || terms.sales_tax || '—'}</div>
-          </div>
-          <div>
-            <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Drawing Approval</div>
-            <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#232323' }}>{terms.drawing_approval || '—'}</div>
-          </div>
-        </div>
-
-        <hr style={{ border: '0', borderTop: '1px solid #f3f4f6', margin: 0 }} />
-
-        {/* Row 2: Delivery, Inspection & Warranty */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '16px 20px' }}>
-          <div>
-            <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Delivery</div>
-            <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#232323' }}>
-              {terms.delivery_period_weeks ? `${terms.delivery_period_weeks} Weeks` : ''} 
-              {terms.delivery_basis ? ` (${terms.delivery_basis})` : ''}
-              {!terms.delivery_period_weeks && !terms.delivery_basis ? (terms.delivery || '—') : ''}
-            </div>
-          </div>
-          <div>
-            <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Inspection & Dispatch</div>
-            <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#232323' }}>{terms.inspection || '—'}</div>
-          </div>
-          <div>
-            <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Warranty Text</div>
-            <div style={{ fontSize: '13px', color: '#4b5563', whiteSpace: 'pre-wrap' }}>{terms.warranty || '—'}</div>
-          </div>
-        </div>
-
-        {/* Milestones Payment Section */}
-        {milestones.length > 0 && (
-          <>
-            <hr style={{ border: '0', borderTop: '1px solid #f3f4f6', margin: 0 }} />
-            <div>
-              <div style={{ fontSize: '12px', fontWeight: 700, color: '#122C41', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 12 }}>10) Terms of Payment</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {milestones.map((m, idx) => (
-                  <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', background: '#fafafa', border: '1px solid #e5e7eb', borderRadius: 8 }}>
-                    <span style={{ fontSize: '13px', fontWeight: 700, color: '#1E88E5', width: 45 }}>{m.percentage}%</span>
-                    <span style={{ fontSize: '13px', fontWeight: 500, color: '#232323' }}>
-                      {m.description || m.option_label || m.option}
-                      {m.option === 'credit_days' && m.days_after_invoice ? ` - ${m.days_after_invoice} Days` : ''}
-                      {m.option === 'letter_of_credit' && m.lc_usance_days ? ` - ${m.lc_usance_days} LC Days` : ''}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </>
-        )}
-
-        {/* Special Notes Section */}
-        {notes.length > 0 && (
-          <>
-            <hr style={{ border: '0', borderTop: '1px solid #f3f4f6', margin: 0 }} />
-            <div>
-              <div style={{ fontSize: '12px', fontWeight: 700, color: '#122C41', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 12 }}>11) Special Notes</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {notes.map((n, idx) => (
-                  <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', background: '#fafafa', border: '1px solid #e5e7eb', borderRadius: 8 }}>
-                    {n.percentage ? <span style={{ fontSize: '13px', fontWeight: 700, color: '#F59E0B' }}>{n.percentage}%</span> : null}
-                    <span style={{ fontSize: '13px', fontWeight: 500, color: '#232323' }}>{n.description || n.option_label || n.option}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </>
-        )}
-
-        {/* Technical / Erection / Commissioning */}
-        {(terms.technical_spec_note || terms.erection_guidelines || terms.commissioning_support) && (
-          <>
-            <hr style={{ border: '0', borderTop: '1px solid #f3f4f6', margin: 0 }} />
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '16px 24px' }}>
-              {terms.technical_spec_note && (
-                <div>
-                  <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Technical Specification Note</div>
-                  <div style={{ fontSize: '13px', color: '#4b5563', whiteSpace: 'pre-wrap' }}>{terms.technical_spec_note}</div>
-                </div>
-              )}
-              {terms.erection_guidelines && (
-                <div>
-                  <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Erection Guidelines</div>
-                  <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#232323' }}>{terms.erection_guidelines}</div>
-                </div>
-              )}
-              {terms.commissioning_support && (
-                <div>
-                  <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Commissioning Assistance</div>
-                  <div style={{ fontSize: '13px', color: '#4b5563' }}>
-                    {terms.commissioning_support}
-                    {terms.commissioning_visits || terms.commissioning_days ? ` (${terms.commissioning_visits || 0} visits, ${terms.commissioning_days || 0} days)` : ''}
-                  </div>
-                </div>
-              )}
-            </div>
-          </>
-        )}
-
-        {/* Extra Commercial Terms */}
-        <hr style={{ border: '0', borderTop: '1px solid #f3f4f6', margin: 0 }} />
-        <div>
-          <div style={{ fontSize: '12px', fontWeight: 700, color: '#122C41', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 12 }}>Extra Commercial Terms</div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '16px 20px' }}>
-            <div>
-              <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Price Validity</div>
-              <div style={{ fontSize: '13px', fontWeight: 500, color: '#232323' }}>{terms.price_validity || terms.validity || '—'}</div>
-            </div>
-            <div>
-              <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>PO Cancellation</div>
-              <div style={{ fontSize: '13px', fontWeight: 500, color: '#232323' }}>{terms.po_cancellation || '—'}</div>
-            </div>
-            <div>
-              <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Late Delivery Charges</div>
-              <div style={{ fontSize: '13px', fontWeight: 500, color: '#232323' }}>{terms.late_delivery_charges || '—'}</div>
-            </div>
-            <div>
-              <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Cost Overrun</div>
-              <div style={{ fontSize: '13px', fontWeight: 500, color: '#232323' }}>{terms.cost_over_run || '—'}</div>
-            </div>
-            <div>
-              <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Country of Origin Certs</div>
-              <div style={{ fontSize: '13px', fontWeight: 500, color: '#232323' }}>{terms.country_origin_material_certs || '—'}</div>
-            </div>
-          </div>
-          {terms.ordering_info && (
-            <div style={{ marginTop: 14 }}>
-              <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Ordering Information</div>
-              <div style={{ fontSize: '13px', color: '#4b5563', whiteSpace: 'pre-wrap' }}>{terms.ordering_info}</div>
-            </div>
-          )}
-          {terms.force_majeure && (
-            <div style={{ marginTop: 14 }}>
-              <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Force Majeure</div>
-              <div style={{ fontSize: '13px', color: '#4b5563', whiteSpace: 'pre-wrap' }}>{terms.force_majeure}</div>
-            </div>
-          )}
-        </div>
-
-        {/* Escalation Metrics */}
-        {escalation.length > 0 && (
-          <>
-            <hr style={{ border: '0', borderTop: '1px solid #f3f4f6', margin: 0 }} />
-            <div>
-              <div style={{ fontSize: '12px', fontWeight: 700, color: '#122C41', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 12 }}>21) Escalation Matrix</div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 12 }}>
-                {escalation.map((e, idx) => (
-                  <div key={idx} style={{ padding: '10px 14px', background: '#fafafa', border: '1px solid #e5e7eb', borderRadius: 8 }}>
-                    <div style={{ fontSize: '13px', fontWeight: 700, color: '#122C41' }}>{e.name}</div>
-                    <div style={{ fontSize: '11.5px', color: '#6b7280', fontWeight: 600, textTransform: 'uppercase', marginTop: 2 }}>{e.designation || 'Contact'}</div>
-                    <div style={{ fontSize: '12.5px', color: '#232323', marginTop: 4, fontWeight: 500 }}>Phone: {e.phone || '—'}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </>
-        )}
-
-      </div>
-    </Card>
-  )
-}
-
-// ─── Proposal Index Card ────────────────────────────────────────────────────────
-function ProposalIndexCard({ index }) {
-  if (!index) return null
-
-  return (
-    <Card title="Proposal Index">
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 12, fontFamily: 'Lato, sans-serif' }}>
-        {Object.entries(index).map(([key, val]) => (
-          <div key={key} style={{ 
-            display: 'flex', 
-            alignItems: 'center', 
-            gap: 10, 
-            padding: '10px 14px', 
-            border: '1px solid #e5e7eb', 
-            borderRadius: 8, 
-            background: val ? '#f0fdf4' : '#fafafa',
-            borderColor: val ? '#bcf0da' : '#e5e7eb'
-          }}>
-            <div style={{ 
-              width: 20, 
-              height: 20, 
-              borderRadius: '50%', 
-              background: val ? '#22c55e' : '#e5e7eb', 
-              display: 'flex', 
-              alignItems: 'center', 
-              justifyContent: 'center',
-              flexShrink: 0
-            }}>
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                {val ? <polyline points="20 6 9 17 4 12" /> : <line x1="18" y1="6" x2="6" y2="18" />}
-              </svg>
-            </div>
-            <span style={{ fontSize: '13px', fontWeight: 600, color: val ? '#14532d' : '#4b5563' }}>{key}</span>
-          </div>
-        ))}
-      </div>
-    </Card>
-  )
-}
-
-// ─── Follow Ups Card ──────────────────────────────────────────────────────────
-function FollowUpsCard({ followUps }) {
-  if (!followUps?.length) return null
-  
-  return (
-    <Card title={`Follow Ups (${followUps.length})`}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        {followUps.map((fu, idx) => (
-          <div key={idx} style={{ 
-            border: '1px solid #e5e7eb', 
-            borderRadius: 10, 
-            padding: '16px 20px',
-            background: idx % 2 === 0 ? '#fafafa' : '#fff'
-          }}>
-            <div style={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              justifyContent: 'space-between', 
-              marginBottom: 12,
-              paddingBottom: 8,
-              borderBottom: '1px solid #e5e7eb'
-            }}>
-              <span style={{ fontSize: '13px', fontWeight: 700, color: '#122C41', fontFamily: 'Lato, sans-serif' }}>
-                Follow Up #{idx + 1}
-              </span>
-              {fu.created_at && (
-                <span style={{ fontSize: '11px', color: '#9ca3af', fontFamily: 'Lato, sans-serif' }}>
-                  Created: {new Date(fu.created_at).toLocaleDateString()}
+      <Fields items={[
+        ['Price basis', t.price_basis],
+        ['Packing & forwarding', `${t.packing_forwarding || '—'}${t.packing_forwarding === 'Extra' && t.packing_extra_percentage ? ` (${t.packing_extra_percentage}%)` : ''}`],
+        ['Freight', t.freight],
+        ['Insurance', t.insurance],
+        ['GST / Sales tax', t.gst_terms || t.sales_tax],
+        ['Drawing approval', t.drawing_approval],
+        ['Delivery', delivery],
+        ['Inspection & dispatch', t.inspection],
+        ['Price validity', t.price_validity || t.validity],
+        ['PO cancellation', t.po_cancellation],
+        ['Late delivery charges', t.late_delivery_charges],
+        ['Cost overrun', t.cost_over_run],
+        ['Country of origin certs', t.country_origin_material_certs],
+        ['Warranty', t.warranty, true],
+      ]} />
+      {optional.length > 0 && <><hr className="qd-sep" /><Fields items={optional} /></>}
+      {milestones.length > 0 && (
+        <>
+          <hr className="qd-sep" />
+          <h4>10) Terms of payment</h4>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {milestones.map((m, i) => (
+              <div key={i} className="qd-row">
+                <b style={{ color: '#1E88E5', minWidth: 44 }}>{m.percentage}%</b>
+                <span>
+                  {m.description || m.option_label || m.option}
+                  {m.option === 'credit_days' && m.days_after_invoice ? ` - ${m.days_after_invoice} Days` : ''}
+                  {m.option === 'letter_of_credit' && m.lc_usance_days ? ` - ${m.lc_usance_days} LC Days` : ''}
                 </span>
-              )}
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+      {notes.length > 0 && (
+        <>
+          <hr className="qd-sep" />
+          <h4>11) Special notes</h4>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {notes.map((n, i) => (
+              <div key={i} className="qd-row">
+                {n.percentage ? <b style={{ color: '#F59E0B' }}>{n.percentage}%</b> : null}
+                <span>{n.description || n.option_label || n.option}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+      {escalation.length > 0 && (
+        <>
+          <hr className="qd-sep" />
+          <h4>21) Escalation matrix</h4>
+          <div className="qd-fields" style={{ gap: 12 }}>
+            {escalation.map((e, i) => (
+              <div key={i} className="qd-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
+                <b style={{ color: '#122C41' }}>{e.name}</b>
+                <span style={{ color: '#6b7280', fontSize: 12 }}>{e.designation || 'Contact'}</span>
+                <span>Phone: {e.phone || '—'}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </Card>
+  )
+}
+
+function FollowUps({ followUps }) {
+  if (!followUps?.length) return <Card title="Follow ups"><div className="qd-val soft">No follow ups yet.</div></Card>
+  return (
+    <Card title={`Follow ups (${followUps.length})`}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        {followUps.map((fu, i) => (
+          <div key={i} style={{ border: '1px solid #e5e7eb', borderRadius: 10, padding: '16px 20px', background: '#fafafa' }}>
+            <div className="qd-meta" style={{ marginBottom: 12 }}>
+              <b>Follow up #{i + 1}</b>
+              {fu.created_at && <span>Created {new Date(fu.created_at).toLocaleDateString()}</span>}
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '12px 16px' }}>
-              <div>
-                <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', marginBottom: 2, fontFamily: 'Lato, sans-serif' }}>Follow Up Date</div>
-                <div style={{ fontSize: '13px', fontWeight: 500, color: '#232323', fontFamily: 'Lato, sans-serif' }}>{fu.follow_up_date || '—'}</div>
-              </div>
-              <div>
-                <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', marginBottom: 2, fontFamily: 'Lato, sans-serif' }}>Contact Person</div>
-                <div style={{ fontSize: '13px', fontWeight: 500, color: '#232323', fontFamily: 'Lato, sans-serif' }}>{fu.contact_person || '—'}</div>
-              </div>
-              <div>
-                <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', marginBottom: 2, fontFamily: 'Lato, sans-serif' }}>Contact Phone</div>
-                <div style={{ fontSize: '13px', fontWeight: 500, color: '#232323', fontFamily: 'Lato, sans-serif' }}>{fu.contact_phone || '—'}</div>
-              </div>
-              <div>
-                <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', marginBottom: 2, fontFamily: 'Lato, sans-serif' }}>Contact Email</div>
-                <div style={{ fontSize: '13px', fontWeight: 500, color: '#232323', fontFamily: 'Lato, sans-serif' }}>{fu.contact_email || '—'}</div>
-              </div>
-              {fu.remarks && (
-                <div style={{ gridColumn: 'span 2' }}>
-                  <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', marginBottom: 2, fontFamily: 'Lato, sans-serif' }}>Remarks</div>
-                  <div style={{ fontSize: '13px', fontWeight: 500, color: '#232323', fontFamily: 'Lato, sans-serif' }}>{fu.remarks}</div>
-                </div>
-              )}
-            </div>
+            <Fields items={[
+              ['Follow up date', fu.follow_up_date],
+              ['Contact person', fu.contact_person],
+              ['Contact phone', fu.contact_phone],
+              ['Contact email', fu.contact_email],
+              ...(fu.remarks ? [['Remarks', fu.remarks, true]] : []),
+            ]} />
           </div>
         ))}
       </div>
@@ -412,331 +331,37 @@ function FollowUpsCard({ followUps }) {
   )
 }
 
-// ─── Covering Letter Card ───────────────────────────────────────────────────────
-function CoveringLetterCard({ quotation }) {
-  if (!quotation.covering_letter_to && !quotation.covering_letter_subject && !quotation.covering_letter_body) return null
+function ProductTable({ q, cur }) {
+  const items = q.line_items || []
+  const rate = Number(q.exchange_rate)
+  const inrNote = cur !== 'INR' && rate && rate !== 1
   return (
-    <Card title="Covering Letter">
-      <div style={{ fontFamily: 'Lato, sans-serif', lineHeight: '1.6', color: '#232323' }}>
-        {quotation.covering_letter_to && (
-          <div style={{ marginBottom: 16 }}>
-            <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>To</div>
-            <div style={{ fontSize: '14px', fontWeight: 600, whiteSpace: 'pre-wrap' }}>{quotation.covering_letter_to}</div>
-          </div>
-        )}
-        {quotation.covering_letter_subject && (
-          <div style={{ marginBottom: 20, borderBottom: '1px solid #f3f4f6', paddingBottom: 12 }}>
-            <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Subject</div>
-            <div style={{ fontSize: '14px', fontWeight: 700, color: '#122C41' }}>{quotation.covering_letter_subject}</div>
-          </div>
-        )}
-        {quotation.covering_letter_body && (
-          <div>
-            <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Message Body</div>
-            <div style={{ fontSize: '13.5px', whiteSpace: 'pre-wrap', background: '#fafafa', borderRadius: 8, padding: '16px 20px', border: '1px solid #e5e7eb' }}>
-              {quotation.covering_letter_body}
-            </div>
-          </div>
-        )}
+    <>
+      <h4>Product details ({items.length})</h4>
+      <DataTable min={1020} rows={items} cols={[
+        { h: '#', get: (_, i) => i + 1 },
+        { h: 'Job code', get: r => r.job_code },
+        { h: 'Cust. part no', get: r => r.customer_part_no },
+        { h: 'Part no.', get: r => r.part_no },
+        { h: 'Name', wrap: true, get: r => r.product_name_snapshot },
+        { h: 'HSN', get: r => r.hsn_snapshot },
+        { h: 'Qty', num: true, get: r => r.quantity },
+        { h: 'Unit', get: r => r.unit_snapshot },
+        { h: 'Unit price', num: true, get: r => money(r.unit_price, cur) },
+        { h: 'Total', num: true, get: r => money(r.line_total, cur) },
+        { h: 'Tax', get: r => r.tax_group_code },
+      ]} />
+      <div className="qd-totals">
+        <div><span>Subtotal</span><b>{money(q.total_amount, cur)}</b></div>
+        <div><span>Tax</span><b>{money(q.tax_amount, cur)}</b></div>
+        <div className="grand"><span>Grand total</span><span>{money(q.grand_total, cur)}</span></div>
+        {inrNote && <div style={{ color: '#0369a1', justifyContent: 'flex-end' }}>≈ ₹{Math.round(Number(q.grand_total) * rate).toLocaleString('en-IN')} INR</div>}
       </div>
-    </Card>
+    </>
   )
 }
 
-// ─── Scope of Supply Card ───────────────────────────────────────────────────────
-function ScopeOfSupplyCard({ quotation }) {
-  const scopeItems = quotation.scope_of_supply || []
-  const matrix = quotation.scope_boundary_matrix || {}
-  const hasItems = scopeItems.length > 0
-  const hasMatrix = Object.values(matrix).some(Boolean)
-
-  if (!hasItems && !hasMatrix) return null
-
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      {hasItems && (
-        <Card title="Scope of Supply">
-          <div style={{ overflowX: 'auto', borderRadius: 8, border: '1px solid #e5e7eb' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-              <thead>
-                <tr style={{ background: '#122C41' }}>
-                  <th style={{ padding: '10px 16px', fontSize: '11.5px', fontWeight: 700, color: '#fff', textAlign: 'left' }}>Item / Equipment Description</th>
-                  <th style={{ padding: '10px 16px', fontSize: '11.5px', fontWeight: 700, color: '#fff', textAlign: 'left', width: '20%' }}>Quantity</th>
-                </tr>
-              </thead>
-              <tbody>
-                {scopeItems.map((s, idx) => (
-                  <tr key={idx} style={{ borderBottom: '1px solid #f0f0f0', background: idx % 2 === 0 ? '#fafafa' : '#fff' }}>
-                    <td style={{ padding: '12px 16px', fontSize: '13px', color: '#232323', fontWeight: 500 }}>{s.item}</td>
-                    <td style={{ padding: '12px 16px', fontSize: '13px', color: '#232323', fontWeight: 600 }}>{s.qty || '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      )}
-
-      {hasMatrix && (
-        <Card title="Scope Boundary Matrix">
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 12 }}>
-            {Object.entries(matrix).map(([key, val]) => (
-              <div key={key} style={{ 
-                display: 'flex', 
-                alignItems: 'center', 
-                gap: 10, 
-                padding: '10px 14px', 
-                border: '1px solid #e5e7eb', 
-                borderRadius: 8, 
-                background: val ? '#f0fdf4' : '#fafafa',
-                borderColor: val ? '#bcf0da' : '#e5e7eb'
-              }}>
-                <div style={{ 
-                  width: 20, 
-                  height: 20, 
-                  borderRadius: '50%', 
-                  background: val ? '#22c55e' : '#e5e7eb', 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  justifyContent: 'center',
-                  flexShrink: 0
-                }}>
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                    {val ? <polyline points="20 6 9 17 4 12" /> : <line x1="18" y1="6" x2="6" y2="18" />}
-                  </svg>
-                </div>
-                <span style={{ fontSize: '13px', fontWeight: 600, color: val ? '#14532d' : '#4b5563' }}>{key}</span>
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
-    </div>
-  )
-}
-
-// ─── Technical Compliance Card ──────────────────────────────────────────────────
-function TechnicalComplianceCard({ quotation }) {
-  const complianceItems = quotation.technical_compliance || []
-  if (!complianceItems.length) return null
-
-  return (
-    <Card title="Technical Compliance Matrix">
-      <div style={{ overflowX: 'auto', borderRadius: 8, border: '1px solid #e5e7eb' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 800 }}>
-          <thead>
-            <tr style={{ background: '#122C41' }}>
-              <th style={{ padding: '10px 16px', fontSize: '11.5px', fontWeight: 700, color: '#fff', textAlign: 'left' }}>Parameter</th>
-              <th style={{ padding: '10px 16px', fontSize: '11.5px', fontWeight: 700, color: '#fff', textAlign: 'left' }}>Requirement</th>
-              <th style={{ padding: '10px 16px', fontSize: '11.5px', fontWeight: 700, color: '#fff', textAlign: 'left', width: '15%' }}>Compliance</th>
-              <th style={{ padding: '10px 16px', fontSize: '11.5px', fontWeight: 700, color: '#fff', textAlign: 'left', width: '25%' }}>Deviation / Remarks</th>
-            </tr>
-          </thead>
-          <tbody>
-            {complianceItems.map((c, idx) => (
-              <tr key={idx} style={{ borderBottom: '1px solid #f0f0f0', background: idx % 2 === 0 ? '#fafafa' : '#fff' }}>
-                <td style={{ padding: '12px 16px', fontSize: '13px', color: '#232323', fontWeight: 600 }}>{c.parameter || '—'}</td>
-                <td style={{ padding: '12px 16px', fontSize: '13px', color: '#4b5563' }}>{c.requirement || '—'}</td>
-                <td style={{ padding: '12px 16px', fontSize: '13px', color: '#232323', fontWeight: 600 }}>{c.compliance || '—'}</td>
-                <td style={{ padding: '12px 16px', fontSize: '13px', color: '#4b5563' }}>{c.deviation || '—'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </Card>
-  )
-}
-
-// ─── Exclusions & Deliverables Card ─────────────────────────────────────────────
-function ExclusionsDeliverablesCard({ quotation }) {
-  const matrix = quotation.exclusions_deliverables || {}
-  const hasData = Object.values(matrix).some(Boolean)
-  if (!hasData) return null
-
-  return (
-    <Card title="Exclusions & Deliverables">
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 12 }}>
-        {Object.entries(matrix).map(([key, val]) => (
-          <div key={key} style={{ 
-            display: 'flex', 
-            alignItems: 'center', 
-            gap: 10, 
-            padding: '10px 14px', 
-            border: '1px solid #e5e7eb', 
-            borderRadius: 8, 
-            background: val ? '#f0fdf4' : '#fafafa',
-            borderColor: val ? '#bcf0da' : '#e5e7eb'
-          }}>
-            <div style={{ 
-              width: 20, 
-              height: 20, 
-              borderRadius: '50%', 
-              background: val ? '#22c55e' : '#e5e7eb', 
-              display: 'flex', 
-              alignItems: 'center', 
-              justifyContent: 'center',
-              flexShrink: 0
-            }}>
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                {val ? <polyline points="20 6 9 17 4 12" /> : <line x1="18" y1="6" x2="6" y2="18" />}
-              </svg>
-            </div>
-            <span style={{ fontSize: '13px', fontWeight: 600, color: val ? '#14532d' : '#4b5563' }}>{key}</span>
-          </div>
-        ))}
-      </div>
-    </Card>
-  )
-}
-
-// ─── Warranty & Support Card ────────────────────────────────────────────────────
-function WarrantySupportCard({ quotation }) {
-  const warranty = quotation.warranty_matrix || {}
-  const spares = quotation.recommended_spares || []
-  const support = quotation.after_sales_support || {}
-
-  const hasWarranty = Object.values(warranty).some(val => val && val !== 'Excluded')
-  const hasSpares = spares.length > 0
-  const hasSupport = Object.values(support).some(Boolean)
-
-  if (!hasWarranty && !hasSpares && !hasSupport) return null
-
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      {hasWarranty && (
-        <Card title="Warranty Matrix">
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '16px 24px' }}>
-            {Object.entries(warranty).map(([key, val]) => (
-              val && val !== 'Excluded' && (
-                <div key={key}>
-                  <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>{key}</div>
-                  <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#232323' }}>{val}</div>
-                </div>
-              )
-            ))}
-          </div>
-        </Card>
-      )}
-
-      {hasSpares && (
-        <Card title="Recommended Spares">
-          <div style={{ overflowX: 'auto', borderRadius: 8, border: '1px solid #e5e7eb' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 600 }}>
-              <thead>
-                <tr style={{ background: '#122C41' }}>
-                  <th style={{ padding: '10px 16px', fontSize: '11.5px', fontWeight: 700, color: '#fff', textAlign: 'left' }}>Item Name</th>
-                  <th style={{ padding: '10px 16px', fontSize: '11.5px', fontWeight: 700, color: '#fff', textAlign: 'left', width: '20%' }}>Part Number</th>
-                  <th style={{ padding: '10px 16px', fontSize: '11.5px', fontWeight: 700, color: '#fff', textAlign: 'right', width: '15%' }}>Quantity</th>
-                  <th style={{ padding: '10px 16px', fontSize: '11.5px', fontWeight: 700, color: '#fff', textAlign: 'right', width: '20%' }}>Unit Price</th>
-                </tr>
-              </thead>
-              <tbody>
-                {spares.map((s, idx) => (
-                  <tr key={idx} style={{ borderBottom: '1px solid #f0f0f0', background: idx % 2 === 0 ? '#fafafa' : '#fff' }}>
-                    <td style={{ padding: '12px 16px', fontSize: '13px', color: '#232323', fontWeight: 500 }}>{s.item}</td>
-                    <td style={{ padding: '12px 16px', fontSize: '13px', color: '#4b5563' }}>{s.part_no || '—'}</td>
-                    <td style={{ padding: '12px 16px', fontSize: '13px', color: '#232323', textAlign: 'right', fontWeight: 600 }}>{s.qty || '—'}</td>
-                    <td style={{ padding: '12px 16px', fontSize: '13px', color: '#232323', textAlign: 'right', fontWeight: 600 }}>
-                      {s.unit_price ? `₹${Number(s.unit_price).toLocaleString('en-IN')}` : '—'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      )}
-
-      {hasSupport && (
-        <Card title="After Sales Support">
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 12 }}>
-            {Object.entries(support).map(([key, val]) => (
-              <div key={key} style={{ 
-                display: 'flex', 
-                alignItems: 'center', 
-                gap: 10, 
-                padding: '10px 14px', 
-                border: '1px solid #e5e7eb', 
-                borderRadius: 8, 
-                background: val ? '#f0fdf4' : '#fafafa',
-                borderColor: val ? '#bcf0da' : '#e5e7eb'
-              }}>
-                <div style={{ 
-                  width: 20, 
-                  height: 20, 
-                  borderRadius: '50%', 
-                  background: val ? '#22c55e' : '#e5e7eb', 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  justifyContent: 'center',
-                  flexShrink: 0
-                }}>
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                    {val ? <polyline points="20 6 9 17 4 12" /> : <line x1="18" y1="6" x2="6" y2="18" />}
-                  </svg>
-                </div>
-                <span style={{ fontSize: '13px', fontWeight: 600, color: val ? '#14532d' : '#4b5563' }}>{key}</span>
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
-    </div>
-  )
-}
-
-// ─── Quotation Documents Card ───────────────────────────────────────────────────
-function QuotationDocumentsCard({ docs }) {
-  if (!docs || !docs.length) return null
-
-  return (
-    <Card title="Quotation Documents">
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 12 }}>
-        {docs.map((doc, idx) => {
-          const filename = doc.file?.split('/').pop() || ''
-          const decoded = decodeURIComponent(filename)
-          const dashIdx = decoded.indexOf(' - ')
-          const displayName = dashIdx > 0 ? decoded.substring(dashIdx + 3) : decoded
-          const category = dashIdx > 0 ? decoded.substring(0, dashIdx) : 'Document'
-
-          return (
-            <div key={idx} style={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              justifyContent: 'space-between', 
-              border: '1.5px solid #e5e7eb', 
-              borderRadius: 8, 
-              padding: '12px 14px', 
-              background: '#fafafa' 
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                <div style={{ width: 38, height: 38, borderRadius: 8, background: '#EEF3FF', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                  <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#122C41" strokeWidth={2}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                </div>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{category}</div>
-                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#122C41', fontFamily: 'Lato, sans-serif', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 180 }} title={displayName}>
-                    {displayName}
-                  </div>
-                </div>
-              </div>
-              <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
-                <a href={doc.file} target="_blank" rel="noopener noreferrer" style={{ color: '#6b7280', display: 'flex', padding: 4 }}>
-                  <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                </a>
-                <a href={doc.file} download style={{ color: '#6b7280', display: 'flex', padding: 4 }}>
-                  <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                </a>
-              </div>
-            </div>
-          )
-        })}
-      </div>
-    </Card>
-  )
-}
-
+// ── Page ──────────────────────────────────────────────────────────────────────
 export default function ManagerQuotationDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -751,8 +376,6 @@ export default function ManagerQuotationDetail() {
   const [rejectRemark, setRejectRemark] = useState('')
   const [approving, setApproving] = useState(false)
   const [rejecting, setRejecting] = useState(false)
-
-  // Manager-specific side panel state
   const [employees, setEmployees] = useState([])
   const [selectedEmployee, setSelectedEmployee] = useState('')
   const [savingAssignment, setSavingAssignment] = useState(false)
@@ -761,41 +384,34 @@ export default function ManagerQuotationDetail() {
   const [managerRemark, setManagerRemark] = useState('')
   const [activeTab, setActiveTab] = useState('details')
 
+  const applyData = d => {
+    setQuotation(d)
+    setSelectedPriority(toPriorityKey(d.enquiry_priority))
+    setSelectedEmployee(d.assigned_to != null ? String(d.assigned_to) : '')
+    setManagerRemark(d.manager_remark || '')
+  }
   const refresh = async () => {
     const r = await api.get(`/quotations/${id}/`)
-    setQuotation(r.data)
-    // setSelectedPriority(toPriorityKey(r.data.priority))
-    setSelectedPriority(toPriorityKey(r.data.enquiry_priority))
-    // assigned_to is a numeric FK id; compare as string
-    setSelectedEmployee(r.data.assigned_to != null ? String(r.data.assigned_to) : '')
-    setManagerRemark(r.data.manager_remark || '')
+    applyData(r.data)
   }
 
   useEffect(() => {
     api.get(`/quotations/${id}/`)
-      .then(r => {
-        setQuotation(r.data)
-        // setSelectedPriority(toPriorityKey(r.data.priority))
-        setSelectedPriority(toPriorityKey(r.data.enquiry_priority))
-        setSelectedEmployee(r.data.assigned_to != null ? String(r.data.assigned_to) : '')
-        setManagerRemark(r.data.manager_remark || '')
-      })
+      .then(r => applyData(r.data))
       .catch(() => navigate('/manager/quotations'))
       .finally(() => setLoading(false))
 
-    // Fetch employees from the dedicated manager-only endpoint
-    // API: GET /api/accounts/tenant/employees/
-    // Returns: [{id, username, role}, ...]
+    // GET /api/accounts/tenant/employees/ → [{id, username, role, ...}]
     api.get('/accounts/tenant/employees/')
       .then(r => setEmployees(r.data || []))
       .catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, navigate])
 
   const handleEditSuccess = async ({ quotationNumber }) => {
     await refresh()
     setToast(`${quotationNumber} updated successfully!`)
   }
-
   const handleApprove = async () => {
     setApproving(true)
     try {
@@ -806,7 +422,6 @@ export default function ManagerQuotationDetail() {
     } catch (err) { alert(err?.response?.data?.detail || 'Approval failed') }
     finally { setApproving(false) }
   }
-
   const handleReject = async () => {
     setRejecting(true)
     try {
@@ -818,7 +433,6 @@ export default function ManagerQuotationDetail() {
     } catch (err) { alert(err?.response?.data?.detail || 'Rejection failed') }
     finally { setRejecting(false) }
   }
-
   const handleSend = async () => {
     setSending(true)
     try {
@@ -829,35 +443,22 @@ export default function ManagerQuotationDetail() {
     } catch (err) { alert(err?.response?.data?.error || 'Must be Approved first.') }
     finally { setSending(false) }
   }
-
   const handleSaveAssignment = async () => {
     if (!selectedEmployee) return
-    
     setSavingAssignment(true)
     try {
-      // Get the enquiry ID from the quotation
       const enquiryId = quotation.enquiry || quotation.enquiry_id
-      
-      // Call the Enquiry assign API (NOT quotation patch)
-      await api.post(`/enquiries/${enquiryId}/assign/`, { 
-        assigned_to: selectedEmployee 
-      })
-      
-      // Refresh to show updated assigned_to_name
+      await api.post(`/enquiries/${enquiryId}/assign/`, { assigned_to: selectedEmployee })
       await refresh()
       setToast('Assignment updated successfully!')
     } catch (err) {
       console.error(err)
       setToast(err?.response?.data?.message || 'Failed to update assignment')
-    } finally {
-      setSavingAssignment(false)
-    }
+    } finally { setSavingAssignment(false) }
   }
-
   const handleSavePriority = async () => {
     setSavingPriority(true)
     try {
-      // await api.patch(`/quotations/${id}/`, { priority: fromPriorityKey(selectedPriority) })
       const enquiryId = quotation.enquiry || quotation.enquiry_id
       await api.patch(`/enquiries/${enquiryId}/`, { priority: selectedPriority })
       await refresh()
@@ -869,613 +470,403 @@ export default function ManagerQuotationDetail() {
   if (loading) return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 300, color: '#9ca3af', fontFamily: 'Lato, sans-serif' }}>Loading...</div>
   if (!quotation) return null
 
-  const isExternal = quotation.visibility === 'EXTERNAL'
-  const canApprove = quotation.review_status === 'UNDER_REVIEW'
-  const canReject  = quotation.review_status === 'UNDER_REVIEW'
-  const canSend    = quotation.review_status === 'APPROVED' && quotation.client_status !== 'SENT'
-  // const currentPriorityKey = toPriorityKey(quotation.priority)
-  const currentPriorityKey = toPriorityKey(quotation.enquiry_priority)
+  const q = quotation
+  const isExternal = q.visibility === 'EXTERNAL'
+  const canReview = q.review_status === 'UNDER_REVIEW'
+  const canSend = q.review_status === 'APPROVED' && q.client_status !== 'SENT'
+  const currentPriorityKey = toPriorityKey(q.enquiry_priority)
+  const currentPriority = PRIORITIES.find(p => p.key === currentPriorityKey)
+  const cur = q.currency || q.enquiry_currency || 'INR'
+  const rate = Number(q.exchange_rate)
+  const dueDate = q.enquiry_due_date || q.due_date
+  const overdue = !!dueDate && canReview && new Date(dueDate) < new Date(new Date().toDateString())
 
-  // ── Customer data extraction from nested serializer ──
-  const customer = quotation.customer_detail || {}
-  
-  // Handle POCs (array or single object)
-  let primaryPoc = null
-  if (customer.pocs) {
-    if (Array.isArray(customer.pocs)) {
-      primaryPoc = customer.pocs.find(p => p.is_primary) || customer.pocs[0]
-    } else {
-      primaryPoc = customer.pocs
-    }
+  // ── Customer extraction (nested serializer) ──
+  const customer = q.customer_detail || {}
+  const pick = (v, byPrimary) => (Array.isArray(v) ? v.find(byPrimary) || v[0] : v)
+  const primaryPoc = pick(customer.pocs, p => p.is_primary)
+  const billing = pick(customer.addresses, a => a.address_type === 'BILLING')
+  const pocName = q.enquiry_poc_name || q.enquiry?.poc_name || primaryPoc?.name || customer.contact_person || customer.company_name
+  const pocDesignation = q.enquiry_poc_designation || q.enquiry?.poc_designation || primaryPoc?.designation || customer.designation
+  const pocPhone = q.enquiry_poc_phone || q.enquiry?.poc_phone || primaryPoc?.phone || customer.phone_mobile || customer.telephone_primary
+  const pocEmail = q.enquiry_poc_email || q.enquiry?.poc_email || primaryPoc?.email || customer.email
+  const city = billing?.city || customer.city
+  const state = billing?.state || customer.state
+  const country = billing?.country || customer.country
+  const fullAddress = [billing?.address_line || billing?.street, city, state, country].filter(Boolean).join(', ')
+  const loc = [city, country].filter(Boolean).join(', ')
+  const company = customer.company_name || q.customer_name
+
+  // ── Attachments: "Category - name.ext" files are quotation documents ──
+  const attachments = q.attachments || []
+  const decodeName = url => decodeURIComponent(url?.split('/').pop() || '')
+  const quoteDocs = attachments.filter(a => decodeName(a.file).indexOf(' - ') > 0)
+  const otherFiles = attachments.filter(a => decodeName(a.file).indexOf(' - ') <= 0)
+
+  // ── Tabs ──
+  const scopeItems = q.scope_of_supply || []
+  const hasScopeMatrix = Object.values(q.scope_boundary_matrix || {}).some(Boolean)
+  const hasExclusions = Object.values(q.exclusions_deliverables || {}).some(Boolean)
+  const warranty = Object.entries(q.warranty_matrix || {}).filter(([, v]) => v && v !== 'Excluded')
+  const spares = q.recommended_spares || []
+  const hasSupport = Object.values(q.after_sales_support || {}).some(Boolean)
+  const tabs = [['details', 'Quotation details']]
+  if (quoteDocs.length) tabs.push(['docs', 'Documents'])
+  if (q.proposal_index && Object.keys(q.proposal_index).length) tabs.push(['proposal', 'Proposal index'])
+  if (q.covering_letter_to || q.covering_letter_subject || q.covering_letter_body) tabs.push(['covering', 'Covering letter'])
+  if (scopeItems.length || hasScopeMatrix) tabs.push(['scope', 'Scope of supply'])
+  if (q.technical_compliance?.length) tabs.push(['tech', 'Technical compliance'])
+  if (hasExclusions) tabs.push(['exclusions', 'Exclusions'])
+  if (warranty.length || spares.length || hasSupport) tabs.push(['warranty', 'Warranty & support'])
+  tabs.push(['terms', 'Commercial terms'], ['followups', 'Follow ups'])
+
+  const employeeLabel = e => {
+    const name = [e.first_name, e.last_name].filter(Boolean).join(' ')
+    return name ? `${name} (${e.username})` : e.username
   }
-  
-  // Handle addresses (array or single object)
-  let billingAddress = null
-  if (customer.addresses) {
-    if (Array.isArray(customer.addresses)) {
-      billingAddress = customer.addresses.find(a => a.address_type === 'BILLING') || customer.addresses[0]
-    } else {
-      billingAddress = customer.addresses
-    }
-  }
-  
-  // Extract POC details with fallbacks
-  const pocName = quotation.enquiry_poc_name || quotation.enquiry?.poc_name || primaryPoc?.name || customer.contact_person || customer.company_name || '—'
-  const pocDesignation = quotation.enquiry_poc_designation || quotation.enquiry?.poc_designation || primaryPoc?.designation || customer.designation || '—'
-  const pocPhone = quotation.enquiry_poc_phone || quotation.enquiry?.poc_phone || primaryPoc?.phone || customer.phone_mobile || customer.telephone_primary
-  const pocEmail = quotation.enquiry_poc_email || quotation.enquiry?.poc_email || primaryPoc?.email || customer.email
-  
-  // Extract address details
-  const addressLine = billingAddress?.address_line || billingAddress?.street || ''
-  const addressCity = billingAddress?.city || customer.city
-  const addressState = billingAddress?.state || customer.state
-  const addressCountry = billingAddress?.country || customer.country
-  const fullAddress = [addressLine, addressCity, addressState, addressCountry].filter(Boolean).join(', ')
-  
-  const loc = [addressCity || customer.city, addressCountry || customer.country].filter(Boolean).join(', ')
-
-  const PRIORITY_OPTS = [
-    { key: 'LOW',    color: '#22c55e', label: 'Low' },
-    { key: 'MEDIUM', color: '#f59e0b', label: 'Medium' },
-    { key: 'HIGH',   color: '#ef4444', label: 'High' },
-  ]
-
-  const attachments = quotation.attachments || []
-  const defaultNames = [
-    'Company Profile',
-    'Manufacturing Capability and Quality Assurance',
-    'Customer & Project References'
-  ]
-  const isQuoteDoc = (fileUrl) => {
-    const decoded = decodeURIComponent(fileUrl.split('/').pop() || '')
-    const dashIdx = decoded.indexOf(' - ')
-    if (dashIdx > 0) {
-      const catName = decoded.substring(0, dashIdx)
-      return defaultNames.includes(catName) || catName.length > 0
-    }
-    return false
-  }
-
-  const quoteDocs = attachments.filter(att => isQuoteDoc(att.file))
-  const otherFiles = attachments.filter(att => !isQuoteDoc(att.file))
-
-  const tabs = [
-    ['details', 'Quotation Details'],
-  ]
-
-  if (quoteDocs.length > 0) {
-    tabs.push(['docs', 'Quotation Documents'])
-  }
-
-  const hasProposal = quotation.proposal_index && Object.keys(quotation.proposal_index).length > 0
-  if (hasProposal) {
-    tabs.push(['proposal', 'Proposal Index'])
-  }
-
-  const hasCovering = quotation.covering_letter_to || quotation.covering_letter_subject || quotation.covering_letter_body
-  if (hasCovering) {
-    tabs.push(['covering', 'Covering Letter'])
-  }
-
-  const hasScope = (quotation.scope_of_supply?.length > 0) || Object.values(quotation.scope_boundary_matrix || {}).some(Boolean)
-  if (hasScope) {
-    tabs.push(['scope', 'Scope of Supply & Matrix'])
-  }
-
-  const hasTech = quotation.technical_compliance?.length > 0
-  if (hasTech) {
-    tabs.push(['tech', 'Technical Compliance Matrix'])
-  }
-
-  const hasExclusions = Object.values(quotation.exclusions_deliverables || {}).some(Boolean)
-  if (hasExclusions) {
-    tabs.push(['exclusions', 'Exclusions & Deliverables'])
-  }
-
-  const hasWarranty = Object.values(quotation.warranty_matrix || {}).some(val => val && val !== 'Excluded') || 
-                      (quotation.recommended_spares?.length > 0) || 
-                      Object.values(quotation.after_sales_support || {}).some(Boolean)
-  if (hasWarranty) {
-    tabs.push(['warranty', 'Warranty & Support'])
-  }
-
-  tabs.push(['terms', 'Commercial Terms'])
-  tabs.push(['followups', 'Follow Ups'])
+  const assignmentChanged = selectedEmployee !== (q.assigned_to != null ? String(q.assigned_to) : '')
 
   return (
-    <div style={{ display: 'flex', gap: 24, fontFamily: 'Lato, sans-serif', alignItems: 'flex-start' }}>
-
-      {/* ── LEFT: Main content ── */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
-
-        {/* Top bar */}
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6, flexWrap: 'wrap' }}>
-             {/* <button onClick={() => printQuotationDetail(quotation)} style={outlineBtn}>
-                <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-                Print
-              </button> */}
-              <span style={{ fontSize: '20px', fontWeight: 800, color: '#122C41', fontFamily: 'Lato, sans-serif' }}>{quotation.quotation_number}</span>
-              <StatusBadge status={isExternal ? quotation.client_status : quotation.review_status} external={isExternal} />
-              {/* Inline priority flags */}
-              <div style={{ display: 'flex', gap: 4 }}>
-                {PRIORITY_OPTS.map(({ key, color }) => (
-                  <svg key={key} width="14" height="14" viewBox="0 0 24 24" fill={currentPriorityKey === key ? color : '#e5e7eb'} stroke={currentPriorityKey === key ? color : '#d1d5db'} strokeWidth={1.5}>
-                    <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>
-                  </svg>
-                ))}
-              </div>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: '13px', color: '#6b7280', fontFamily: 'Lato, sans-serif' }}>
-                <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="#9ca3af" strokeWidth={2}><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-                {customer.company_name || quotation.customer_name || '—'}
-              </div>
-              {loc && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: '13px', color: '#6b7280', fontFamily: 'Lato, sans-serif' }}>
-                  <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="#9ca3af" strokeWidth={2}><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                  {loc}
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            {/* <button onClick={() => window.print()} style={outlineBtn}>
-              <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-              Print
-            </button> */}
-            <button onClick={() => setShowEditModal(true)} style={outlineBtn}>
-              <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-              Edit Quotation
-            </button>
-            {canSend && (
-              <button onClick={() => setShowSendConfirm(true)} style={primaryBtn}>
-                <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-                Send Quotation
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Tabs Navigation */}
-        <div style={{ display: 'flex', gap: 0, borderBottom: '1px solid #e5e7eb', marginBottom: 20, overflowX: 'auto', whiteSpace: 'nowrap' }}>
-          {tabs.map(([key, label]) => (
-            <button 
-              key={key} 
-              onClick={() => setActiveTab(key)} 
-              style={{
-                padding: '12px 20px',
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                fontFamily: 'Lato, sans-serif',
-                fontSize: '14px',
-                fontWeight: activeTab === key ? 700 : 500,
-                color: activeTab === key ? '#122C41' : '#6b7280',
-                borderBottom: `2px solid ${activeTab === key ? '#122C41' : 'transparent'}`,
-                marginBottom: -1,
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        {activeTab === 'details' && (
-          <>
-            {/* Enquiry Details */}
-        <Card title="Enquiry Details">
-          <InfoGrid items={[
-            { label: 'Entity Name',          value: customer.company_name || quotation.customer_name || '—' },
-            { label: 'Contact Person (POC)', value: pocName || '—' },
-            { label: 'Designation',          value: pocDesignation || '—' },
-          ]} />
-          <InfoGrid items={[
-            { label: 'Company Landline',     value: customer.telephone_primary || quotation.phone_landline || '—' },
-            { label: 'Contact Mobile',       value: pocPhone || quotation.phone_mobile || '—' },
-            { label: 'Contact Email ID',     value: pocEmail || quotation.email || '—' },
-          ]} />
-          <InfoGrid items={[
-            { label: 'Region', value: customer.region || quotation.region || '—' },
-            { label: 'City', value: addressCity || customer.city || quotation.city || '—' },
-            { label: 'State', value: addressState || customer.state || quotation.state || '—' },
-          ]} />
-          <div style={{ fontSize: '13px', fontFamily: 'Lato, sans-serif', marginTop: 8 }}>
-            <span style={{ color: '#6b7280' }}>Detailed Address : </span>
-            <span style={{ fontWeight: 600, color: '#232323' }}>
-              {fullAddress || quotation.detailed_address || '—'}
+    <div className="qd">
+      <style>{CSS}</style>
+      <header className="qd-head">
+        <div style={{ minWidth: 0 }}>
+          <div className="qd-titlerow">
+            <h1 className="qd-title">{q.quotation_number}</h1>
+            <StatusBadge status={isExternal ? q.client_status : q.review_status} external={isExternal} />
+            <span className="qd-badge" style={{ background: '#fff', color: currentPriority.color, borderColor: currentPriority.color + '55' }}>
+              <Flag color={currentPriority.color} size={13} />{currentPriority.label} priority
             </span>
           </div>
-        </Card>
-
-        {/* Requirement Details */}
-        <Card title="Requirement Details">
-          <div style={{ fontSize: '13px', fontFamily: 'Lato, sans-serif', marginBottom: 12 }}>
-            <span style={{ color: '#6b7280' }}>Email Subject : </span>
-            <span style={{ fontWeight: 600, color: '#232323' }}>{quotation.enquiry_subject || quotation.subject || '—'}</span>
+          <div className="qd-sub">
+            <span><Icon color="#9ca3af" size={13}><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" /></Icon>{company || '—'}</span>
+            {loc && <span><Icon color="#9ca3af" size={13}><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></Icon>{loc}</span>}
           </div>
-          <InfoGrid items={[
-            { label: 'Enquiry Number', value: quotation.enquiry_number || quotation.quotation_number },
-            { label: 'Product/Item', value: quotation.enquiry_product_name || quotation.product_name },
-            { label: 'Prospective Value', value: quotation.enquiry_prospective_value || quotation.prospective_value 
-                ? `INR ${Number(quotation.enquiry_prospective_value || quotation.prospective_value).toLocaleString('en-IN')}` 
-                : '—' },
-          ]} />
-          <InfoGrid items={[
-            { label: 'Inside Sales (Reg.)', value: quotation.enquiry_created_by || '—' },
-            { label: 'Sales Rep (Site)', value: quotation.sales_rep_name || quotation.enquiry_sales_rep || 'Direct Enquiry' },
-            { label: 'Enquiry Assigned to', value: quotation.assigned_to_name || '—' },
-          ]} />
-          <InfoGrid items={[
-            { label: 'Regional Manager', value: quotation.regional_manager_name || '—' },
-            { label: 'Region', value: quotation.enquiry_region || customer.region || quotation.region || '—' },
-            { label: 'Enquiry Type', value: quotation.enquiry_type || '—' },
-          ]} />
-          <InfoGrid items={[
-            { label: 'Order Type', value: quotation.enquiry_order_type || '—' },
-            { label: 'Division', value: quotation.enquiry_division || '—' },
-            { label: 'Proposal Engineer', value: quotation.proposal_engineer_name || quotation.enquiry_proposal_engineer || '—' },
-          ]} />
-          <InfoGrid items={[
-            { label: 'Source of Enquiry', value: quotation.enquiry_source || quotation.source_of_enquiry || '—' },
-            { label: 'Due Date', value: quotation.enquiry_due_date || quotation.due_date || '—' },
-            { label: 'Target DT Submission', value: quotation.enquiry_target_date || quotation.target_submission_date || '—' },
-          ]} />
-          <InfoGrid items={[
-            { label: 'Created At', value: quotation.enquiry_created_at ? new Date(quotation.enquiry_created_at).toLocaleDateString() : '—' },
-          ]} />
-        </Card>
-
-        {/* Quotation Details */}
-        <Card title="Quotation Details">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: quotation.line_items?.length ? 16 : 0 }}>
-            {/* assigned_to_name = username from serializer */}
-            <InfoItem label="Quote Created by" value={quotation.assigned_to_name} />
-            <InfoItem label="Quote Days" value={quotation.quote_days != null ? `${quotation.quote_days} Days` : null} />
-            <InfoItem label="Quotation Amount" value={quotation.grand_total ? `${quotation.currency || 'INR'} ${Number(quotation.grand_total).toLocaleString('en-IN')}/-` : null} />
-            <InfoItem label="Quotation Number" value={quotation.quotation_number} />
-            <InfoItem label="Quotation Date" value={quotation.created_at?.slice(0, 10)} />
-          </div>
-          {quotation.line_items?.length > 0 && (
+        </div>
+        <div className="qd-actions">
+          <button className="qd-btn" onClick={() => setShowEditModal(true)}>
+            <Icon><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></Icon>
+            Edit
+          </button>
+          {canReview && (
             <>
-              <div style={{ fontSize: '13px', fontWeight: 600, color: '#122C41', fontFamily: 'Lato, sans-serif', marginBottom: 10 }}>
-                Product Details ({quotation.line_items.length})
-              </div>
-              <div style={{ overflowX: 'auto', border: '1px solid #e5e7eb', borderRadius: 8, overflow: 'hidden' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 700 }}>
-                  <thead>
-                    <tr style={{ background: '#122C41' }}>
-                      {['Job Code', 'Cust. Part No', 'Part No.', 'Name', 'HSN', 'Qty', 'Unit', 'Unit Price', 'Total', 'Tax'].map(h => (
-                        <th key={h} style={{ padding: '9px 10px', fontSize: '11px', fontWeight: 700, color: '#fff', textAlign: 'left', fontFamily: 'Lato, sans-serif', whiteSpace: 'nowrap' }}>{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {quotation.line_items.map((item, i) => (
-                      <tr key={i} style={{ borderBottom: '1px solid #f0f0f0', background: i % 2 === 0 ? '#fafafa' : '#fff' }}>
-                        {[
-                          item.job_code, 
-                          item.customer_part_no, 
-                          item.part_no, 
-                          item.product_name_snapshot, 
-                          item.hsn_snapshot, 
-                          item.quantity, 
-                          item.unit_snapshot, 
-                          `${quotation.currency === 'EUR' ? '€' : (quotation.currency === 'USD' ? '$' : (quotation.currency === 'GBP' ? '£' : (quotation.currency === 'INR' ? '₹' : (quotation.currency || '₹'))))}${Number(item.unit_price).toLocaleString('en-IN')}`, 
-                          `${quotation.currency === 'EUR' ? '€' : (quotation.currency === 'USD' ? '$' : (quotation.currency === 'GBP' ? '£' : (quotation.currency === 'INR' ? '₹' : (quotation.currency || '₹'))))}${Number(item.line_total).toLocaleString('en-IN')}`, 
-                          item.tax_group_code
-                        ].map((v, j) => (
-                          <td key={j} style={{ padding: '9px 10px', fontSize: '12px', fontFamily: 'Lato, sans-serif', color: '#232323', whiteSpace: 'nowrap' }}>{v || '—'}</td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <div style={{ marginTop: 10, padding: '10px 16px', background: '#f9fafb', borderRadius: 8, border: '1px solid #e5e7eb', textAlign: 'center' }}>
-                <span style={{ fontSize: '13px', fontWeight: 600, color: '#122C41', fontFamily: 'Lato, sans-serif' }}>
-                  Subtotal ₹{Number(quotation.total_amount).toLocaleString('en-IN')} + Tax ₹{Number(quotation.tax_amount).toLocaleString('en-IN')} = Grand Total ₹{Number(quotation.grand_total).toLocaleString('en-IN')}
-                </span>
-              </div>
+              <button className="qd-btn red" onClick={() => { setRejectRemark(managerRemark); setShowRejectModal(true) }}>
+                <Icon><path d="M18 6L6 18M6 6l12 12" /></Icon>Reject
+              </button>
+              <button className="qd-btn green" onClick={() => setShowApproveConfirm(true)}>
+                <Icon><polyline points="20 6 9 17 4 12" /></Icon>Approve
+              </button>
             </>
           )}
-        </Card>
-
-        {/* Attached Files */}
-        {otherFiles.length > 0 && (
-          <Card title={`Attached Files (${otherFiles.length})`}>
-            <FilesGrid attachments={otherFiles} />
-          </Card>
-        )}
-          </>
-        )}
-
-        {activeTab === 'docs' && (
-          <QuotationDocumentsCard docs={quoteDocs} />
-        )}
-
-        {activeTab === 'proposal' && (
-          <ProposalIndexCard index={quotation.proposal_index} />
-        )}
-
-        {activeTab === 'covering' && (
-          <CoveringLetterCard quotation={quotation} />
-        )}
-
-        {activeTab === 'scope' && (
-          <ScopeOfSupplyCard quotation={quotation} />
-        )}
-
-        {activeTab === 'tech' && (
-          <TechnicalComplianceCard quotation={quotation} />
-        )}
-
-        {activeTab === 'exclusions' && (
-          <ExclusionsDeliverablesCard quotation={quotation} />
-        )}
-
-        {activeTab === 'warranty' && (
-          <WarrantySupportCard quotation={quotation} />
-        )}
-
-        {activeTab === 'terms' && (
-          <CommercialTermsCard terms={quotation.terms} />
-        )}
-
-        {activeTab === 'followups' && (
-          <FollowUpsCard followUps={quotation.follow_ups} />
-        )}
-
-        {/* Remarks - manager editable */}
-        <Card title="Remarks">
-          <div style={{ position: 'relative' }}>
-            <span style={{ position: 'absolute', top: -9, left: 10, background: '#fff', padding: '0 4px', fontSize: '11px', color: '#6b7280', fontFamily: 'Lato, sans-serif', zIndex: 1 }}>Remarks</span>
-            <textarea
-              value={managerRemark}
-              onChange={e => setManagerRemark(e.target.value)}
-              rows={4}
-              placeholder="Add manager remarks..."
-              style={{ width: '100%', padding: '12px 14px', border: '1px solid #d1d5db', borderRadius: 8, fontSize: '13px', fontFamily: 'Lato, sans-serif', resize: 'vertical', outline: 'none', boxSizing: 'border-box' }}
-            />
-          </div>
-        </Card>
-
-        {/* Approve / Reject footer */}
-        {(canApprove || canReject) && (
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, paddingTop: 8, paddingBottom: 16 }}>
-            {canReject && (
-              <button onClick={() => setShowRejectModal(true)} style={rejectBtn}>Reject Quote</button>
-            )}
-            {canApprove && (
-              <button onClick={() => setShowApproveConfirm(true)} style={primaryBtn}>Approve Quote</button>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* ── RIGHT: Manager side panels ── */}
-      <div style={{ width: 280, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
-
-        {/* Assigned To — uses /api/accounts/tenant/employees/ → usernames */}
-      <SidePanel
-        title="Assigned To"
-        icon={<svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#6b7280" strokeWidth={2}>
-          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-          <circle cx="12" cy="7" r="4"/>
-        </svg>}
-      >
-        <div style={{ marginBottom: 8 }}>
-          <div style={{ fontSize: '11px', color: '#9ca3af', marginBottom: 4 }}>
-            Enquiry: {quotation.enquiry_number || '—'}
-          </div>
-        </div>
-        
-        <div style={{ position: 'relative' }}>
-          <span style={{ position: 'absolute', top: -9, left: 10, background: '#fff', padding: '0 4px', fontSize: '11px', color: '#6b7280', zIndex: 1 }}>
-            Assign To:
-          </span>
-          <select
-            value={selectedEmployee}
-            onChange={e => setSelectedEmployee(e.target.value)}
-            style={{
-              width: '100%', padding: '11px 32px 11px 12px', border: '1px solid #d1d5db', borderRadius: 7,
-              fontSize: '13px', fontFamily: 'Lato, sans-serif', color: '#232323',
-              outline: 'none', background: '#fff', cursor: 'pointer', appearance: 'none',
-              backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E")`,
-              backgroundRepeat: 'no-repeat', backgroundPosition: 'right 12px center',
-            }}
-          >
-            <option value="">— Select Employee —</option>
-            {employees.map(emp => (
-              <option key={emp.id} value={String(emp.id)}>
-                {emp.first_name} {emp.last_name} ({emp.username})
-              </option>
-            ))}
-          </select>
-        </div>
-        
-        {selectedEmployee !== (quotation.assigned_to != null ? String(quotation.assigned_to) : '') && (
-          <button 
-            onClick={handleSaveAssignment} 
-            disabled={savingAssignment || !selectedEmployee}
-            style={{ 
-              ...primaryBtn, 
-              width: '100%', 
-              justifyContent: 'center', 
-              fontSize: '12px', 
-              padding: '8px',
-              marginTop: 12,
-              opacity: (!selectedEmployee || savingAssignment) ? 0.6 : 1
-            }}
-          >
-            {savingAssignment ? 'Updating...' : 'Update Assignment'}
-          </button>
-        )}
-        
-        <div style={{ 
-          marginTop: 12, 
-          paddingTop: 10, 
-          borderTop: '1px solid #e5e7eb',
-          fontSize: '11px',
-          color: '#6b7280'
-        }}>
-          <span>Current assignee: </span>
-          <strong style={{ color: '#122C41' }}>
-            {quotation.assigned_to_name || 'Unassigned'}
-          </strong>
-        </div>
-      </SidePanel>
-
-        {/* Set Priority */}
-        <SidePanel
-          title="Set Priority"
-          icon={<svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#6b7280" strokeWidth={2}><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>}
-        >
-          <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-            {PRIORITY_OPTS.map(({ key, color, label }) => (
-              <button key={key} onClick={() => setSelectedPriority(key)} style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: 0 }}>
-                <svg width="28" height="28" viewBox="0 0 24 24"
-                  fill={selectedPriority === key ? color : '#f3f4f6'}
-                  stroke={selectedPriority === key ? color : '#d1d5db'}
-                  strokeWidth={1.5}
-                  style={{ transform: selectedPriority === key ? 'scale(1.15)' : 'scale(1)', transition: 'all 0.15s' }}
-                >
-                  <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>
-                </svg>
-                <span style={{ fontSize: '10px', fontFamily: 'Lato, sans-serif', color: selectedPriority === key ? color : '#9ca3af', fontWeight: 600 }}>{label}</span>
-              </button>
-            ))}
-          </div>
-          {selectedPriority !== currentPriorityKey && (
-            <button onClick={handleSavePriority} disabled={savingPriority} style={{ ...primaryBtn, width: '100%', justifyContent: 'center', fontSize: '12px', padding: '8px' }}>
-              {savingPriority ? 'Saving...' : 'Save Priority'}
+          {canSend && (
+            <button className="qd-btn navy" onClick={() => setShowSendConfirm(true)}>
+              <Icon><line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" /></Icon>
+              Send to client
             </button>
           )}
-        </SidePanel>
+        </div>
+      </header>
 
-        {/* Review Status info */}
-        <SidePanel
-          title="Review Status"
-          icon={<svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#6b7280" strokeWidth={2}><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>}
-        >
-          <StatusBadge status={quotation.review_status} external={false} />
-          {isExternal && (
-            <div>
-              <div style={{ fontSize: '11px', color: '#6b7280', fontFamily: 'Lato, sans-serif', marginBottom: 4 }}>Client Status</div>
-              <StatusBadge status={quotation.client_status} external={true} />
-            </div>
+      <div className="qd-strip">
+        <div className="qd-stat amount">
+          <span className="ic"><Icon size={19}><rect x="2" y="5" width="20" height="14" rx="2" /><line x1="2" y1="10" x2="22" y2="10" /></Icon></span>
+          <div className="t">
+            <div className="qd-lbl">Quotation amount</div>
+            <b>{money(q.grand_total, cur)}</b>
+            {cur !== 'INR' && rate && rate !== 1 && q.grand_total && <small>≈ ₹{Math.round(Number(q.grand_total) * rate).toLocaleString('en-IN')}</small>}
+          </div>
+        </div>
+        <div className="qd-stat" style={{ '--bg': '#E2F1FF', '--fg': '#1E88E5' }}>
+          <span className="ic"><Icon size={19}><rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></Icon></span>
+          <div className="t"><div className="qd-lbl">Quotation date</div><b>{q.created_at?.slice(0, 10) || '—'}</b></div>
+        </div>
+        <div className={`qd-stat${overdue ? ' late' : ''}`} style={overdue ? { '--bg': '#FFF5F5', '--fg': '#E53935' } : { '--bg': '#FFF3E0', '--fg': '#F59E0B' }}>
+          <span className="ic"><Icon size={19}><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></Icon></span>
+          <div className="t"><div className="qd-lbl">Due date</div><b>{dueDate || '—'}</b>{overdue && <small>Overdue</small>}</div>
+        </div>
+        <div className="qd-stat" style={{ '--bg': '#EEFFEE', '--fg': '#43A047' }}>
+          <span className="ic"><Icon size={19}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><polyline points="9 12 11 14 15 10" /></Icon></span>
+          <div className="t"><div className="qd-lbl">Valid till</div><b>{q.valid_till_date || '—'}</b></div>
+        </div>
+        <div className="qd-stat" style={{ '--bg': '#FAE7FF', '--fg': '#8E24AA' }}>
+          <span className="ic"><Icon size={19}><line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" /><line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" /></Icon></span>
+          <div className="t"><div className="qd-lbl">Line items</div><b>{q.line_items?.length || 0}</b></div>
+        </div>
+      </div>
+
+      <div className="qd-layout">
+        {/* ── MAIN ── */}
+        <div className="qd-main">
+          {/* Tabs */}
+          <div className="qd-tabs" role="tablist">
+            {tabs.map(([key, label]) => (
+              <button key={key} role="tab" aria-selected={activeTab === key} className={`qd-tab${activeTab === key ? ' on' : ''}`} onClick={() => setActiveTab(key)}>{label}</button>
+            ))}
+          </div>
+
+          {activeTab === 'details' && (
+            <>
+              <Card title="Enquiry details">
+                <Fields items={[
+                  ['Entity name', company],
+                  ['Contact person (POC)', pocName],
+                  ['Designation', pocDesignation],
+                  ['Company landline', customer.telephone_primary || q.phone_landline],
+                  ['Contact mobile', pocPhone || q.phone_mobile],
+                  ['Contact email', pocEmail || q.email],
+                  ['Region', customer.region || q.region],
+                  ['City', city || q.city],
+                  ['State', state || q.state],
+                  ['Detailed address', fullAddress || q.detailed_address, true],
+                ]} />
+              </Card>
+
+              <Card title="Requirement details">
+                <Fields items={[
+                  ['Email subject', q.enquiry_subject || q.subject, true],
+                  ['Enquiry number', q.enquiry_number || q.quotation_number],
+                  ['Product / item', q.enquiry_product_name || q.product_name],
+                  ['Prospective value', (q.enquiry_prospective_value || q.prospective_value) ? `INR ${Number(q.enquiry_prospective_value || q.prospective_value).toLocaleString('en-IN')}` : null],
+                  ['Inside sales (Reg.)', q.enquiry_created_by],
+                  ['Sales rep (Site)', q.sales_rep_name || q.enquiry_sales_rep || 'Direct Enquiry'],
+                  ['Enquiry assigned to', q.assigned_to_name],
+                  ['Regional manager', q.regional_manager_name],
+                  ['Region', q.enquiry_region || customer.region || q.region],
+                  ['Enquiry type', q.enquiry_type],
+                  ['Order type', q.enquiry_order_type],
+                  ['Division', q.enquiry_division],
+                  ['Proposal engineer', q.proposal_engineer_name || q.enquiry_proposal_engineer],
+                  ['Source of enquiry', q.enquiry_source || q.source_of_enquiry],
+                  ['Due date', q.enquiry_due_date || q.due_date],
+                  ['Target DT submission', q.enquiry_target_date || q.target_submission_date],
+                  ['Created at', q.enquiry_created_at ? new Date(q.enquiry_created_at).toLocaleDateString() : null],
+                ]} />
+              </Card>
+
+              <Card title="Quotation details">
+                <Fields items={[
+                  ['Quote created by', q.assigned_to_name],
+                  ['Quote days', q.quote_days != null ? `${q.quote_days} Days` : null],
+                  ['Quotation number', q.quotation_number],
+                  ['Quotation date', q.created_at?.slice(0, 10)],
+                  ...(cur !== 'INR' && rate && rate !== 1
+                    ? [['Exchange rate', `1 ${cur} = ₹${rate.toFixed(2)}${q.grand_total ? ` (≈ ₹${Math.round(Number(q.grand_total) * rate).toLocaleString('en-IN')} INR)` : ''}`]]
+                    : []),
+                ]} />
+                {q.line_items?.length > 0 && (<><hr className="qd-sep" /><ProductTable q={q} cur={cur} /></>)}
+              </Card>
+
+              {otherFiles.length > 0 && (
+                <Card title={`Attached files (${otherFiles.length})`}>
+                  <FileGrid>
+                    {otherFiles.map((a, i) => {
+                      const name = a.file?.split('/').pop() || `File ${i + 1}`
+                      return <FileCard key={i} url={a.file} title={decodeURIComponent(name)} sub={`${name.split('.').pop()?.toUpperCase() || 'FILE'} file`} />
+                    })}
+                  </FileGrid>
+                </Card>
+              )}
+            </>
           )}
-          {quotation.manager_remark && quotation.review_status === 'REJECTED' && (
-            <div style={{ padding: '10px 12px', background: '#fff5f5', border: '1px solid #fecaca', borderRadius: 6 }}>
-              <div style={{ fontSize: '11px', fontWeight: 600, color: '#ef4444', fontFamily: 'Lato, sans-serif', marginBottom: 2 }}>Rejection Remark</div>
-              <div style={{ fontSize: '12px', color: '#374151', fontFamily: 'Lato, sans-serif' }}>{quotation.manager_remark}</div>
-            </div>
+
+          {activeTab === 'docs' && (
+            <Card title="Quotation documents">
+              <FileGrid>
+                {quoteDocs.map((d, i) => {
+                  const name = decodeName(d.file)
+                  const at = name.indexOf(' - ')
+                  return <FileCard key={i} url={d.file} title={name.slice(at + 3)} sub={name.slice(0, at)} />
+                })}
+              </FileGrid>
+            </Card>
           )}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <div style={{ fontSize: '12px', color: '#6b7280', fontFamily: 'Lato, sans-serif' }}>
-              <span style={{ fontWeight: 600 }}>Quote Days: </span>{quotation.quote_days != null ? `${quotation.quote_days} Days` : '—'}
+
+          {activeTab === 'proposal' && <Card title="Proposal index"><Checks data={q.proposal_index} /></Card>}
+
+          {activeTab === 'covering' && (
+            <Card title="Covering letter">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                {q.covering_letter_to && <Field label="To" value={q.covering_letter_to} />}
+                {q.covering_letter_subject && <Field label="Subject" value={q.covering_letter_subject} />}
+                {q.covering_letter_body && (
+                  <div>
+                    <div className="qd-lbl">Message</div>
+                    <div className="qd-val soft" style={{ background: '#fafafa', border: '1px solid #e5e7eb', borderRadius: 8, padding: '16px 20px', lineHeight: 1.6 }}>{q.covering_letter_body}</div>
+                  </div>
+                )}
+              </div>
+            </Card>
+          )}
+
+          {activeTab === 'scope' && (
+            <>
+              {scopeItems.length > 0 && (
+                <Card title="Scope of supply">
+                  <DataTable min={480} rows={scopeItems} cols={[
+                    { h: 'Item / equipment description', wrap: true, get: s => s.item },
+                    { h: 'Quantity', get: s => s.qty },
+                  ]} />
+                </Card>
+              )}
+              {hasScopeMatrix && <Card title="Scope boundary matrix"><Checks data={q.scope_boundary_matrix} /></Card>}
+            </>
+          )}
+
+          {activeTab === 'tech' && (
+            <Card title="Technical compliance matrix">
+              <DataTable min={800} rows={q.technical_compliance || []} cols={[
+                { h: 'Parameter', wrap: true, get: c => c.parameter },
+                { h: 'Requirement', wrap: true, get: c => c.requirement },
+                { h: 'Compliance', get: c => c.compliance },
+                { h: 'Deviation / remarks', wrap: true, get: c => c.deviation },
+              ]} />
+            </Card>
+          )}
+
+          {activeTab === 'exclusions' && <Card title="Exclusions & deliverables"><Checks data={q.exclusions_deliverables} /></Card>}
+
+          {activeTab === 'warranty' && (
+            <>
+              {warranty.length > 0 && <Card title="Warranty matrix"><Fields items={warranty} /></Card>}
+              {spares.length > 0 && (
+                <Card title="Recommended spares">
+                  <DataTable min={600} rows={spares} cols={[
+                    { h: 'Item name', wrap: true, get: s => s.item },
+                    { h: 'Part number', get: s => s.part_no },
+                    { h: 'Quantity', num: true, get: s => s.qty },
+                    { h: 'Unit price', num: true, get: s => (s.unit_price ? money(s.unit_price, cur) : null) },
+                  ]} />
+                </Card>
+              )}
+              {hasSupport && <Card title="After sales support"><Checks data={q.after_sales_support} /></Card>}
+            </>
+          )}
+
+          {activeTab === 'terms' && <CommercialTerms terms={q.terms} />}
+          {activeTab === 'followups' && <FollowUps followUps={q.follow_ups} />}
+        </div>
+
+        {/* ── ASIDE ── */}
+        <aside className="qd-aside">
+          <div className="qd-panel">
+            <strong>Review status</strong>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <StatusBadge status={q.review_status} external={false} />
+              {isExternal && <StatusBadge status={q.client_status} external />}
             </div>
-            <div style={{ fontSize: '12px', color: '#6b7280', fontFamily: 'Lato, sans-serif' }}>
-              <span style={{ fontWeight: 600 }}>Valid Till: </span>{quotation.valid_till_date || '—'}
-            </div>
-            <div style={{ fontSize: '12px', color: '#6b7280', fontFamily: 'Lato, sans-serif' }}>
-              <span style={{ fontWeight: 600 }}>Visibility: </span>{quotation.visibility}
+            {q.manager_remark && q.review_status === 'REJECTED' && (
+              <div style={{ padding: '10px 12px', background: '#fff5f5', border: '1px solid #fecaca', borderRadius: 8 }}>
+                <div className="qd-lbl" style={{ color: '#ef4444' }}>Rejection remark</div>
+                <div style={{ fontSize: 12.5, color: '#374151' }}>{q.manager_remark}</div>
+              </div>
+            )}
+            <div className="qd-meta"><span>Quote days</span><b>{q.quote_days != null ? `${q.quote_days} Days` : '—'}</b></div>
+            <div className="qd-meta"><span>Valid till</span><b>{q.valid_till_date || '—'}</b></div>
+            <div className="qd-meta"><span>Visibility</span><b>{q.visibility || '—'}</b></div>
+          </div>
+
+          <div className="qd-panel">
+            <strong>Assigned to</strong>
+            <div className="qd-meta"><span>Enquiry</span><b>{q.enquiry_number || '—'}</b></div>
+            <select className="qd-select" value={selectedEmployee} onChange={e => setSelectedEmployee(e.target.value)} aria-label="Assign to">
+              <option value="">— Select employee —</option>
+              {employees.map(emp => <option key={emp.id} value={String(emp.id)}>{employeeLabel(emp)}</option>)}
+            </select>
+            {assignmentChanged && (
+              <button className="qd-btn navy block" onClick={handleSaveAssignment} disabled={savingAssignment || !selectedEmployee}>
+                {savingAssignment ? 'Updating...' : 'Update assignment'}
+              </button>
+            )}
+            <div className="qd-meta" style={{ borderTop: '1px solid #e5e7eb', paddingTop: 10 }}>
+              <span>Current assignee</span><b>{q.assigned_to_name || 'Unassigned'}</b>
             </div>
           </div>
-        </SidePanel>
+
+          <div className="qd-panel">
+            <strong>Priority</strong>
+            <div className="qd-seg">
+              {PRIORITIES.map(({ key, color, label }) => {
+                const on = selectedPriority === key
+                return (
+                  <button key={key} onClick={() => setSelectedPriority(key)} aria-pressed={on} style={on ? { borderColor: color, background: color + '14', color } : undefined}>
+                    <Flag color={color} active={on} size={20} />{label}
+                  </button>
+                )
+              })}
+            </div>
+            {selectedPriority !== currentPriorityKey && (
+              <button className="qd-btn navy block" onClick={handleSavePriority} disabled={savingPriority}>
+                {savingPriority ? 'Saving...' : 'Save priority'}
+              </button>
+            )}
+          </div>
+
+          <div className="qd-panel">
+            <strong>Manager remarks</strong>
+            <textarea className="qd-text" rows={4} value={managerRemark} onChange={e => setManagerRemark(e.target.value)} placeholder="Add manager remarks..." />
+          </div>
+        </aside>
       </div>
 
       {/* ── Modals ── */}
-
-      {/* Edit */}
       <EditQuoteModal open={showEditModal} onClose={() => setShowEditModal(false)} quotation={quotation} onSuccess={handleEditSuccess} />
 
-      {/* Approve confirm */}
       {showApproveConfirm && (
-        <>
-          <div onClick={() => setShowApproveConfirm(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', zIndex: 1000 }} />
-          <div style={{ position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%,-50%)', background: '#fff', borderRadius: 12, width: '90%', maxWidth: 440, zIndex: 1001, boxShadow: '0 20px 60px rgba(0,0,0,0.18)', padding: '28px' }}>
-            <div style={{ fontSize: '18px', fontWeight: 700, color: '#122C41', marginBottom: 12, fontFamily: 'Lato, sans-serif' }}>Approve Quotation</div>
-            <div style={{ fontSize: '13px', color: '#6b7280', marginBottom: 20, lineHeight: 1.6, fontFamily: 'Lato, sans-serif' }}>
-              Approve <strong style={{ color: '#122C41' }}>{quotation.quotation_number}</strong>? Status will become <strong>Approved</strong> and it will be available to send to the client.
-            </div>
-            <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 8, padding: '12px 16px', marginBottom: 20 }}>
-              <div style={{ fontSize: '13px', fontWeight: 700, color: '#15803d', fontFamily: 'Lato, sans-serif' }}>{quotation.quotation_number}</div>
-              <div style={{ fontSize: '12px', color: '#6b7280', fontFamily: 'Lato, sans-serif' }}>{customer.company_name || quotation.customer_name}</div>
-              {quotation.grand_total && <div style={{ fontSize: '13px', fontWeight: 600, color: '#122C41', marginTop: 4, fontFamily: 'Lato, sans-serif' }}>₹{Number(quotation.grand_total).toLocaleString('en-IN')}/-</div>}
-            </div>
-            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-              <button onClick={() => setShowApproveConfirm(false)} style={outlineBtn}>Cancel</button>
-              <button onClick={handleApprove} disabled={approving} style={{ ...primaryBtn, opacity: approving ? 0.7 : 1, cursor: approving ? 'not-allowed' : 'pointer' }}>
-                {approving ? 'Approving...' : 'Approve Quotation'}
-              </button>
-            </div>
+        <Modal
+          title="Approve quotation"
+          onClose={() => setShowApproveConfirm(false)}
+          footer={
+            <>
+              <button className="qd-btn" onClick={() => setShowApproveConfirm(false)}>Cancel</button>
+              <button className="qd-btn green" onClick={handleApprove} disabled={approving}>{approving ? 'Approving...' : 'Approve quotation'}</button>
+            </>
+          }
+        >
+          <p>Approve <strong style={{ color: '#122C41' }}>{q.quotation_number}</strong>? It will be marked <strong>Approved</strong> and can then be sent to the client.</p>
+          <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 8, padding: '12px 16px' }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: '#15803d' }}>{q.quotation_number}</div>
+            <div style={{ fontSize: 12, color: '#6b7280' }}>{company}</div>
+            {q.grand_total && <div style={{ fontSize: 13, fontWeight: 600, color: '#122C41', marginTop: 4 }}>{money(q.grand_total, cur)}/-</div>}
           </div>
-        </>
+        </Modal>
       )}
 
-      {/* Reject modal */}
       {showRejectModal && (
-        <>
-          <div onClick={() => setShowRejectModal(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', zIndex: 1000 }} />
-          <div style={{ position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%,-50%)', background: '#fff', borderRadius: 12, width: '90%', maxWidth: 480, zIndex: 1001, boxShadow: '0 20px 60px rgba(0,0,0,0.18)' }}>
-            <div style={{ padding: '20px 24px 16px', borderBottom: '1px solid #f0f0f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={{ fontWeight: 700, fontSize: '17px', color: '#122C41', fontFamily: 'Lato, sans-serif' }}>Reject Quotation</span>
-              <button onClick={() => setShowRejectModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9ca3af' }}>
-                <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path d="M18 6L6 18M6 6l12 12" strokeLinecap="round"/></svg>
-              </button>
-            </div>
-            <div style={{ padding: '20px 24px' }}>
-              <div style={{ background: '#fff5f5', border: '1px solid #fecaca', borderRadius: 8, padding: '12px 16px', marginBottom: 16 }}>
-                <div style={{ fontWeight: 700, fontSize: '13px', color: '#122C41', fontFamily: 'Lato, sans-serif' }}>{quotation.quotation_number}</div>
-                <div style={{ fontSize: '12px', color: '#6b7280', fontFamily: 'Lato, sans-serif' }}>{customer.company_name || quotation.customer_name}</div>
-              </div>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#374151', marginBottom: 6, fontFamily: 'Lato, sans-serif' }}>
-                Manager Remark <span style={{ color: '#9ca3af', fontWeight: 400 }}>(optional)</span>
-              </label>
-              <textarea
-                value={rejectRemark} onChange={e => setRejectRemark(e.target.value)}
-                placeholder="Reason for rejection..." rows={3}
-                style={{ width: '100%', padding: '10px 12px', border: '1px solid #d1d5db', borderRadius: 7, fontSize: '13px', fontFamily: 'Lato, sans-serif', resize: 'vertical', outline: 'none', boxSizing: 'border-box' }}
-              />
-            </div>
-            <div style={{ padding: '14px 24px', borderTop: '1px solid #f0f0f0', display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-              <button onClick={() => setShowRejectModal(false)} style={outlineBtn}>Back</button>
-              <button onClick={handleReject} disabled={rejecting} style={{ ...rejectBtn, background: rejecting ? '#fca5a5' : '#ef4444', color: '#fff', border: 'none', cursor: rejecting ? 'not-allowed' : 'pointer' }}>
-                {rejecting ? 'Rejecting...' : 'Reject Quotation'}
-              </button>
-            </div>
+        <Modal
+          title="Reject quotation"
+          onClose={() => setShowRejectModal(false)}
+          footer={
+            <>
+              <button className="qd-btn" onClick={() => setShowRejectModal(false)}>Back</button>
+              <button className="qd-btn solidred" onClick={handleReject} disabled={rejecting}>{rejecting ? 'Rejecting...' : 'Reject quotation'}</button>
+            </>
+          }
+        >
+          <div style={{ background: '#fff5f5', border: '1px solid #fecaca', borderRadius: 8, padding: '12px 16px', marginBottom: 16 }}>
+            <div style={{ fontWeight: 700, fontSize: 13, color: '#122C41' }}>{q.quotation_number}</div>
+            <div style={{ fontSize: 12, color: '#6b7280' }}>{company}</div>
           </div>
-        </>
+          <div className="qd-lbl">Manager remark (optional)</div>
+          <textarea className="qd-text" rows={3} value={rejectRemark} onChange={e => setRejectRemark(e.target.value)} placeholder="Reason for rejection..." />
+        </Modal>
       )}
 
-      {/* Send confirm */}
       {showSendConfirm && (
-        <>
-          <div onClick={() => setShowSendConfirm(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', zIndex: 1000 }} />
-          <div style={{ position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%,-50%)', background: '#fff', borderRadius: 12, width: '90%', maxWidth: 440, zIndex: 1001, boxShadow: '0 20px 60px rgba(0,0,0,0.18)', padding: '28px' }}>
-            <div style={{ fontSize: '18px', fontWeight: 700, color: '#122C41', marginBottom: 12, fontFamily: 'Lato, sans-serif' }}>Send Quotation</div>
-            <div style={{ fontSize: '13px', color: '#6b7280', marginBottom: 20, lineHeight: 1.6, fontFamily: 'Lato, sans-serif' }}>
-              Send <strong style={{ color: '#122C41' }}>{quotation.quotation_number}</strong> to the client? Status will change to <strong>Sent</strong>.
-            </div>
-            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-              <button onClick={() => setShowSendConfirm(false)} style={outlineBtn}>Cancel</button>
-              <button onClick={handleSend} disabled={sending} style={{ ...primaryBtn, opacity: sending ? 0.7 : 1, cursor: sending ? 'not-allowed' : 'pointer' }}>
-                <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-                {sending ? 'Sending...' : 'Send Quotation'}
-              </button>
-            </div>
-          </div>
-        </>
+        <Modal
+          title="Send quotation"
+          onClose={() => setShowSendConfirm(false)}
+          footer={
+            <>
+              <button className="qd-btn" onClick={() => setShowSendConfirm(false)}>Cancel</button>
+              <button className="qd-btn navy" onClick={handleSend} disabled={sending}>{sending ? 'Sending...' : 'Send quotation'}</button>
+            </>
+          }
+        >
+          <p>Send <strong style={{ color: '#122C41' }}>{q.quotation_number}</strong> to the client? Its status will change to <strong>Sent</strong>.</p>
+        </Modal>
       )}
 
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
     </div>
-  ) 
+  )
 }
-
-const outlineBtn = { display: 'flex', alignItems: 'center', gap: 6, padding: '9px 18px', border: '1px solid #d1d5db', borderRadius: 7, background: '#fff', fontSize: '13px', fontWeight: 600, cursor: 'pointer', color: '#374151', fontFamily: 'Lato, sans-serif' }
-const primaryBtn = { display: 'flex', alignItems: 'center', gap: 6, padding: '9px 18px', border: 'none', borderRadius: 7, background: '#122C41', fontSize: '13px', fontWeight: 600, cursor: 'pointer', color: '#fff', fontFamily: 'Lato, sans-serif' }
-const rejectBtn = { display: 'flex', alignItems: 'center', gap: 6, padding: '9px 18px', border: '1px solid #ef4444', borderRadius: 7, background: '#fff', fontSize: '13px', fontWeight: 600, cursor: 'pointer', color: '#ef4444', fontFamily: 'Lato, sans-serif' }

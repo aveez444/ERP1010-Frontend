@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import api from '../../api/axios'
+import { getTodayStr, isEnquiryOverdue } from './DelayReasonModal'
 
 const PRIMARY = '#122C41'
 const ACCENT  = '#1e88e5'
@@ -59,6 +60,7 @@ export default function EditEnquiryModal({ enquiry, onClose, onSaved }) {
   const [saving, setSaving] = useState(false)
   const [users, setUsers] = useState([])
   const [customerPocs, setCustomerPocs] = useState([])
+  const isOverdue = isEnquiryOverdue(enquiry?.due_date)
   const [form, setForm] = useState({
     subject: enquiry.subject || '',
     product_name: enquiry.product_name || '',
@@ -76,6 +78,7 @@ export default function EditEnquiryModal({ enquiry, onClose, onSaved }) {
     proposal_engineer: enquiry.proposal_engineer?.id || enquiry.proposal_engineer || '',
     order_type: enquiry.order_type || '',
     division: enquiry.division || '',
+    delay_reason: '',
     emd_amount: enquiry.emd_amount || '',
     dd_pbg: enquiry.dd_pbg || '',
     emd_due_date: enquiry.emd_due_date || '',
@@ -132,6 +135,10 @@ export default function EditEnquiryModal({ enquiry, onClose, onSaved }) {
       alert("Quotation Amount can't be negative")
       return
     }
+    if (isOverdue && !form.delay_reason.trim()) {
+      alert('Please provide a delay reason since this enquiry is overdue.')
+      return
+    }
     if (form.enquiry_type === 'TENDER') {
       if (!form.emd_amount) { alert('EMD Amount is required for Tender enquiries'); return }
       if (parseFloat(form.emd_amount) < 0) { alert("EMD Amount can't be negative"); return }
@@ -142,7 +149,7 @@ export default function EditEnquiryModal({ enquiry, onClose, onSaved }) {
     }
     setSaving(true)
     try {
-      await api.patch(`/enquiries/${enquiry.id}/`, {
+      const payload = {
         ...form,
         prospective_value: form.prospective_value
           ? parseFloat(form.prospective_value)
@@ -159,7 +166,15 @@ export default function EditEnquiryModal({ enquiry, onClose, onSaved }) {
         transaction_id: form.enquiry_type === 'TENDER' ? form.transaction_id : '',
         emd_return_amount: form.enquiry_type === 'TENDER' && form.emd_return_amount ? parseFloat(form.emd_return_amount) : null,
         emd_return_date: form.enquiry_type === 'TENDER' ? form.emd_return_date || null : null,
-      })
+      }
+
+      if (isOverdue && form.delay_reason.trim()) {
+        payload.delay_reason = form.delay_reason.trim()
+      } else {
+        delete payload.delay_reason
+      }
+
+      await api.patch(`/enquiries/${enquiry.id}/`, payload)
 
       if (files.length > 0) {
         setUploading(true)
@@ -419,10 +434,22 @@ export default function EditEnquiryModal({ enquiry, onClose, onSaved }) {
               <Field label="Due Date">
                 <input
                   type="date"
-                  style={baseInput}
+                  disabled={isOverdue}
+                  min={!isOverdue ? getTodayStr() : undefined}
+                  style={{
+                    ...baseInput,
+                    background: isOverdue ? '#f3f4f6' : '#fff',
+                    cursor: isOverdue ? 'not-allowed' : 'text',
+                    color: isOverdue ? '#6b7280' : TEXT,
+                  }}
                   value={form.due_date}
                   onChange={e => sf('due_date', e.target.value)}
                 />
+                {isOverdue && (
+                  <span style={{ fontSize: '11.5px', color: '#dc2626', fontWeight: 600, display: 'block', marginTop: 3 }}>
+                    ⚠️ Due date has passed (Locked)
+                  </span>
+                )}
               </Field>
 
               <Field label="Target Date Submission">
@@ -448,6 +475,48 @@ export default function EditEnquiryModal({ enquiry, onClose, onSaved }) {
                 </select>
               </Field>
             </div>
+
+            {/* Overdue Delay Reason section */}
+            {isOverdue && (
+              <div style={{
+                background: '#fffbeb',
+                border: '1.5px solid #fde68a',
+                borderRadius: 8,
+                padding: '14px 16px',
+                marginTop: 6
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#b45309', fontWeight: 600, fontSize: 13, marginBottom: 8 }}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#d97706" strokeWidth="2">
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="12" y1="8" x2="12" y2="12" />
+                    <line x1="12" y1="16" x2="12.01" y2="16" />
+                  </svg>
+                  This enquiry is overdue (due date was {new Date(enquiry.due_date).toLocaleDateString('en-IN')}). Please provide a delay reason to save your updates.
+                </div>
+                <Field label={<>Delay Reason <span style={{ color: '#ef4444' }}>*</span></>}>
+                  <textarea
+                    rows={3}
+                    style={{ ...baseInput, resize: 'vertical', background: '#fff' }}
+                    placeholder="Please explain why this enquiry is delayed / status update..."
+                    value={form.delay_reason}
+                    onChange={e => sf('delay_reason', e.target.value)}
+                  />
+                </Field>
+                {enquiry?.delay_reasons && enquiry.delay_reasons.length > 0 && (
+                  <div style={{ marginTop: 10, fontSize: 12, color: '#78350f' }}>
+                    <strong>Previous Delay Reasons ({enquiry.delay_reasons.length}):</strong>
+                    <div style={{ maxHeight: 90, overflowY: 'auto', marginTop: 4, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                      {enquiry.delay_reasons.map((dr, idx) => (
+                        <div key={dr.id || idx} style={{ background: '#fef3c7', padding: '4px 8px', borderRadius: 4 }}>
+                          <span style={{ fontWeight: 600 }}>{dr.created_at ? new Date(dr.created_at).toLocaleDateString('en-IN') : ''}: </span>
+                          {dr.reason}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
               <Field label="Order Type">

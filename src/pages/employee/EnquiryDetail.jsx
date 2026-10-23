@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import api from '../../api/axios'
 import Toast from '../../components/Toast'
 import CreateQuoteModal from '../../components/modals/CreateQuoteModal'
+import DelayReasonModal, { isEnquiryOverdue } from '../../components/modals/DelayReasonModal'
 import { printEnquiryDetail } from '../../components/PrintEnquiryDetail'
 import EditEnquiryModal from '../../components/modals/EditEnquiryModal'
 
@@ -367,6 +368,7 @@ export default function EnquiryDetail({ basePath = '/employee/enquiries' }) {
   const [poReceivedOpen, setPoReceivedOpen] = useState(false)
   const [regretOpen, setRegretOpen] = useState(false)
   const [quoteOpen, setQuoteOpen]   = useState(false)
+  const [delayModalOpen, setDelayModalOpen] = useState(false)
   const [followUpOpen, setFollowUpOpen] = useState(false)
   const [toast, setToast] = useState(null)
 
@@ -399,6 +401,7 @@ export default function EnquiryDetail({ basePath = '/employee/enquiries' }) {
   const canMarkPoReceived = enquiry.status === 'NEGOTIATION'
   const canMarkRegret = ['NEW', 'NEGOTIATION'].includes(enquiry.status) && !['LOST', 'REGRET'].includes(enquiry.status)
   const isRejected = ['LOST', 'REGRET'].includes(enquiry.status)
+  const isOverdue = isEnquiryOverdue(enquiry.due_date)
 
   const getRegionLabel = (regionCode) => {
     const regionMap = {
@@ -475,7 +478,13 @@ export default function EnquiryDetail({ basePath = '/employee/enquiries' }) {
             if (enquiry.status === 'NEW' && !hasQuotation) {
               return (
                 <button
-                  onClick={() => setQuoteOpen(true)}
+                  onClick={() => {
+                    if (isOverdue) {
+                      setDelayModalOpen(true)
+                    } else {
+                      setQuoteOpen(true)
+                    }
+                  }}
                   style={createQuoteBtn}
                 >
                   <Icon d={ic.quote} size={14} color="#fff" /> Create Quote
@@ -578,7 +587,19 @@ export default function EnquiryDetail({ basePath = '/employee/enquiries' }) {
             <InfoRow label="Proposal Engineer" value={enquiry.proposal_engineer_name || '—'} />
             <InfoRow label="Source of Enquiry" value={enquiry.source_of_enquiry || '—'} />
             <InfoRow label="Priority" value={enquiry.priority === 'LOW' ? 'Low' : enquiry.priority === 'MEDIUM' ? 'Medium' : enquiry.priority === 'HIGH' ? 'High' : enquiry.priority} />
-            <InfoRow label="Due Date" value={enquiry.due_date} />
+            <InfoRow
+              label="Due Date"
+              value={
+                <span>
+                  {enquiry.due_date || '—'}
+                  {isOverdue && (
+                    <span style={{ marginLeft: 8, padding: '2px 8px', background: '#fee2e2', color: '#dc2626', borderRadius: 4, fontSize: 11, fontWeight: 700 }}>
+                      Overdue
+                    </span>
+                  )}
+                </span>
+              }
+            />
             <InfoRow label="Target Date Submission" value={enquiry.target_submission_date} />
           </div>
           {isRejected && enquiry.rejection_reason && (
@@ -601,6 +622,32 @@ export default function EnquiryDetail({ basePath = '/employee/enquiries' }) {
               <InfoRow label="Transaction ID" value={enquiry.transaction_id || '—'} />
               <InfoRow label="EMD Return Amount" value={enquiry.emd_return_amount ? `${enquiry.currency || 'INR'} ${new Intl.NumberFormat('en-IN').format(enquiry.emd_return_amount)}` : '—'} />
               <InfoRow label="EMD Return Date" value={enquiry.emd_return_date || '—'} />
+            </div>
+          </div>
+        )}
+
+        {/* Delay History */}
+        {enquiry.delay_reasons && enquiry.delay_reasons.length > 0 && (
+          <div style={card}>
+            <SectionTitle>Delay History ({enquiry.delay_reasons.length})</SectionTitle>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {enquiry.delay_reasons.map((dr, idx) => (
+                <div key={dr.id || idx} style={{ border: '1px solid #fde68a', background: '#fffbeb', borderRadius: 8, padding: '12px 16px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4, flexWrap: 'wrap', gap: 6 }}>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: '#b45309', fontFamily: FONT }}>
+                      Recorded on {dr.created_at ? new Date(dr.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
+                    </span>
+                    {dr.created_by_name && (
+                      <span style={{ fontSize: 12, color: '#78350f', fontFamily: FONT }}>
+                        by <strong>{dr.created_by_name}</strong>
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ fontSize: 13.5, color: '#451a03', fontFamily: FONT, lineHeight: 1.5 }}>
+                    {dr.reason}
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         )}
@@ -820,6 +867,20 @@ export default function EnquiryDetail({ basePath = '/employee/enquiries' }) {
           onSuccess={() => {
             setQuoteOpen(false)
             setToast('Quotation created successfully!')
+            load()
+          }}
+        />
+      )}
+
+      {delayModalOpen && (
+        <DelayReasonModal
+          open={delayModalOpen}
+          enquiry={enquiry}
+          actionType="quote"
+          onClose={() => setDelayModalOpen(false)}
+          onConfirm={() => {
+            setDelayModalOpen(false)
+            setQuoteOpen(true)
             load()
           }}
         />
