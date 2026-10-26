@@ -186,7 +186,8 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
       alert('Visit approved! Contract man-days have been decremented.')
       fetchVisit()
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to approve visit')
+      const msg = err.response?.data?.detail || err.response?.data?.error || err.response?.data?.message || 'Failed to approve visit'
+      alert(typeof msg === 'string' ? msg : JSON.stringify(msg))
     }
   }
 
@@ -200,7 +201,8 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
       fetchVisit()
       alert('Visit rejected.')
     } catch (err) {
-      alert('Failed to reject visit')
+      const msg = err.response?.data?.detail || err.response?.data?.error || err.response?.data?.message || 'Failed to reject visit'
+      alert(typeof msg === 'string' ? msg : JSON.stringify(msg))
     }
   }
 
@@ -418,7 +420,85 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: 10 }}>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          {role === 'manager' && (visit.status === 'COMPLETED' || visit.status === 'SUBMITTED') && (
+            <>
+              <button
+                onClick={() => setShowRejectModal(true)}
+                style={{
+                  background: '#fff',
+                  color: '#dc2626',
+                  border: '1.5px solid #fca5a5',
+                  borderRadius: 8,
+                  padding: '8px 14px',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  transition: 'all 0.15s ease',
+                }}
+                onMouseEnter={e => (e.currentTarget.style.background = '#fef2f2')}
+                onMouseLeave={e => (e.currentTarget.style.background = '#fff')}
+                title="Reject visit log and send back for revision"
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+                Reject Visit
+              </button>
+              <button
+                onClick={handleApprove}
+                style={{
+                  background: '#059669',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: 8,
+                  padding: '8px 16px',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  boxShadow: '0 1px 3px rgba(5,150,105,0.2)',
+                  transition: 'all 0.15s ease',
+                }}
+                onMouseEnter={e => (e.currentTarget.style.background = '#047857')}
+                onMouseLeave={e => (e.currentTarget.style.background = '#059669')}
+                title="Approve visit log and deduct contract man-days"
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+                Approve Visit
+              </button>
+            </>
+          )}
+
+          {(visit.status === 'COMPLETED' || visit.status === 'APPROVED') && (
+            <button
+              onClick={() => navigate(`${basePath}/invoices/new?visit_id=${visit.id}`)}
+              style={{
+                background: PRIMARY,
+                color: '#fff',
+                border: 'none',
+                borderRadius: 8,
+                padding: '8px 16px',
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+                boxShadow: '0 2px 6px rgba(18,44,65,0.2)',
+              }}
+            >
+              + Create Invoice from Visit
+            </button>
+          )}
           <button
             onClick={() => window.print()}
             style={{
@@ -480,6 +560,231 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
         </div>
       </div>
 
+      {/* Manager Approval Banner */}
+      {role === 'manager' && (visit.status === 'COMPLETED' || visit.status === 'SUBMITTED') && (
+        <div
+          style={{
+            background: '#fff',
+            border: `1px solid ${BORDER}`,
+            borderLeft: '4px solid #f59e0b',
+            borderRadius: 12,
+            padding: '16px 22px',
+            marginBottom: 20,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 16,
+            boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <div
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: '50%',
+                background: '#fef3c7',
+                color: '#d97706',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+            </div>
+            <div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: PRIMARY }}>
+                Awaiting Manager Approval
+              </div>
+              <div style={{ fontSize: 12.5, color: '#64748b', marginTop: 2 }}>
+                Engineer <strong>{visit.engineer_name || 'Field Engineer'}</strong> has logged this visit ({visit.man_days_consumed} man-days). Review the work log below and approve to deduct contract entitlements and advance the ticket workflow.
+              </div>
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+            <button
+              onClick={() => setShowRejectModal(true)}
+              style={{
+                background: '#fff',
+                color: '#dc2626',
+                border: '1px solid #fca5a5',
+                borderRadius: 8,
+                padding: '8px 14px',
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                transition: 'all 0.15s ease',
+              }}
+              onMouseEnter={e => (e.currentTarget.style.background = '#fef2f2')}
+              onMouseLeave={e => (e.currentTarget.style.background = '#fff')}
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+              Reject Visit
+            </button>
+            <button
+              onClick={handleApprove}
+              style={{
+                background: '#059669',
+                color: '#fff',
+                border: 'none',
+                borderRadius: 8,
+                padding: '8px 18px',
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                boxShadow: '0 1px 3px rgba(5,150,105,0.2)',
+                transition: 'all 0.15s ease',
+              }}
+              onMouseEnter={e => (e.currentTarget.style.background = '#047857')}
+              onMouseLeave={e => (e.currentTarget.style.background = '#059669')}
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+              Approve Visit
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Approved Banner */}
+      {visit.status === 'APPROVED' && (
+        <div
+          style={{
+            background: '#fff',
+            border: `1px solid ${BORDER}`,
+            borderLeft: '4px solid #059669',
+            borderRadius: 12,
+            padding: '14px 20px',
+            marginBottom: 20,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 12,
+            boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: '50%',
+                background: '#dcfce7',
+                color: '#15803d',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            </div>
+            <div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: PRIMARY }}>
+                Visit Approved
+              </div>
+              <div style={{ fontSize: 12, color: '#64748b', marginTop: 1 }}>
+                Approved by <strong>{visit.approved_by_name || 'Manager'}</strong>
+                {visit.approved_at ? ` on ${fmtDateTime(visit.approved_at)}` : ''}. Contract man-days have been decremented.
+              </div>
+            </div>
+          </div>
+          {visit.ticket && (
+            <button
+              onClick={() => navigate(`${basePath}/tickets/${visit.ticket}`)}
+              style={{
+                background: '#fff',
+                color: PRIMARY,
+                border: `1.5px solid ${BORDER}`,
+                borderRadius: 8,
+                padding: '7px 14px',
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+                boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
+                transition: 'all 0.15s ease',
+              }}
+              onMouseEnter={e => {
+                e.currentTarget.style.borderColor = '#cbd5e1'
+                e.currentTarget.style.background = '#f8fafc'
+              }}
+              onMouseLeave={e => {
+                e.currentTarget.style.borderColor = BORDER
+                e.currentTarget.style.background = '#fff'
+              }}
+            >
+              View Ticket {visit.ticket_number} (Approve Closure) →
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Rejected Banner */}
+      {visit.status === 'REJECTED' && (
+        <div
+          style={{
+            background: '#fff',
+            border: `1px solid ${BORDER}`,
+            borderLeft: '4px solid #dc2626',
+            borderRadius: 12,
+            padding: '14px 20px',
+            marginBottom: 20,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
+          }}
+        >
+          <div
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: '50%',
+              background: '#fee2e2',
+              color: '#dc2626',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </div>
+          <div>
+            <div style={{ fontSize: 14, fontWeight: 700, color: '#dc2626' }}>
+              Visit Log Rejected
+            </div>
+            <div style={{ fontSize: 12, color: '#64748b', marginTop: 1 }}>
+              Reason: <strong>{visit.rejection_reason || 'No reason provided'}</strong>. The engineer should update the work log or effort and re-save.
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Visit Header Card */}
       <div style={{ background: '#fff', borderRadius: 14, border: `1px solid ${BORDER}`, padding: '24px 28px', marginBottom: 24 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 16 }}>
@@ -506,7 +811,23 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
               </span>
             </div>
             <div style={{ fontSize: 15, fontWeight: 600, color: '#334155', marginTop: 6 }}>
-              Client: {visit.customer_name} | Ticket: <strong>{visit.ticket_number}</strong>
+              Client: {visit.customer_name} | Ticket:{' '}
+            {visit.ticket ? (
+              <span
+                onClick={() => navigate(`${basePath}/tickets/${visit.ticket}`)}
+                style={{
+                  color: '#1d4ed8',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  textDecoration: 'underline',
+                }}
+                title="Click to view ticket"
+              >
+                {visit.ticket_number}
+              </span>
+            ) : (
+              <strong>{visit.ticket_number || '—'}</strong>
+            )}
             </div>
             <div style={{ fontSize: 13, color: '#64748b', marginTop: 4, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
               <span>Engineer: <strong style={{ color: '#1e293b' }}>{visit.engineer_name || 'Unassigned'}</strong></span>
@@ -530,7 +851,7 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
                         gap: 3,
                       }}
                     >
-                      <span style={{ color: '#0284c7', fontSize: 10 }}>●</span>
+                      <span style={{ color: '#1d4ed8', fontSize: 10 }}>●</span>
                       {sec.full_name || sec.username}
                     </span>
                   ))}
@@ -560,7 +881,7 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
               {!isReadOnly && !visit.check_in_time && (
                 <button
                   onClick={handleCheckInNow}
-                  style={{ background: '#0284c7', color: '#fff', border: 'none', borderRadius: 4, padding: '3px 8px', fontSize: 11, fontWeight: 600, cursor: 'pointer' }}
+                  style={{ background: PRIMARY, color: '#fff', border: 'none', borderRadius: 6, padding: '4px 10px', fontSize: 11, fontWeight: 600, cursor: 'pointer', transition: 'background 0.15s' }} onMouseEnter={e => e.currentTarget.style.background = '#1a3f5c'} onMouseLeave={e => e.currentTarget.style.background = PRIMARY}
                 >
                   Check In Now
                 </button>
@@ -578,7 +899,7 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
               {!isReadOnly && !visit.check_out_time && (
                 <button
                   onClick={handleCheckOutNow}
-                  style={{ background: '#0284c7', color: '#fff', border: 'none', borderRadius: 4, padding: '3px 8px', fontSize: 11, fontWeight: 600, cursor: 'pointer' }}
+                  style={{ background: PRIMARY, color: '#fff', border: 'none', borderRadius: 6, padding: '4px 10px', fontSize: 11, fontWeight: 600, cursor: 'pointer', transition: 'background 0.15s' }} onMouseEnter={e => e.currentTarget.style.background = '#1a3f5c'} onMouseLeave={e => e.currentTarget.style.background = PRIMARY}
                 >
                   Check Out Now
                 </button>
@@ -905,7 +1226,7 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
               <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: PRIMARY }}>
                 On-Site Requirements Flagged for Review ({requirements.length})
               </h2>
-              <span style={{ fontSize: 10, background: '#eff6ff', color: '#1d4ed8', padding: '2px 8px', borderRadius: 10, fontWeight: 700 }}>
+              <span style={{ fontSize: 10.5, background: '#f1f5f9', color: '#475569', border: `1px solid ${BORDER}`, padding: '2px 8px', borderRadius: 10, fontWeight: 700 }}>
                 Commercial Pipeline Feed
               </span>
             </div>
@@ -917,20 +1238,28 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
             <button
               onClick={() => setShowAddReqModal(true)}
               style={{
-                background: '#0284c7',
+                background: PRIMARY,
                 color: '#fff',
                 border: 'none',
-                borderRadius: 6,
-                padding: '7px 14px',
-                fontSize: 12,
+                borderRadius: 8,
+                padding: '8px 16px',
+                fontSize: 12.5,
                 fontWeight: 600,
                 cursor: 'pointer',
-                display: 'flex',
+                display: 'inline-flex',
                 alignItems: 'center',
                 gap: 6,
+                boxShadow: '0 2px 5px rgba(18,44,65,0.18)',
+                transition: 'background 0.15s ease, box-shadow 0.15s ease',
               }}
+              onMouseEnter={e => (e.currentTarget.style.background = '#1a3f5c')}
+              onMouseLeave={e => (e.currentTarget.style.background = PRIMARY)}
             >
-              <span>+</span> Flag Required Spare / Instrument
+              <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+              Flag Required Spare / Instrument
             </button>
           )}
         </div>

@@ -209,6 +209,9 @@ import ServiceQuotationList from './pages/shared/field_service/ServiceQuotationL
 import ServiceQuotationDetail from './pages/shared/field_service/ServiceQuotationDetail'
 import ServiceOAList from './pages/shared/field_service/ServiceOAList'
 import ServiceOADetail from './pages/shared/field_service/ServiceOADetail'
+import ServiceInvoiceList from './pages/shared/field_service/ServiceInvoiceList'
+import ServiceInvoiceCreate from './pages/shared/field_service/ServiceInvoiceCreate'
+import ServiceInvoiceDetail from './pages/shared/field_service/ServiceInvoiceDetail'
 
 
 function ProtectedRoute({ children, allowedRole }) {
@@ -370,6 +373,9 @@ const router = createBrowserRouter([
       { path: 'field-service/quotations/:id', element: <ServiceQuotationDetail role="employee" /> },
       { path: 'field-service/soa', element: <ServiceOAList role="employee" /> },
       { path: 'field-service/soa/:id', element: <ServiceOADetail role="employee" /> },
+      { path: 'field-service/invoices', element: <ServiceInvoiceList role="employee" /> },
+      { path: 'field-service/invoices/new', element: <ServiceInvoiceCreate role="employee" /> },
+      { path: 'field-service/invoices/:id', element: <ServiceInvoiceDetail role="employee" /> },
       { path: 'field-service/tickets', element: <ServiceTicketsList role="employee" /> },
       { path: 'field-service/tickets/:id', element: <ServiceTicketDetail role="employee" /> },
       { path: 'field-service/visits', element: <ServiceVisitsList role="employee" /> },
@@ -546,6 +552,9 @@ const router = createBrowserRouter([
       { path: 'field-service/quotations/:id', element: <ServiceQuotationDetail role="manager" /> },
       { path: 'field-service/soa', element: <ServiceOAList role="manager" /> },
       { path: 'field-service/soa/:id', element: <ServiceOADetail role="manager" /> },
+      { path: 'field-service/invoices', element: <ServiceInvoiceList role="manager" /> },
+      { path: 'field-service/invoices/new', element: <ServiceInvoiceCreate role="manager" /> },
+      { path: 'field-service/invoices/:id', element: <ServiceInvoiceDetail role="manager" /> },
       { path: 'field-service/tickets', element: <ServiceTicketsList role="manager" /> },
       { path: 'field-service/tickets/:id', element: <ServiceTicketDetail role="manager" /> },
       { path: 'field-service/visits', element: <ServiceVisitsList role="manager" /> },

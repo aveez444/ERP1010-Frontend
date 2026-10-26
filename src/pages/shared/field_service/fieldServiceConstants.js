@@ -172,3 +172,16 @@ export const SERVICE_OA_STATUS = {
   CANCELLED: { bg: '#fef2f2', color: '#dc2626', label: 'Cancelled' },
 }
 
+
+export const SERVICE_INVOICE_STATUS = {
+  DRAFT: { bg: '#fffbe6', color: '#c8860a', dot: '#f0a500', label: 'Draft' },
+  CONFIRMED: { bg: '#e6fff5', color: '#0a9e6e', dot: '#0fc878', label: 'Confirmed' },
+  CANCELLED: { bg: '#fef2f2', color: '#dc2626', dot: '#ef4444', label: 'Cancelled' },
+}
+
+export const SERVICE_INVOICE_TYPES = {
+  SOA_BILLING: { label: 'Service OA Billing', bg: '#eff6ff', color: '#1d4ed8' },
+  CONTRACT_AMC: { label: 'Contract / AMC Installment', bg: '#f5f3ff', color: '#6d28d9' },
+  VISIT_COMPLETION: { label: 'Visit Completion & Spares', bg: '#fef3c7', color: '#b45309' },
+  ADHOC_SERVICE: { label: 'Ad-hoc Service', bg: '#f1f5f9', color: '#475569' },
+}

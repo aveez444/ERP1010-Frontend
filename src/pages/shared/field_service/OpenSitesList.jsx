@@ -20,6 +20,20 @@ const STATUS_CONFIG = {
   CLOSED: { label: 'Closed', bg: '#f1f5f9', color: '#475569', dot: '#94a3b8', border: '#e2e8f0' },
 }
 
+const INITIAL_CREATE_FORM = {
+  customer: '',
+  site_name: '',
+  site_address: '',
+  site_city: '',
+  region: 'WEST',
+  contact_person: '',
+  contact_phone: '',
+  contact_email: '',
+  target_visit_date: '',
+  equipment_lines: '',
+  notes: '',
+}
+
 export default function OpenSitesList({ role = 'manager' }) {
   const navigate = useNavigate()
 
@@ -32,19 +46,17 @@ export default function OpenSitesList({ role = 'manager' }) {
   // Create site modal state
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [creatingSite, setCreatingSite] = useState(false)
-  const [createForm, setCreateForm] = useState({
-    customer: '',
-    site_name: '',
-    site_address: '',
-    site_city: '',
-    region: 'WEST',
-    contact_person: '',
-    contact_phone: '',
-    contact_email: '',
-    target_visit_date: '',
-    equipment_lines: '',
-    notes: '',
-  })
+  const [createForm, setCreateForm] = useState(INITIAL_CREATE_FORM)
+
+  const handleOpenCreateModal = () => {
+    setCreateForm({ ...INITIAL_CREATE_FORM })
+    setShowCreateModal(true)
+  }
+
+  const handleCloseCreateModal = () => {
+    setShowCreateModal(false)
+    setCreateForm({ ...INITIAL_CREATE_FORM })
+  }
 
   // Raise ticket modal state
   const [raiseTicketModalSite, setRaiseTicketModalSite] = useState(null)
@@ -90,20 +102,7 @@ export default function OpenSitesList({ role = 'manager' }) {
         notes: createForm.notes,
       })
 
-      setShowCreateModal(false)
-      setCreateForm({
-        customer: '',
-        site_name: '',
-        site_address: '',
-        site_city: '',
-        region: 'WEST',
-        contact_person: '',
-        contact_phone: '',
-        contact_email: '',
-        target_visit_date: '',
-        equipment_lines: '',
-        notes: '',
-      })
+      handleCloseCreateModal()
       fetchOpenSites()
     } catch (err) {
       console.error(err)
@@ -404,7 +403,7 @@ export default function OpenSitesList({ role = 'manager' }) {
 
           <div style={{ display: 'flex', gap: 10 }}>
             <button
-              onClick={() => setShowCreateModal(true)}
+              onClick={handleOpenCreateModal}
               style={{
                 background: '#fff',
                 border: 'none',
@@ -619,7 +618,7 @@ export default function OpenSitesList({ role = 'manager' }) {
               </div>
               {!search && (
                 <button
-                  onClick={() => setShowCreateModal(true)}
+                  onClick={handleOpenCreateModal}
                   className="btn-primary"
                   style={{ display: 'inline-flex', alignItems: 'center', gap: 8, margin: '0 auto' }}
                 >
@@ -1002,32 +1001,58 @@ export default function OpenSitesList({ role = 'manager' }) {
 
       {/* ── REGISTER OPEN SITE MODAL ── */}
       {showCreateModal && (
-        <div style={{
-          position: 'fixed',
-          inset: 0,
-          background: 'rgba(15, 23, 42, 0.5)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 9999,
-          padding: 16,
-        }}>
-          <div style={{
-            background: '#fff',
-            borderRadius: 14,
-            width: '100%',
-            maxWidth: 620,
-            maxHeight: '90vh',
-            overflowY: 'auto',
-            padding: 24,
-            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
-          }}>
-            <h3 style={{ margin: '0 0 6px', fontSize: 18, color: PRIMARY, fontWeight: 700 }}>
-              Register Commissioning Site
-            </h3>
-            <p style={{ margin: '0 0 16px', fontSize: 13, color: '#64748b' }}>
-              Add a customer plant site requiring on-site installation, testing, or commissioning.
-            </p>
+        <div
+          onClick={handleCloseCreateModal}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 9999,
+            padding: 16,
+          }}
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            style={{
+              background: '#fff',
+              borderRadius: 14,
+              width: '100%',
+              maxWidth: 620,
+              maxHeight: '90vh',
+              overflowY: 'auto',
+              padding: 24,
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
+              <div>
+                <h3 style={{ margin: '0 0 6px', fontSize: 18, color: PRIMARY, fontWeight: 700 }}>
+                  Register Commissioning Site
+                </h3>
+                <p style={{ margin: 0, fontSize: 13, color: '#64748b' }}>
+                  Add a customer plant site requiring on-site installation, testing, or commissioning.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleCloseCreateModal}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  fontSize: 22,
+                  lineHeight: 1,
+                  color: '#94a3b8',
+                  cursor: 'pointer',
+                  padding: '2px 6px',
+                }}
+                title="Close"
+              >
+                &times;
+              </button>
+            </div>
 
             <form onSubmit={handleCreateSite}>
               <div style={{ display: 'grid', gap: 14 }}>
@@ -1193,7 +1218,7 @@ export default function OpenSitesList({ role = 'manager' }) {
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20 }}>
                 <button
                   type="button"
-                  onClick={() => setShowCreateModal(false)}
+                  onClick={handleCloseCreateModal}
                   className="btn-outline"
                 >
                   Cancel

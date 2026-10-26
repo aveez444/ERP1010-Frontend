@@ -38,6 +38,7 @@ export default function CustomerSearchSelect({
         .catch(() => {})
     } else if (!value) {
       setSelectedCustomer(null)
+      setQuery('')
     }
   }, [value])
 

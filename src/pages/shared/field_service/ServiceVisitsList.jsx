@@ -120,6 +120,7 @@ export default function ServiceVisitsList({ role = 'manager' }) {
           latestDate: null,
           earliestDate: null,
           statuses: {
+            COMPLETED: 0,
             SUBMITTED: 0,
             APPROVED: 0,
             DRAFT: 0,
@@ -821,7 +822,7 @@ export default function ServiceVisitsList({ role = 'manager' }) {
 
                                     {/* Actions */}
                                     <td style={{ padding: '12px 14px', textAlign: 'right', verticalAlign: 'top' }}>
-                                      {role === 'manager' && v.status === 'SUBMITTED' ? (
+                                      {role === 'manager' && (v.status === 'SUBMITTED' || v.status === 'COMPLETED') ? (
                                         <div style={{ display: 'flex', gap: 5, justifyContent: 'flex-end' }}>
                                           <button
                                             onClick={(e) => handleApprove(v.id, e)}
@@ -1026,7 +1027,7 @@ export default function ServiceVisitsList({ role = 'manager' }) {
                         </span>
                       </td>
                       <td style={{ padding: '14px' }}>
-                        {role === 'manager' && v.status === 'SUBMITTED' ? (
+                        {role === 'manager' && (v.status === 'SUBMITTED' || v.status === 'COMPLETED') ? (
                           <div style={{ display: 'flex', gap: 6 }}>
                             <button
                               onClick={(e) => handleApprove(v.id, e)}
