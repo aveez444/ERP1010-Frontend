@@ -162,9 +162,11 @@ export default function ServiceTicketDetail({ role = 'manager' }) {
       const res = await api.post(`/field-service/tickets/${id}/submit_resolution/`, {
         resolution_summary: submitSummary.trim(),
       })
-      setTicket(res.data)
+      const updatedTicket = res.data?.ticket || res.data
+      setTicket(updatedTicket)
       setShowSubmitModal(false)
-      alert(`Ticket ${res.data.ticket_number} successfully submitted for manager approval!`)
+      fetchTicketDetail()
+      alert(`Ticket ${updatedTicket.ticket_number || ticket?.ticket_number || ''} successfully submitted for manager approval!`)
     } catch (err) {
       alert(err.response?.data?.detail || err.response?.data?.message || 'Failed to submit ticket for approval')
     } finally {
@@ -176,9 +178,11 @@ export default function ServiceTicketDetail({ role = 'manager' }) {
     setApprovingClosure(true)
     try {
       const res = await api.post(`/field-service/tickets/${id}/approve_closure/`)
-      setTicket(res.data)
+      const updatedTicket = res.data?.ticket || res.data
+      setTicket(updatedTicket)
       setShowApproveModal(false)
-      alert(`Ticket ${res.data.ticket_number} approved and marked CLOSED!`)
+      fetchTicketDetail()
+      alert(`Ticket ${updatedTicket.ticket_number || ticket?.ticket_number || ''} approved and marked CLOSED!`)
     } catch (err) {
       alert(err.response?.data?.detail || 'Failed to approve ticket closure')
     } finally {
@@ -196,10 +200,12 @@ export default function ServiceTicketDetail({ role = 'manager' }) {
       const res = await api.post(`/field-service/tickets/${id}/reject_resolution/`, {
         rejection_reason: rejectionReason.trim(),
       })
-      setTicket(res.data)
+      const updatedTicket = res.data?.ticket || res.data
+      setTicket(updatedTicket)
       setShowRejectModal(false)
       setRejectionReason('')
-      alert(`Ticket ${res.data.ticket_number} resolution rejected. Reverted back to In Progress.`)
+      fetchTicketDetail()
+      alert(`Ticket ${updatedTicket.ticket_number || ticket?.ticket_number || ''} resolution rejected. Reverted back to In Progress.`)
     } catch (err) {
       alert(err.response?.data?.detail || 'Failed to reject resolution')
     } finally {
@@ -423,40 +429,54 @@ export default function ServiceTicketDetail({ role = 'manager' }) {
                   <button
                     onClick={() => setShowRejectModal(true)}
                     style={{
-                      background: '#fef2f2',
+                      background: '#fff',
                       color: '#dc2626',
-                      border: '1px solid #fecaca',
+                      border: '1.5px solid #fca5a5',
                       borderRadius: 8,
                       padding: '8px 14px',
                       fontSize: 12,
-                      fontWeight: 700,
+                      fontWeight: 600,
                       cursor: 'pointer',
-                      display: 'flex',
+                      display: 'inline-flex',
                       alignItems: 'center',
-                      gap: 5,
+                      gap: 6,
+                      transition: 'all 0.15s ease',
                     }}
+                    onMouseEnter={e => (e.currentTarget.style.background = '#fef2f2')}
+                    onMouseLeave={e => (e.currentTarget.style.background = '#fff')}
                     title="Reject resolution and revert ticket back to In Progress for additional work"
                   >
-                    ❌ Reject & Revert to In Progress
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="18" y1="6" x2="6" y2="18" />
+                      <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                    Reject & Revert
                   </button>
                   <button
                     onClick={() => setShowApproveModal(true)}
                     style={{
-                      background: '#0a9e6e',
+                      background: '#059669',
                       color: '#fff',
                       border: 'none',
                       borderRadius: 8,
                       padding: '8px 16px',
                       fontSize: 12,
-                      fontWeight: 700,
+                      fontWeight: 600,
                       cursor: 'pointer',
-                      display: 'flex',
+                      display: 'inline-flex',
                       alignItems: 'center',
-                      gap: 5,
+                      gap: 6,
+                      boxShadow: '0 1px 3px rgba(5,150,105,0.2)',
+                      transition: 'all 0.15s ease',
                     }}
+                    onMouseEnter={e => (e.currentTarget.style.background = '#047857')}
+                    onMouseLeave={e => (e.currentTarget.style.background = '#059669')}
                     title="Review logs, approve resolution, and mark ticket as CLOSED"
                   >
-                    ✔ Approve & Close Ticket
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                    Approve & Close Ticket
                   </button>
                 </>
               ) : (
@@ -559,17 +579,28 @@ export default function ServiceTicketDetail({ role = 'manager' }) {
           <button
             onClick={() => navigate(`${basePath}/visits/new?createForTicket=${ticket.id}`)}
             style={{
-              background: '#0284c7',
+              background: PRIMARY,
               color: '#fff',
               border: 'none',
               borderRadius: 8,
               padding: '8px 16px',
-              fontSize: 12,
-              fontWeight: 700,
+              fontSize: 12.5,
+              fontWeight: 600,
               cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              boxShadow: '0 2px 5px rgba(18,44,65,0.18)',
+              transition: 'background 0.15s ease, box-shadow 0.15s ease',
             }}
+            onMouseEnter={e => (e.currentTarget.style.background = '#1a3f5c')}
+            onMouseLeave={e => (e.currentTarget.style.background = PRIMARY)}
           >
-            + Log On-Site Visit
+            <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            Log On-Site Visit
           </button>
         </div>
       </div>
@@ -591,14 +622,37 @@ export default function ServiceTicketDetail({ role = 'manager' }) {
 
       {/* Review Required Banner when ticket is in RESOLVED status */}
       {ticket.status === 'RESOLVED' && (
-        <div style={{ background: '#f0fdf4', border: '1px solid #86efac', borderRadius: 12, padding: '16px 20px', marginBottom: 20, boxShadow: '0 1px 3px rgba(10,158,110,0.06)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, color: '#0a9e6e', fontSize: 13 }}>
-            <span style={{ fontSize: 16 }}>📋</span> {role === 'manager' ? 'MANAGER REVIEW & SIGN-OFF REQUIRED' : 'TICKET SUBMITTED FOR MANAGER APPROVAL'}
+        <div style={{ background: '#fff', border: `1px solid ${BORDER}`, borderLeft: '4px solid #f59e0b', borderRadius: 12, padding: '16px 22px', marginBottom: 20, boxShadow: '0 1px 3px rgba(0,0,0,0.03)', display: 'flex', alignItems: 'center', gap: 14 }}>
+          <div
+            style={{
+              width: 38,
+              height: 38,
+              borderRadius: '50%',
+              background: '#fef3c7',
+              color: '#d97706',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="16" y1="13" x2="8" y2="13" />
+              <line x1="16" y1="17" x2="8" y2="17" />
+              <polyline points="10 9 9 9 8 9" />
+            </svg>
           </div>
-          <div style={{ fontSize: 13, color: '#166534', marginTop: 6 }}>
-            {role === 'manager'
-              ? 'The field engineer has submitted this ticket for resolution sign-off. Please review all daily visit logs, calibration reports, and deliverables below before approving closure or rejecting back to In Progress.'
-              : 'This ticket has been submitted for manager approval. Your manager will review all daily visit logs and deliverables before formally approving and closing the ticket.'}
+          <div>
+            <div style={{ fontSize: 13.5, fontWeight: 700, color: PRIMARY }}>
+              {role === 'manager' ? 'MANAGER REVIEW & SIGN-OFF REQUIRED' : 'TICKET SUBMITTED FOR MANAGER APPROVAL'}
+            </div>
+            <div style={{ fontSize: 12.5, color: '#64748b', marginTop: 3 }}>
+              {role === 'manager'
+                ? 'The field engineer has submitted this ticket for resolution sign-off. Please review all daily visit logs, calibration reports, and deliverables below before approving closure or rejecting back to In Progress.'
+                : 'This ticket has been submitted for manager approval. Your manager will review all daily visit logs and deliverables before formally approving and closing the ticket.'}
+            </div>
           </div>
         </div>
       )}

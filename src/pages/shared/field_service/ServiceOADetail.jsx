@@ -140,6 +140,27 @@ export default function ServiceOADetail({ role = 'manager' }) {
           </div>
 
           <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+            {isConfirmed && (
+              <button
+                onClick={() => navigate(`${basePath}/invoices/new?soa_id=${soa.id}`)}
+                style={{
+                  background: PRIMARY,
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: 8,
+                  padding: '9px 18px',
+                  fontSize: 13,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  boxShadow: '0 2px 8px rgba(18,44,65,0.2)',
+                }}
+              >
+                + Generate Service Invoice
+              </button>
+            )}
             <button
               onClick={() => window.print()}
               style={{

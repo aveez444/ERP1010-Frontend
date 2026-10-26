@@ -148,6 +148,25 @@ export default function ServiceContractDetail({ role = 'manager' }) {
 
         <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
           <button
+            onClick={() => navigate(`${basePath}/invoices/new?contract_id=${contract.id}`)}
+            style={{
+              background: PRIMARY,
+              color: '#fff',
+              border: 'none',
+              borderRadius: 8,
+              padding: '8px 16px',
+              fontSize: 12,
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              boxShadow: '0 2px 6px rgba(18,44,65,0.2)',
+            }}
+          >
+            + Raise Contract Invoice
+          </button>
+          <button
             onClick={() => window.print()}
             style={{
               background: '#fff',
