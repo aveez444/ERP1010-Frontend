@@ -1,9 +1,10 @@
-// src/pages/shared/field_service/EngineerList.jsx
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
 import EngineerEditModal from './EngineerEditModal'
+import AddEngineerModal from './AddEngineerModal'
 import { Page, PageBanner } from '../../../components/erp/ErpUI'
+import { bannerBtn } from '../../../components/erp/erpTheme'
 import {
   PRIMARY,
   BORDER,
@@ -23,6 +24,7 @@ export default function EngineerList({ role = 'manager' }) {
   const [selectedRegion, setSelectedRegion] = useState('')
   const [search, setSearch] = useState('')
   const [editingEngineer, setEditingEngineer] = useState(null)
+  const [isAddOpen, setIsAddOpen] = useState(false)
   const [successToast, setSuccessToast] = useState('')
 
   useEffect(() => {
@@ -51,6 +53,30 @@ export default function EngineerList({ role = 'manager' }) {
     setSuccessToast(`Updated profile for ${updated.employee_code || 'engineer'}`)
     setTimeout(() => setSuccessToast(''), 4000)
     fetchEngineers()
+  }
+
+  const handleAddSuccess = (newEng) => {
+    const name = newEng.user_detail?.full_name || newEng.username || 'Engineer'
+    setSuccessToast(`Successfully registered ${newEng.employee_code} (${name}) as Field Engineer!`)
+    setTimeout(() => setSuccessToast(''), 4500)
+    fetchEngineers()
+  }
+
+  const handleRemoveEngineer = async (e, eng) => {
+    e.stopPropagation()
+    const name = eng.user_detail?.full_name || eng.username || 'this engineer'
+    if (!window.confirm(`Are you sure you want to remove ${name} (${eng.employee_code}) from Field Service?`)) {
+      return
+    }
+    try {
+      await api.delete(`/field-service/engineers/${eng.id}/`)
+      setSuccessToast(`Removed ${eng.employee_code} (${name}) from Field Service.`)
+      setTimeout(() => setSuccessToast(''), 4500)
+      fetchEngineers()
+    } catch (err) {
+      console.error('Failed to remove engineer:', err)
+      alert(err.response?.data?.detail || 'Failed to remove engineer from field service.')
+    }
   }
 
   const filtered = engineers.filter(eng => {
@@ -96,6 +122,18 @@ export default function EngineerList({ role = 'manager' }) {
         eyebrow="Field Workforce & Capacity"
         title="Engineer Load & Regional Allocation"
         subtitle="Monitor active ticket loads per engineer, primary & secondary region assignments, competencies, and dynamic costing rates."
+        actions={<>
+          {role === 'manager' && (
+          <button
+            type="button"
+            onClick={() => setIsAddOpen(true)}
+            style={bannerBtn}
+          >
+            <span style={{ fontSize: 16, fontWeight: 800 }}>+</span>
+            <span>Add Engineer</span>
+          </button>
+        )}
+        </>}
       />
 
       {/* Main Card */}
@@ -165,30 +203,53 @@ export default function EngineerList({ role = 'manager' }) {
             <div style={{ fontSize: 16, fontWeight: 700, color: '#64748b', marginBottom: 6 }}>
               No engineers found{selectedRegion ? ` for region ${selectedRegion}` : ''}
             </div>
-            <div style={{ fontSize: 13, color: '#94a3b8', maxWidth: 460, margin: '0 auto' }}>
+            <div style={{ fontSize: 13, color: '#94a3b8', maxWidth: 460, margin: '0 auto 16px' }}>
               {selectedRegion
                 ? `There are currently no field engineers assigned to the ${selectedRegion} region as primary or secondary.`
-                : 'No engineer profiles match your search criteria.'}
+                : 'No field engineers have been registered yet, or none match your search criteria.'}
             </div>
-            {selectedRegion && (
-              <button
-                type="button"
-                onClick={() => setSelectedRegion('')}
-                style={{
-                  marginTop: 14,
-                  background: '#f1f5f9',
-                  color: PRIMARY,
-                  border: `1px solid ${BORDER}`,
-                  borderRadius: 8,
-                  padding: '7px 16px',
-                  fontSize: 12,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
-                Clear Region Filter (Show All)
-              </button>
-            )}
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
+              {selectedRegion && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedRegion('')}
+                  style={{
+                    background: '#f1f5f9',
+                    color: PRIMARY,
+                    border: `1px solid ${BORDER}`,
+                    borderRadius: 8,
+                    padding: '7px 16px',
+                    fontSize: 12,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Clear Region Filter (Show All)
+                </button>
+              )}
+              {role === 'manager' && (
+                <button
+                  type="button"
+                  onClick={() => setIsAddOpen(true)}
+                  style={{
+                    background: PRIMARY,
+                    color: '#fff',
+                    border: 'none',
+                    borderRadius: 8,
+                    padding: '8px 18px',
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                  }}
+                >
+                  <span>+</span>
+                  <span>Add First Field Engineer</span>
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
@@ -313,6 +374,25 @@ export default function EngineerList({ role = 'manager' }) {
                           >
                             View & Manage →
                           </button>
+                          {role === 'manager' && (
+                            <button
+                              type="button"
+                              onClick={(e) => handleRemoveEngineer(e, eng)}
+                              title="Remove from Field Service"
+                              style={{
+                                background: '#fef2f2',
+                                color: '#dc2626',
+                                border: '1px solid #fecaca',
+                                borderRadius: 6,
+                                padding: '5px 8px',
+                                fontSize: 11,
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              ✕
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -330,6 +410,14 @@ export default function EngineerList({ role = 'manager' }) {
         onClose={() => setEditingEngineer(null)}
         engineer={editingEngineer}
         onSaveSuccess={handleSaveSuccess}
+      />
+
+      {/* Add Field Engineer Modal */}
+      <AddEngineerModal
+        isOpen={isAddOpen}
+        onClose={() => setIsAddOpen(false)}
+        existingEngineers={engineers}
+        onAddSuccess={handleAddSuccess}
       />
     </Page>
   )

@@ -72,6 +72,20 @@ export default function EngineerDetail({ role = 'manager' }) {
     setTimeout(() => setSuccessToast(''), 4000)
   }
 
+  const handleRemoveEngineer = async () => {
+    const name = engineer.user_detail?.full_name || engineer.username || 'this engineer'
+    if (!window.confirm(`Are you sure you want to remove ${name} (${engineer.employee_code}) from Field Service?`)) {
+      return
+    }
+    try {
+      await api.delete(`/field-service/engineers/${id}/`)
+      navigate(`${basePath}/engineers`)
+    } catch (err) {
+      console.error('Failed to remove engineer:', err)
+      alert(err.response?.data?.detail || 'Failed to remove engineer from field service.')
+    }
+  }
+
   if (loading) {
     return (
       <div style={{ padding: '60px 0', textAlign: 'center', color: '#64748b', fontFamily: FONT }}>
@@ -206,25 +220,44 @@ export default function EngineerDetail({ role = 'manager' }) {
         </div>
 
         {role === 'manager' && (
-          <button
-            onClick={() => setIsEditOpen(true)}
-            style={{
-              background: '#fff',
-              color: PRIMARY,
-              border: 'none',
-              borderRadius: 8,
-              padding: '10px 20px',
-              fontSize: 13,
-              fontWeight: 700,
-              cursor: 'pointer',
-              boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-            }}
-          >
-            Edit Profile & Rates
-          </button>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+            <button
+              onClick={() => setIsEditOpen(true)}
+              style={{
+                background: '#fff',
+                color: PRIMARY,
+                border: 'none',
+                borderRadius: 8,
+                padding: '10px 18px',
+                fontSize: 13,
+                fontWeight: 700,
+                cursor: 'pointer',
+                boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+              }}
+            >
+              Edit Profile & Rates
+            </button>
+            <button
+              onClick={handleRemoveEngineer}
+              style={{
+                background: 'rgba(239, 68, 68, 0.15)',
+                color: '#fca5a5',
+                border: '1px solid rgba(239, 68, 68, 0.4)',
+                borderRadius: 8,
+                padding: '10px 14px',
+                fontSize: 13,
+                fontWeight: 700,
+                cursor: 'pointer',
+                transition: 'all 0.15s ease',
+              }}
+              title="Remove from Field Service"
+            >
+              Remove Engineer
+            </button>
+          </div>
         )}
       </div>
 
