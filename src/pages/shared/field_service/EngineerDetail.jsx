@@ -4,6 +4,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import api from '../../../api/axios'
 import banner from '../../../assets/dashboard-banner.png'
 import EngineerEditModal from './EngineerEditModal'
+import { Page } from '../../../components/erp/ErpUI'
 import {
   PRIMARY,
   BORDER,
@@ -114,7 +115,7 @@ export default function EngineerDetail({ role = 'manager' }) {
   const activeTickets = tickets.filter(t => ['ASSIGNED', 'IN_PROGRESS'].includes(t.status))
 
   return (
-    <div style={{ fontFamily: FONT, color: '#1e293b' }}>
+    <Page>
       {/* Toast */}
       {successToast && (
         <div
@@ -520,6 +521,6 @@ export default function EngineerDetail({ role = 'manager' }) {
         engineer={engineer}
         onSaveSuccess={handleSaveSuccess}
       />
-    </div>
+    </Page>
   )
 }

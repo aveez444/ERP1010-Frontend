@@ -2,8 +2,8 @@
 // Route objects for the Finance pages, used by src/router.jsx for both /manager and /employee.
 // They sit under one layout route (FinanceShell) so Ctrl+K works on every Finance page and nowhere else.
 import { Navigate } from 'react-router-dom'
-import { FinanceShell } from './CommandPalette'
 import { lazyPage } from '../../../routing/lazyPage'
+const FinanceShell = lazyPage(() => import('./CommandPalette'), 'FinanceShell')   // downloads with the first Finance page
 const ErpLink = lazyPage(() => import('./ErpLink'))
 const AskBooks = lazyPage(() => import('./AskBooks'))
 const AuditPortal = lazyPage(() => import('./AuditPortal'))

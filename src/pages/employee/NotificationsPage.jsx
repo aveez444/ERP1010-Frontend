@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../api/axios'
+import { ModuleEyebrow, Page } from '../../components/erp/ErpUI'
 
 const PRIMARY = '#1a1a2e'
 const ACCENT = '#2d6a4f'
@@ -82,7 +83,8 @@ export default function NotificationsPage() {
   const unreadCount = notifications.filter(n => !n.recipients?.[0]?.is_read).length
 
   return (
-    <div style={{ fontFamily: 'Inter, system-ui, sans-serif', maxWidth: 900, margin: '0 auto' }}>
+    <Page>
+      <div style={{ maxWidth: 900, margin: '0 auto' }}>
       {/* Back Button */}
       <button 
         onClick={() => navigate('/employee/dashboard')}
@@ -111,7 +113,7 @@ export default function NotificationsPage() {
       {/* Header */}
       <div style={{ marginBottom: 24 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600, color: PRIMARY }}>Notifications</h1>
+          <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin: 0, fontSize: 24, fontWeight: 600, color: PRIMARY }}>Notifications</h1></div>
           {unreadCount > 0 && (
             <button onClick={markAllRead}
               style={{ padding: '6px 12px', borderRadius: 6, border: '1px solid #e2e8f0', background: '#fff', fontSize: 12, fontWeight: 500, cursor: 'pointer' }}>
@@ -192,5 +194,6 @@ export default function NotificationsPage() {
         @keyframes spin { to { transform: rotate(360deg) } }
       `}</style>
     </div>
+    </Page>
   )
 }

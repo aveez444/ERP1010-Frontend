@@ -2,7 +2,9 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import api from '../../../api/axios'
-import banner from '../../../assets/dashboard-banner.png'
+import { Page, PageBanner, StatGrid } from '../../../components/erp/ErpUI'
+import { bannerBtn } from '../../../components/erp/erpTheme'
+import { StatCard as ErpStatCard } from '../../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -72,39 +74,7 @@ function StatusBadge({ status, map = STATUS_MAP, defaultLabel = '—' }) {
 }
 
 function StatCard({ label, value, icon, color = PRIMARY }) {
-  return (
-    <div
-      style={{
-        background: '#fff',
-        border: `1px solid ${BORDER}`,
-        borderRadius: 12,
-        padding: '18px 20px',
-        boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-      }}
-    >
-      <div>
-        <p style={{ margin: 0, fontSize: 12, color: '#64748b', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.04em' }}>{label}</p>
-        <h2 style={{ margin: '6px 0 0', fontSize: 26, fontWeight: 700, color: color === '#dc2626' ? '#dc2626' : PRIMARY, letterSpacing: '-0.5px' }}>{value}</h2>
-      </div>
-      <div
-        style={{
-          width: 42,
-          height: 42,
-          borderRadius: 10,
-          background: `${color}14`,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          flexShrink: 0,
-        }}
-      >
-        <Icon d={icon} size={20} color={color} />
-      </div>
-    </div>
-  )
+  return <ErpStatCard label={label} value={value} tone={color === '#dc2626' ? 'bad' : undefined} icon={icon && <Icon d={icon} size={16} color={color} />} />
 }
 
 export default function Inspections({ role = 'employee' }) {
@@ -192,74 +162,29 @@ export default function Inspections({ role = 'employee' }) {
   const hasActiveFilters = Boolean(statusFilter || qcTypeFilter || outcomeFilter || search || dateFrom || dateTo || refIdFilter)
 
   return (
-    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
-      <div style={{ maxWidth: 1320, margin: '0 auto', padding: '24px 20px 60px' }}>
+    <Page>
 
         {/* ── BANNER ── */}
-        <div style={{
-          backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          borderRadius: 16,
-          padding: '28px 32px 105px',
-          position: 'relative',
-          marginBottom: 72,
-        }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'relative', zIndex: 2 }}>
-            <div>
-              <p style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1, color: 'rgba(255,255,255,.65)', margin: '0 0 6px', textTransform: 'uppercase' }}>
-                Quality Control & Assurance
-              </p>
-              <h1 style={{ color: '#fff', fontSize: 26, margin: 0, fontWeight: 700, letterSpacing: '-0.3px' }}>
-                QC Inspection Orders
-              </h1>
-              <p style={{ color: 'rgba(255,255,255,.8)', fontSize: 14, margin: '6px 0 0' }}>
-                {role === 'employee'
-                  ? 'Inspection orders assigned for parameter verification, sampling, and defect logging'
-                  : 'Quality Control orders across inward (GRN), in-process production, and pre-dispatch testing'}
-              </p>
-            </div>
-            <div style={{ display: 'flex', gap: 10 }}>
-              <button
+        <PageBanner
+          eyebrow="Quality Control & Assurance"
+          title="QC Inspection Orders"
+          subtitle={<>{role === 'employee' ? 'Inspection orders assigned for parameter verification, sampling, and defect logging' : 'Quality Control orders across inward (GRN), in-process production, and pre-dispatch testing'}</>}
+          actions={<>
+            <button
                 onClick={() => navigate(`/${role}/qc/ncrs`)}
-                style={{
-                  background: '#fff',
-                  border: 'none',
-                  padding: '10px 22px',
-                  borderRadius: 9,
-                  fontWeight: 700,
-                  fontSize: 13.5,
-                  cursor: 'pointer',
-                  color: PRIMARY,
-                  fontFamily: FONT,
-                  boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                }}
+                style={bannerBtn}
               >
                 <Icon d={ic.alertTriangle} size={15} color={PRIMARY} /> Non-Conformance (NCR)
               </button>
-            </div>
-          </div>
-
-          {/* ── STAT CARDS ── */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(5, 1fr)',
-            gap: 14,
-            position: 'absolute',
-            bottom: -50,
-            left: 32,
-            right: 32,
-          }}>
+          </>}
+        />
+        <StatGrid>
             <StatCard label="Total Inspections" value={totalCount} icon={ic.clipboard} color={PRIMARY} />
             <StatCard label="Pending Starts" value={pendingCount} icon={ic.clock} color="#f0a500" />
             <StatCard label="In Progress" value={inProgressCount} icon={ic.refresh} color="#3b82f6" />
             <StatCard label="Passed" value={passedCount} icon={ic.checkCircle} color="#0fc878" />
             <StatCard label="Failed / Hold" value={failedCount} icon={ic.alertTriangle} color="#dc2626" />
-          </div>
-        </div>
+        </StatGrid>
 
       {/* ── FILTERS BAR ── */}
       <div
@@ -637,7 +562,6 @@ export default function Inspections({ role = 'employee' }) {
           </div>
         )}
       </div>
-    </div>
-  </div>
+  </Page>
   )
 }

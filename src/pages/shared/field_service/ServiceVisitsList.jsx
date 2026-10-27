@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import api from '../../../api/axios'
-import banner from '../../../assets/dashboard-banner.png'
+import { Page, PageBanner } from '../../../components/erp/ErpUI'
+import { bannerBtn } from '../../../components/erp/erpTheme'
 import {
   PRIMARY,
   BORDER,
@@ -222,57 +223,21 @@ export default function ServiceVisitsList({ role = 'manager' }) {
   }
 
   return (
-    <div style={{ fontFamily: FONT, color: '#1e293b' }}>
+    <Page>
       {/* Banner */}
-      <div
-        style={{
-          borderRadius: 14,
-          padding: '24px 30px',
-          color: '#fff',
-          backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.92), rgba(18,44,65,0.78)), url(${banner})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          boxShadow: '0 4px 20px rgba(18,44,65,0.15)',
-          marginBottom: 20,
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: 16,
-        }}
-      >
-        <div>
-          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#93c5fd', marginBottom: 4 }}>
-            Field Execution & Timesheets
-          </div>
-          <h1 style={{ fontSize: 24, fontWeight: 800, margin: 0 }}>
-            Service Visit Logs & Verification
-          </h1>
-          <p style={{ margin: '4px 0 0', fontSize: 13, color: '#cbd5e1' }}>
-            Verify on-site daily shifts, calibration logs, spares consumed, travel expenses, and customer sign-offs.
-          </p>
-        </div>
-
-        <button
+      <PageBanner
+        eyebrow="Field Execution & Timesheets"
+        title="Service Visit Logs & Verification"
+        subtitle="Verify on-site daily shifts, calibration logs, spares consumed, travel expenses, and customer sign-offs."
+        actions={<>
+          <button
           onClick={() => navigate(`${basePath}/visits/new`)}
-          style={{
-            background: '#fff',
-            color: PRIMARY,
-            border: 'none',
-            borderRadius: 8,
-            padding: '10px 18px',
-            fontSize: 13,
-            fontWeight: 700,
-            cursor: 'pointer',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-          }}
+          style={bannerBtn}
         >
           <span>➕ Log Field Visit</span>
         </button>
-      </div>
+        </>}
+      />
 
       {/* Main card */}
       <div style={{ background: '#fff', borderRadius: 14, border: `1px solid ${BORDER}`, padding: '20px 24px' }}>
@@ -1122,6 +1087,6 @@ export default function ServiceVisitsList({ role = 'manager' }) {
           </div>
         </div>
       )}
-    </div>
+    </Page>
   )
 }

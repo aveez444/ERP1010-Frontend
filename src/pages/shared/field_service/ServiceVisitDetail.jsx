@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
+import { ModuleEyebrow, Page } from '../../../components/erp/ErpUI'
 import {
   PRIMARY,
   BORDER,
@@ -363,7 +364,7 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
   const isReadOnly = visit.status === 'APPROVED'
 
   return (
-    <div style={{ fontFamily: FONT, color: '#1e293b' }}>
+    <Page>
       {/* Top Bar */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
@@ -398,7 +399,7 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
             </svg>
           </button>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: PRIMARY }}>{visit.visit_number}</h1>
+            <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: PRIMARY }}>{visit.visit_number}</h1></div>
             <span
               style={{
                 background: st.bg,
@@ -1592,6 +1593,6 @@ export default function ServiceVisitDetail({ role = 'manager' }) {
           </div>
         </div>
       )}
-    </div>
+    </Page>
   )
 }

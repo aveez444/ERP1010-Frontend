@@ -4,9 +4,11 @@ import api from '../../api/axios'
 import { useServerList, useDebounced, usePageReset, fetchAllRows } from '../../api/useServerList'
 import ListPager from '../../components/ListPager'
 import Toast from '../../components/Toast'
-import banner from '../../assets/dashboard-banner.png'
 import { printQuotationReport } from '../../components/PrintQuotationReport'
 import { SkeletonRows } from '../../components/PageSkeleton'
+import { Page, PageBanner, StatGrid } from '../../components/erp/ErpUI'
+import { bannerBtn } from '../../components/erp/erpTheme'
+import { StatCard as ErpStatCard } from '../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const BORDER  = '#e2e8f0'
@@ -109,32 +111,7 @@ const STAT_ICONS = {
 }
 
 function StatCard({ label, value, highlight }) {
-  const iconPath = STAT_ICONS[label]
-  return (
-    <div 
-    className="stat-card"
-    style={{
-      background: '#fff',
-      border: highlight ? '1.5px solid #fca5a5' : `1px solid ${BORDER}`,
-      borderRadius: 12, padding: '20px 22px',
-      display: 'flex', flexDirection: 'column', gap: 8,
-      boxShadow: '0 4px 20px rgba(0,0,0,.09)',
-        transition: 'transform .2s, box-shadow .2s',
-        cursor: 'pointer',
-    }}>
-      <p style={{ margin: 0, fontSize: 13, color: '#64748b', fontWeight: 500, display: 'flex', alignItems: 'center', gap: 7 }}>
-        {iconPath && (
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d={iconPath} />
-          </svg>
-        )}
-        {label}
-      </p>
-      <h2 style={{ margin: 0, fontSize: 32, fontWeight: 700, color: highlight ? '#dc2626' : PRIMARY, letterSpacing: '-0.5px' }}>
-        {value}
-      </h2>
-    </div>
-  )
+  return <ErpStatCard label={label} value={value} tone={highlight ? 'bad' : undefined} icon={STAT_ICONS[label] && <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={STAT_ICONS[label]} /></svg>} />
 }
 
 // ─── Main ─────────────────────────────────────────────────────────────────────
@@ -232,9 +209,8 @@ export default function Quotations() {
   const isExternalCols = isExternal
 
   return (
-    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
+    <Page>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
         @keyframes spin { to { transform: rotate(360deg) } }
 
         .q-row { transition: background 0.15s; cursor: pointer; }
@@ -288,23 +264,23 @@ export default function Quotations() {
           background: ${PRIMARY} !important; color: #fff !important; border-color: ${PRIMARY} !important;
         }
 
-        thead th {
+        .fin-root thead th {
           background: ${PRIMARY}; color: #e2e8f0;
           font-size: 12px; font-weight: 600;
           text-transform: uppercase; letter-spacing: 0.04em;
           padding: 13px 16px; text-align: left;
           white-space: nowrap; border-right: 1px solid rgba(255,255,255,0.07);
         }
-        thead th:first-child { border-radius: 8px 0 0 0; }
-        thead th:last-child  { border-radius: 0 8px 0 0; border-right: none; }
+        .fin-root thead th:first-child { border-radius: 8px 0 0 0; }
+        .fin-root thead th:last-child  { border-radius: 0 8px 0 0; border-right: none; }
 
-        tbody td {
+        .fin-root tbody td {
           padding: 13px 16px; font-size: 13px; color: #374151;
           border-bottom: 1px solid #f1f5f9; white-space: nowrap;
           border-right: 1px solid #f5f7fa;
         }
-        tbody td:last-child { border-right: none; }
-        tbody tr:last-child td { border-bottom: none; }
+        .fin-root tbody td:last-child { border-right: none; }
+        .fin-root tbody tr:last-child td { border-bottom: none; }
 
         .toggle-track {
           width: 40px; height: 22px; border-radius: 11px;
@@ -330,38 +306,20 @@ export default function Quotations() {
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
 
       {/* ── BANNER ── */}
-      <div style={{
-        backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
-        backgroundSize: 'cover', backgroundPosition: 'center',
-        borderRadius: 16, padding: '28px 32px 110px',
-        position: 'relative', marginBottom: 72,
-      }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'relative', zIndex: 2 }}>
-          <h1 style={{ color: '#fff', fontSize: 26, margin: 0, fontWeight: 700, letterSpacing: '-0.3px' }}>
-            Quotation ({count})
-          </h1>
+      <PageBanner
+        title={<>Quotation ({count})</>}
+        actions={<>
           <button
             onClick={() => navigate('/employee/enquiries')}
-            style={{
-              background: '#fff', border: 'none',
-              padding: '11px 22px', borderRadius: 10,
-              fontWeight: 700, fontSize: 14, cursor: 'pointer',
-              color: PRIMARY, fontFamily: FONT,
-              boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
-            }}
+            style={bannerBtn}
           >
             Create Quotation
           </button>
-        </div>
-
-        {/* STAT CARDS — 5 columns */}
-        <div style={{
-          display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 14,
-          position: 'absolute', bottom: -52, left: 32, right: 32,
-        }}>
+        </>}
+      />
+      <StatGrid>
           {statCards.map((s, i) => <StatCard key={i} {...s} />)}
-        </div>
-      </div>
+      </StatGrid>
 
       {/* ── TABLE CARD ── */}
       <div style={{
@@ -555,7 +513,7 @@ export default function Quotations() {
         {/* Bottom Right Navigation Footer */}
         <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', padding: '12px 18px', background: '#fafbfc', borderTop: '1px solid #e2e8f0' }}>
           <button
-            onClick={() => navigate(`/employee/quotation-data${isExternalTab ? '?tab=external' : ''}`)}
+            onClick={() => navigate(`/employee/quotation-data${isExternal ? '?tab=external' : ''}`)}
             style={{
               background: 'none',
               border: 'none',
@@ -573,6 +531,6 @@ export default function Quotations() {
           </button>
         </div>
       </div>
-    </div>
+    </Page>
   )
 }

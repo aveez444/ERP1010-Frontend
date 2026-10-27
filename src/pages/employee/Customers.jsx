@@ -2,8 +2,8 @@ import { useEffect, useState, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../api/axios'
 import { cachedGet } from '../../api/cachedGet'
-import banner from "../../assets/dashboard-banner.png"
 import { SkeletonRows } from '../../components/PageSkeleton'
+import { Page, PageBanner, StatGrid } from '../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -198,10 +198,8 @@ export default function Customers({ basePath = '/employee/customers' }) {
   }
 
   return (
-    <div style={{ fontFamily: FONT, color: '#1a1a2e', background: "#f8fafc", minHeight: "100vh" }}>
+    <Page>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-        * { box-sizing: border-box; }
         @keyframes spin    { to { transform: rotate(360deg); } }
         @keyframes fadeUp  { from { opacity:0; transform:translateY(12px) } to { opacity:1; transform:translateY(0) } }
         .stat-card:hover   { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(0,0,0,.12) !important; }
@@ -332,7 +330,7 @@ export default function Customers({ basePath = '/employee/customers' }) {
           padding-right: 32px;
         }
 
-        thead th {
+        .fin-root thead th {
           background: ${PRIMARY};
           color: #e2e8f0;
           font-size: 12px;
@@ -344,10 +342,10 @@ export default function Customers({ basePath = '/employee/customers' }) {
           border-bottom: none;
           white-space: nowrap;
         }
-        thead th:first-child { border-radius: 8px 0 0 0; }
-        thead th:last-child  { border-radius: 0 8px 0 0; }
+        .fin-root thead th:first-child { border-radius: 8px 0 0 0; }
+        .fin-root thead th:last-child  { border-radius: 0 8px 0 0; }
 
-        tbody td {
+        .fin-root tbody td {
           padding: 13px 16px;
           font-size: 13px;
           color: #374151;
@@ -355,42 +353,20 @@ export default function Customers({ basePath = '/employee/customers' }) {
           white-space: nowrap;
         }
 
-        tbody tr:last-child td { border-bottom: none; }
+        .fin-root tbody tr:last-child td { border-bottom: none; }
       `}</style>
 
       {/* ── BANNER ── */}
-      <div style={{
-        backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-        borderRadius: 16,
-        padding: '28px 32px 110px',
-        position: 'relative',
-        marginBottom: 72,
-      }}>
-
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', position: 'relative', zIndex: 1 }}>
-          <div>
-            <p style={{ margin: '0 0 4px', color: 'rgba(255,255,255,.5)', fontSize: 11.5, fontWeight: 600, letterSpacing: '.1em', textTransform: 'uppercase' }}>Customer Management</p>
-            <h1 style={{ margin: 0, fontSize: 30, fontWeight: 700, color: '#fff', letterSpacing: '-0.02em' }}>
-              Customers&nbsp;
-              <span style={{ fontSize: 20, fontWeight: 400, opacity: .55 }}>({fmt(totalCustomers)})</span>
-            </h1>
-          </div>
-
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-
-
-            <button className="add-btn" onClick={() => navigate(`${basePath}/new`)} style={addBtn}>
+      <PageBanner
+        eyebrow="Customer Management"
+        title={<>Customers&nbsp; <span style={{ fontSize: 20, fontWeight: 400, opacity: .55 }}>({fmt(totalCustomers)})</span></>}
+        actions={<>
+          <button className="add-btn" onClick={() => navigate(`${basePath}/new`)} style={addBtn}>
               <Icon d={ic.plus} size={14} color={PRIMARY} /> Add New Customer
             </button>
-          </div>
-        </div>
-
-        <div style={{
-          display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 16,
-          position: 'absolute', bottom: -54, left: 32, right: 32, zIndex: 10,
-        }}>
+        </>}
+      />
+      <StatGrid>
           {statCards.map((s, i) => (
             <div key={i} className="stat-card" style={{
               background: '#fff', borderRadius: 12, padding: '16px 20px',
@@ -409,8 +385,7 @@ export default function Customers({ basePath = '/employee/customers' }) {
               </div>
             </div>
           ))}
-        </div>
-      </div>
+      </StatGrid>
 
       {/* ── MAIN TABLE CARD ── */}
       <div style={{
@@ -647,7 +622,7 @@ export default function Customers({ basePath = '/employee/customers' }) {
           </div>
         )}
       </div>
-    </div>
+    </Page>
   )
 }
 

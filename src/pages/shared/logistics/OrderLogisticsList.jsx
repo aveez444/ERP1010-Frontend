@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
-import banner from '../../../assets/dashboard-banner.png'
+import { Page, PageBanner } from '../../../components/erp/ErpUI'
 
 const PRIMARY = "#122C41"
 const BORDER = "#e2e8f0"
@@ -310,34 +310,18 @@ export default function OrderLogisticsList({ role = 'employee' }) {
   }
   
   return (
-    <div style={{ fontFamily: FONT, background: "#f1f5f9", minHeight: "100vh", padding: "24px 32px" }}>
+    <Page>
       <style>{`
         @keyframes spin { to { transform: rotate(360deg); } }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
       `}</style>
       
       {/* Banner */}
-      <div style={{
-        backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-        borderRadius: 16,
-        padding: "32px 40px",
-        marginBottom: 32,
-        position: "relative",
-      }}>
-        <div style={{ position: "relative", zIndex: 2 }}>
-          <p style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1, color: "rgba(255,255,255,0.6)", marginBottom: 8 }}>
-            COMPREHENSIVE LOGISTICS VIEW
-          </p>
-          <h1 style={{ color: "#fff", fontSize: 28, margin: 0, fontWeight: 700 }}>
-            Order Logistics Dashboard
-          </h1>
-          <p style={{ color: "rgba(255,255,255,0.8)", marginTop: 8, fontSize: 14 }}>
-            Track complete dispatch history, invoices, and shipment status for every order
-          </p>
-        </div>
-      </div>
+      <PageBanner
+        eyebrow="COMPREHENSIVE LOGISTICS VIEW"
+        title="Order Logistics Dashboard"
+        subtitle="Track complete dispatch history, invoices, and shipment status for every order"
+      />
       
       {/* Filters */}
       <div style={{
@@ -481,6 +465,6 @@ export default function OrderLogisticsList({ role = 'employee' }) {
           ))}
         </div>
       )}
-    </div>
+    </Page>
   )
 }

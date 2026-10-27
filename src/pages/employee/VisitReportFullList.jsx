@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import api from '../../api/axios'
 import NewVisitReportModal from '../../components/modals/NewVisitReportModal'
 import Toast from '../../components/Toast'
+import { Page, PageBanner } from '../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT  = '#1e88e5'
@@ -118,10 +119,8 @@ export default function VisitReportFullList({ basePath = '/employee/reports/visi
   }
 
   return (
-    <div style={{ fontFamily: FONT, color: '#1a1a2e', minHeight: '100vh' }}>
+    <Page>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-        * { box-sizing: border-box; }
         @keyframes spin { to { transform: rotate(360deg); } }
         @keyframes fadeUp { from { opacity:0; transform:translateY(10px) } to { opacity:1; transform:translateY(0) } }
         .vr-row:hover { background: #f0f5ff !important; cursor: pointer; }
@@ -134,23 +133,18 @@ export default function VisitReportFullList({ basePath = '/employee/reports/visi
 
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <button
+        <PageBanner
+          title={<>All Visit Reports <span style={{ fontSize: 15, fontWeight: 500, color: '#6b7280', marginLeft: 8 }}>({sorted.length})</span></>}
+          subtitle={<>Sorted by {sortField === 'created_at' ? 'created date' : sortField} · {sortDir === 'desc' ? 'newest first' : 'oldest first'}</>}
+          actions={<>
+            <button
             onClick={() => navigate(basePath)}
             style={{ width: 36, height: 36, borderRadius: 9, border: '1.5px solid #e5e7eb', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
           >
             <Icon d={ic.arrowLeft} size={16} color="#6b7280" />
           </button>
-          <div>
-            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: PRIMARY }}>
-              All Visit Reports
-              <span style={{ fontSize: 15, fontWeight: 500, color: '#6b7280', marginLeft: 8 }}>({sorted.length})</span>
-            </h1>
-            <p style={{ margin: '2px 0 0', fontSize: 12.5, color: '#9ca3af', fontFamily: FONT }}>
-              Sorted by {sortField === 'created_at' ? 'created date' : sortField} · {sortDir === 'desc' ? 'newest first' : 'oldest first'}
-            </p>
-          </div>
-        </div>
+          </>}
+        />
         <div style={{ display: 'flex', gap: 10 }}>
           <button onClick={() => window.print()} style={actionBtn}>
             <Icon d={ic.print} size={13} color="#475569" /> Print
@@ -289,7 +283,7 @@ export default function VisitReportFullList({ basePath = '/employee/reports/visi
           }}
         />
       )}
-    </div>
+    </Page>
   )
 }
 

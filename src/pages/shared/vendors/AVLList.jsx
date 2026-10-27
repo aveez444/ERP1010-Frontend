@@ -3,6 +3,8 @@ import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
 import Toast from "../../../components/Toast"
+import { Page, PageBanner } from '../../../components/erp/ErpUI'
+import { bannerBtn, bannerBtnGhost } from '../../../components/erp/erpTheme'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -204,10 +206,8 @@ export default function AVLList({ role = 'employee' }) {
   }
 
   return (
-    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
+    <Page>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-        * { box-sizing: border-box; }
         @keyframes spin { to { transform: rotate(360deg); } }
         input:focus, select:focus { outline:none; border-color:${ACCENT} !important; box-shadow:0 0 0 3px ${ACCENT}18 !important; }
         input, select { font-family:${FONT} !important; }
@@ -261,43 +261,38 @@ export default function AVLList({ role = 'employee' }) {
         .tag-chip button { background: none; border: none; cursor: pointer; color: #93c5fd; font-size: 14px; padding: 0; display: flex; align-items: center; }
         .tag-chip button:hover { color: #2563eb; }
 
-        thead th {
+        .fin-root thead th {
           background: ${PRIMARY}; color: #e2e8f0; font-size: 11px; font-weight: 600;
           text-transform: uppercase; letter-spacing: 0.04em; padding: 12px 16px;
           text-align: left; white-space: nowrap;
         }
-        thead th:first-child { border-radius: 8px 0 0 0; }
-        thead th:last-child { border-radius: 0 8px 0 0; }
+        .fin-root thead th:first-child { border-radius: 8px 0 0 0; }
+        .fin-root thead th:last-child { border-radius: 0 8px 0 0; }
 
-        tbody td { padding: 12px 16px; font-size: 13px; color: #374151; border-bottom: 1px solid #f1f5f9; }
-        tbody tr:last-child td { border-bottom: none; }
+        .fin-root tbody td { padding: 12px 16px; font-size: 13px; color: #374151; border-bottom: 1px solid #f1f5f9; }
+        .fin-root tbody tr:last-child td { border-bottom: none; }
         .row-hover { transition: background 0.15s; }
         .row-hover:hover { background: #f8fafc; }
       `}</style>
 
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
 
-      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '24px 20px 60px' }}>
 
         {/* ── HEADER ── */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-          <div>
-            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: PRIMARY }}>Approved Vendor List (AVL)</h1>
-            <p style={{ margin: '4px 0 0', fontSize: 14, color: '#6b7280' }}>
-              Manage which vendors are approved to supply items
-            </p>
-          </div>
-          <div style={{ display: 'flex', gap: 10 }}>
-            <button className="btn-outline" style={btnOutline} onClick={fetchAVL}>
+        <PageBanner
+          title="Approved Vendor List (AVL)"
+          subtitle="Manage which vendors are approved to supply items"
+          actions={<>
+            <button style={bannerBtnGhost} style={btnOutline} onClick={fetchAVL}>
               <Icon d={ic.refresh} size={14} color="#374151" /> Refresh
             </button>
             {isManager && (
-              <button className="btn-primary" style={btnPrimary} onClick={() => setShowAddModal(true)}>
+              <button style={bannerBtn} style={btnPrimary} onClick={() => setShowAddModal(true)}>
                 <Icon d={ic.plus} size={14} color="#fff" /> Add Vendor
               </button>
             )}
-          </div>
-        </div>
+          </>}
+        />
 
         {/* ── TABLE CARD ── */}
         <div style={card}>
@@ -537,7 +532,6 @@ export default function AVLList({ role = 'employee' }) {
             </div>
           )}
         </div>
-      </div>
 
       {/* ── ADD AVL MODAL ── */}
       {showAddModal && (
@@ -612,7 +606,7 @@ export default function AVLList({ role = 'employee' }) {
           </div>
         </ModalShell>
       )}
-    </div>
+    </Page>
   )
 }
 

@@ -6,6 +6,7 @@ import { FOLDERS, SAMPLE_DOCUMENTS, FILE_TYPE_COLORS, formatFileSize, triggerDow
 import DocumentPreviewModal from './DocumentPreviewModal'
 import UploadDocumentModal from './UploadDocumentModal'
 import Toast from '../../../components/Toast'
+import { ModuleEyebrow, Page } from '../../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const BORDER = '#e2e8f0'
@@ -89,10 +90,8 @@ export default function DocumentFolderList({ role = 'employee' }) {
   }
 
   return (
-    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh', padding: '0 0 40px' }}>
+    <Page>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-        * { box-sizing: border-box; }
 
         .search-input {
           border: 1.5px solid #e2e8f0;
@@ -135,7 +134,7 @@ export default function DocumentFolderList({ role = 'employee' }) {
           border-color: ${PRIMARY};
         }
 
-        thead th {
+        .fin-root thead th {
           background: ${PRIMARY};
           color: #e2e8f0;
           font-size: 12px;
@@ -147,17 +146,17 @@ export default function DocumentFolderList({ role = 'employee' }) {
           border-bottom: none;
           white-space: nowrap;
         }
-        thead th:first-child { border-radius: 10px 0 0 0; }
-        thead th:last-child { border-radius: 0 10px 0 0; }
+        .fin-root thead th:first-child { border-radius: 10px 0 0 0; }
+        .fin-root thead th:last-child { border-radius: 0 10px 0 0; }
 
-        tbody td {
+        .fin-root tbody td {
           padding: 14px 18px;
           font-size: 13px;
           color: #374151;
           border-bottom: 1px solid #f1f5f9;
           vertical-align: middle;
         }
-        tbody tr:last-child td { border-bottom: none; }
+        .fin-root tbody tr:last-child td { border-bottom: none; }
 
         .doc-row {
           transition: background 0.15s;
@@ -285,9 +284,9 @@ export default function DocumentFolderList({ role = 'employee' }) {
 
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: PRIMARY, letterSpacing: '-0.3px' }}>
+              <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: PRIMARY, letterSpacing: '-0.3px' }}>
                 {currentFolder.name}
-              </h1>
+              </h1></div>
               <span
                 style={{
                   background: currentFolder.badgeBg,
@@ -635,6 +634,6 @@ export default function DocumentFolderList({ role = 'employee' }) {
           fetchFolderDocs()
         }}
       />
-    </div>
+    </Page>
   )
 }

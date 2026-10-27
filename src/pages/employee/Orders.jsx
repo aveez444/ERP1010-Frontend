@@ -1,11 +1,12 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { cachedGet } from '../../api/cachedGet'
-import banner from '../../assets/dashboard-banner.png'
+import { Page, PageBanner, StatGrid } from '../../components/erp/ErpUI'
+import { bannerBtn } from '../../components/erp/erpTheme'
 
 const PRIMARY = '#122C41'
 const ACCENT  = '#1e88e5'
-const FONT    = "'Lato', 'Inter', 'Segoe UI', sans-serif"
+const FONT    = "'Inter', 'Segoe UI', sans-serif"
 
 // ── Tiny helpers ──────────────────────────────────────────────────────────────
 const fmt     = n  => new Intl.NumberFormat('en-IN', { style:'currency', currency:'INR', maximumFractionDigits:0 }).format(n ?? 0)
@@ -152,36 +153,22 @@ export default function Orders({ basePath = '/employee/orders' }) {
   })
 
   return (
-    <div style={{ fontFamily:FONT, minHeight:'100vh', background:'#f5f7fa' }}>
+    <Page>
 
       {/* ── BANNER ── */}
-      <div style={{
-        backgroundImage:`linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
-        backgroundSize:'cover', backgroundPosition:'center',
-        borderRadius:16, padding:'28px 32px 80px',
-        position:'relative', overflow:'visible', marginBottom:64,
-      }}>
-        {/* Header row */}
-        <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', position:'relative', zIndex:1 }}>
-          <div>
-            <p style={{ margin:'0 0 4px', color:'rgba(255,255,255,.5)', fontSize:11.5, fontWeight:600, letterSpacing:'.1em', textTransform:'uppercase' }}>
-              Order Management
-            </p>
-            <h1 style={{ margin:0, fontSize:30, fontWeight:700, color:'#fff', letterSpacing:'-0.02em' }}>
-              Orders
-              <span style={{ fontSize:20, fontWeight:400, opacity:.55 }}> ({orders.length})</span>
-            </h1>
-          </div>
+      <PageBanner
+        eyebrow="Order Management"
+        title={<>Orders <span style={{ fontSize:20, fontWeight:400, opacity:.55 }}> ({orders.length})</span></>}
+        actions={<>
           <button
             onClick={() => navigate(`${basePath}/new`)}
-            style={{ display:'flex', alignItems:'center', gap:8, padding:'10px 18px', borderRadius:10, border:'none', background:'#fff', color:PRIMARY, fontWeight:600, fontSize:13, cursor:'pointer' }}
+            style={bannerBtn}
           >
             <Icon d={ic.plus} size={14} color={PRIMARY} /> New Order
           </button>
-        </div>
-
-        {/* Stat cards */}
-        <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:16, position:'absolute', bottom:-54, left:32, right:32, zIndex:10 }}>
+        </>}
+      />
+      <StatGrid>
           {[
             { key:'HOLD',        label:'On Hold',      icon:ic.clock, iconColor:'#f59e0b' },
             { key:'IN_PROGRESS', label:'In Progress',  icon:ic.gear,  iconColor:ACCENT },
@@ -207,8 +194,7 @@ export default function Orders({ basePath = '/employee/orders' }) {
               <div style={{ fontSize:28, fontWeight:700, color:PRIMARY, letterSpacing:'-0.02em' }}>{counts[s.key]}</div>
             </div>
           ))}
-        </div>
-      </div>
+      </StatGrid>
 
       {/* ── BODY ── */}
       <div style={{ padding:'0 32px 32px' }}>
@@ -327,6 +313,6 @@ export default function Orders({ basePath = '/employee/orders' }) {
           </div>
         </div>
       </div>
-    </div>
+    </Page>
   )
 }

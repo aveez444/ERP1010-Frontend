@@ -5,6 +5,7 @@ import { useServerList, useDebounced, usePageReset, fetchAllRows } from '../../a
 import ListPager from '../../components/ListPager'
 import { printQuotationReport } from '../../components/PrintQuotationReport'
 import { SkeletonRows } from '../../components/PageSkeleton'
+import { ModuleEyebrow, Page } from '../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const BORDER = '#e2e8f0'
@@ -169,7 +170,8 @@ const primaryBtn = {
 }
 
 // ─── Main Component ──────────────────────────────────────────────────────────
-export default function ManagerQuotationDataList() {
+// Also the employee's full quotation list (router: /employee/quotation-data with role="employee")
+export default function ManagerQuotationDataList({ role = 'manager' }) {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const [isExternal, setIsExternal] = useState(searchParams.get('tab') === 'external')
@@ -255,9 +257,8 @@ export default function ManagerQuotationDataList() {
     : ['Quotation No.', 'Enquiry No.', 'Quotation Date', 'Entity Name', 'Contact Detail', 'Location', 'Amount', 'Status', 'Sales Rep', 'Priority']
     
   return (
-    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh', padding: '20px 0' }}>
+    <Page>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
         @keyframes spin { to { transform: rotate(360deg); } }
         .q-row { transition: background 0.15s; cursor: pointer; }
         .q-row:hover td { background: #f4f7fb !important; }
@@ -267,7 +268,7 @@ export default function ManagerQuotationDataList() {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <button
-            onClick={() => navigate('/manager/quotations')}
+            onClick={() => navigate(`/${role}/quotations`)}
             style={{
               width: 34, height: 34, borderRadius: 8,
               border: `1.5px solid ${BORDER}`, background: '#fff',
@@ -280,9 +281,9 @@ export default function ManagerQuotationDataList() {
             </svg>
           </button>
           <div>
-            <h1 style={{ fontSize: '20px', fontWeight: 700, color: PRIMARY, fontFamily: FONT, margin: 0 }}>
+            <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ fontSize: '20px', fontWeight: 700, color: PRIMARY, fontFamily: FONT, margin: 0 }}>
               Quotation Data
-            </h1>
+            </h1></div>
             <div style={{ fontSize: '12px', color: '#9ca3af', fontFamily: FONT, marginTop: 2 }}>
               {count} {isExternal ? 'external' : 'internal'} quotation{count !== 1 ? 's' : ''}
             </div>
@@ -446,7 +447,7 @@ export default function ManagerQuotationDataList() {
                   const phone = poc.phone || customer.telephone_primary || ''
                   const email = poc.email || customer.email || ''
                   const loc = [customer.city, customer.state, customer.country].filter(Boolean).join(', ')
-                  const path = isExternal ? `/manager/quotations/${q.id}/external` : `/manager/quotations/${q.id}`
+                  const path = isExternal ? `/${role}/quotations/${q.id}/external` : `/${role}/quotations/${q.id}`
 
                   return (
                     <tr
@@ -486,6 +487,6 @@ export default function ManagerQuotationDataList() {
         </div>
         <ListPager page={page} pageSize={PAGE_SIZE} count={count} onPage={setPage} fetching={fetching} />
       </div>
-    </div>
+    </Page>
   )
 }

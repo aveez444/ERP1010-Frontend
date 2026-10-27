@@ -2,7 +2,8 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
-import banner from '../../../assets/dashboard-banner.png'
+import { Page, PageBanner, StatCard as ErpStatCard, StatGrid } from '../../../components/erp/ErpUI'
+import { bannerBtn, bannerBtnGhost } from '../../../components/erp/erpTheme'
 
 const PRIMARY = "#122C41"
 const ACCENT = "#1a7fd4"
@@ -79,35 +80,7 @@ function CategoryBadge({ category }) {
 }
 
 function StatCard({ label, value, trend, trendLabel, highlight }) {
-  const iconPath = STAT_ICONS[label]
-  return (
-    <div style={{
-      background: "#fff",
-      border: highlight ? "1.5px solid #fca5a5" : `1px solid ${BORDER}`,
-      borderRadius: 12,
-      padding: "20px 22px",
-      display: "flex", flexDirection: "column", gap: 6,
-      boxShadow: "0 1px 6px rgba(0,0,0,0.06)"
-    }}>
-      <p style={{ margin: 0, fontSize: 13, color: "#64748b", fontWeight: 500, display: "flex", alignItems: "center", gap: 7 }}>
-        {iconPath && (
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d={iconPath} />
-          </svg>
-        )}
-        {label}
-      </p>
-      <h2 style={{ margin: 0, fontSize: 30, fontWeight: 700, color: highlight ? "#dc2626" : PRIMARY, letterSpacing: "-0.5px" }}>
-        {typeof value === "number" ? new Intl.NumberFormat("en-IN").format(value) : value}
-      </h2>
-      {trendLabel && (
-        <p style={{ margin: 0, fontSize: 12, color: trend === "up" ? "#16a34a" : "#dc2626", display: "flex", alignItems: "center", gap: 4 }}>
-          <span>{trend === "up" ? "↑" : "↓"}</span>
-          {trendLabel}
-        </p>
-      )}
-    </div>
-  )
+  return <ErpStatCard label={label} value={value} tone={highlight ? 'bad' : undefined} sub={trendLabel ? <span style={{ color: trend === 'up' ? '#16a34a' : '#dc2626', fontWeight: 600 }}>{trend === 'up' ? '↑' : '↓'} {trendLabel}</span> : undefined} icon={STAT_ICONS[label] && <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={STAT_ICONS[label]} /></svg>} />
 }
 
 function TrackingCard({ backOrder, onClick }) {
@@ -354,9 +327,8 @@ export default function OrderTracking({ role = 'employee' }) {
   ] : []
 
   return (
-    <div style={{ fontFamily: FONT, background: "#f1f5f9", minHeight: "100vh", padding: "24px 32px" }}>
+    <Page>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
         .ot-filter-input {
           border: 1.5px solid ${BORDER};
@@ -513,34 +485,14 @@ export default function OrderTracking({ role = 'employee' }) {
       `}</style>
 
       {/* ── BANNER ── */}
-      <div style={{
-        backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-        borderRadius: 16,
-        padding: "28px 32px 110px",
-        position: "relative",
-        marginBottom: 72,
-      }}>
-
-        {/* Banner top row */}
-        <div style={{
-          display: "flex", justifyContent: "space-between", alignItems: "center",
-          position: "relative", zIndex: 2,
-        }}>
-          <div>
-            <p style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1, color: "rgba(255,255,255,.6)", marginBottom: 6, textTransform: "uppercase" }}>
-              Outbound Logistics
-            </p>
-            <h1 style={{ color: "#fff", fontSize: 26, margin: 0, fontWeight: 700, letterSpacing: "-0.3px" }}>
-              Order Tracking
-            </h1>
-          </div>
-          <div style={{ display: "flex", gap: 10 }}>
-            <button
+      <PageBanner
+        eyebrow="Outbound Logistics"
+        title="Order Tracking"
+        actions={<>
+          <button
               className="ot-btn-outline"
               onClick={() => window.print()}
-              style={{ background: "rgba(255,255,255,0.12)", color: "#fff", borderColor: "rgba(255,255,255,0.3)" }}
+              style={bannerBtnGhost}
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z" />
@@ -548,14 +500,7 @@ export default function OrderTracking({ role = 'employee' }) {
               Print
             </button>
             <button
-              style={{
-                background: "#fff", border: "none",
-                padding: "10px 22px", borderRadius: 10,
-                fontWeight: 700, fontSize: 14, cursor: "pointer",
-                color: PRIMARY, fontFamily: FONT,
-                boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
-                display: "flex", alignItems: "center", gap: 8
-              }}
+              style={bannerBtn}
               onClick={() => {/* Export to Excel handler */}}
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -563,19 +508,9 @@ export default function OrderTracking({ role = 'employee' }) {
               </svg>
               Export to Excel
             </button>
-          </div>
-        </div>
-
-        {/* STAT CARDS floating */}
-        <div style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(4, 1fr)",
-          gap: 16,
-          position: "absolute",
-          bottom: -52,
-          left: 32,
-          right: 32,
-        }}>
+        </>}
+      />
+      <StatGrid>
           {statCards.length > 0 ? statCards.map((s, i) => (
             <StatCard key={i} {...s} />
           )) : [1, 2, 3, 4].map(i => (
@@ -588,8 +523,7 @@ export default function OrderTracking({ role = 'employee' }) {
               animation: "ot-shimmer 1.5s infinite"
             }} />
           ))}
-        </div>
-      </div>
+      </StatGrid>
 
       {/* ── MAIN TABLE CARD ── */}
       <div style={{
@@ -766,7 +700,7 @@ export default function OrderTracking({ role = 'employee' }) {
           </div>
         )}
       </div>
-    </div>
+    </Page>
   )
 }
 

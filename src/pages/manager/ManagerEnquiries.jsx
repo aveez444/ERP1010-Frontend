@@ -4,10 +4,10 @@ import api from '../../api/axios'
 import { useServerList, useDebounced, fetchAllRows } from '../../api/useServerList'
 import NewEnquiryModal from '../../components/modals/NewEnquiryModal'
 import Toast from '../../components/Toast'
-import banner from '../../assets/dashboard-banner.png'
 import { printEnquiryReport } from '../../components/PrintEnquiryReport'
 import { exportToPDF } from '../../components/ExportToPDF'
 import { SkeletonRows } from '../../components/PageSkeleton'
+import { Page, PageBanner, StatCard as ErpStatCard, StatGrid } from '../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const BORDER  = '#e2e8f0'
@@ -98,36 +98,7 @@ const STAT_ICONS = {
 }
 
 function StatCard({ label, value, trend, trendLabel, highlight }) {
-  const iconPath = STAT_ICONS[label]
-  return (
-    <div style={{
-      background: '#fff',
-      border: highlight ? '1.5px solid #fca5a5' : `1px solid ${BORDER}`,
-      borderRadius: 12, padding: '16px 20px',
-      display: 'flex', flexDirection: 'column',
-      boxShadow: '0 1px 4px rgba(0,0,0,0.06)',
-    }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-        <span style={{ fontSize: 12.5, fontWeight: 600, color: '#6b7280' }}>{label}</span>
-        <div style={{ width: 32, height: 32, borderRadius: 8, background: `#1e88e515`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          {iconPath && (
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1e88e5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d={iconPath} />
-            </svg>
-          )}
-        </div>
-      </div>
-      <div style={{ fontSize: 28, fontWeight: 700, color: highlight ? '#dc2626' : PRIMARY, letterSpacing: '-0.02em', lineHeight: 1 }}>
-        {value ?? '—'}
-      </div>
-      {trendLabel && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 8, fontSize: 11.5, fontWeight: 600, color: trend === 'up' ? '#16a34a' : '#dc2626' }}>
-          <span style={{ fontSize: 11 }}>{trend === 'up' ? '↑' : '↓'}</span>
-          {trendLabel}
-        </div>
-      )}
-    </div>
-  )
+  return <ErpStatCard label={label} value={typeof value === 'number' ? fmt(value) : value} tone={highlight ? 'bad' : undefined} sub={trendLabel ? <span style={{ color: trend === 'up' ? '#16a34a' : '#dc2626', fontWeight: 600 }}>{trend === 'up' ? '↑' : '↓'} {trendLabel}</span> : undefined} icon={STAT_ICONS[label] && <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={STAT_ICONS[label]} /></svg>} />
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -316,9 +287,8 @@ export default function ManagerEnquiries() {
   ]
 
   return (
-    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
+    <Page>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
         @keyframes spin { to { transform: rotate(360deg) } }
 
         .enq-row { transition: background 0.15s; cursor: pointer; }
@@ -372,23 +342,23 @@ export default function ManagerEnquiries() {
           background: ${PRIMARY} !important; color: #fff !important; border-color: ${PRIMARY} !important;
         }
 
-        thead th {
+        .fin-root thead th {
           background: ${PRIMARY}; color: #e2e8f0;
           font-size: 12px; font-weight: 600;
           text-transform: uppercase; letter-spacing: 0.04em;
           padding: 13px 14px; text-align: left;
           white-space: nowrap; border-right: 1px solid rgba(255,255,255,0.07);
         }
-        thead th:first-child { border-radius: 8px 0 0 0; }
-        thead th:last-child  { border-radius: 0 8px 0 0; border-right: none; }
+        .fin-root thead th:first-child { border-radius: 8px 0 0 0; }
+        .fin-root thead th:last-child  { border-radius: 0 8px 0 0; border-right: none; }
 
-        tbody td {
+        .fin-root tbody td {
           padding: 12px 14px; font-size: 13px; color: #374151;
           border-bottom: 1px solid #f1f5f9; white-space: nowrap;
           border-right: 1px solid #f5f7fa;
         }
-        tbody td:last-child  { border-right: none; }
-        tbody tr:last-child td { border-bottom: none; }
+        .fin-root tbody td:last-child  { border-right: none; }
+        .fin-root tbody tr:last-child td { border-bottom: none; }
         
         .filter-select {
           border: 1.5px solid ${BORDER};
@@ -413,43 +383,13 @@ export default function ManagerEnquiries() {
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
 
       {/* ── BANNER ── */}
-      <div style={{
-        backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
-        backgroundSize: 'cover', backgroundPosition: 'center',
-        borderRadius: 16, padding: '28px 32px 110px',
-        position: 'relative', marginBottom: 72,
-      }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'relative', zIndex: 2 }}>
-          <div>
-            <h1 style={{ color: '#fff', fontSize: 26, margin: '0 0 4px', fontWeight: 700, letterSpacing: '-0.3px' }}>
-              Enquiries ({fmt(stats?.total || matchCount)})
-            </h1>
-            <p style={{ color: 'rgba(255,255,255,0.55)', margin: 0, fontSize: 13 }}>
-              Overview of all enquiries across your team
-            </p>
-          </div>
-          <button
-            onClick={() => setShowModal(true)}
-            style={{
-              background: '#fff', border: 'none',
-              padding: '11px 22px', borderRadius: 10,
-              fontWeight: 700, fontSize: 14, cursor: 'pointer',
-              color: PRIMARY, fontFamily: FONT,
-              boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
-            }}
-          >
-            + New Enquiry
-          </button>
-        </div>
-
-        {/* STAT CARDS */}
-        <div style={{
-          display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 16,
-          position: 'absolute', bottom: -52, left: 32, right: 32,
-        }}>
+      <PageBanner
+        title={<>Enquiries ({fmt(stats?.total || matchCount)})</>}
+        subtitle="Overview of all enquiries across your team"
+      />
+      <StatGrid>
           {statCards.map((s, i) => <StatCard key={i} {...s} />)}
-        </div>
-      </div>
+      </StatGrid>
 
       {/* ── TABLE CARD ── */}
       <div style={{
@@ -754,6 +694,6 @@ export default function ManagerEnquiries() {
       </div>
 
       <NewEnquiryModal open={showModal} onClose={() => setShowModal(false)} onSuccess={msg => { setShowModal(false); setToast(msg); fetchAll(); reloadList() }} />
-    </div>
+    </Page>
   )
 }

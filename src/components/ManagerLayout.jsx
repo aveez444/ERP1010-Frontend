@@ -23,11 +23,11 @@ export default function ManagerLayout() {
   const title = pageTitles[pathname] || 'ApoCorp'
 
   return (
-    <div style={{ display: 'flex', height: '100vh', overflow: 'hidden', background: '#f4f6fb' }}>
+    <div style={{ display: 'flex', height: '100vh', overflow: 'hidden', background: '#f8fafc' }}>
       <Sidebar role="manager" />
       <div style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
         <Navbar pageTitle={title} />
-        <main style={{ flex: 1, overflowY: 'auto', padding: '24px' }}>
+        <main className="erp-main" style={{ flex: 1, overflowY: 'auto', padding: '24px' }}>
           {/* Pages download on first visit; the sidebar and top bar stay put while they load */}
           <Suspense fallback={<PageSkeleton />}>
             <Outlet />

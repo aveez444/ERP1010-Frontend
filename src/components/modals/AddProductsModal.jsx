@@ -29,7 +29,7 @@ const ACCENT   = '#1a7fd4'
 const DANGER   = '#ef4444'
 const SUCCESS  = '#16a34a'
 const WARN     = '#d97706'
-const FONT     = 'Lato, sans-serif'
+const FONT     = "'Inter', 'Segoe UI', sans-serif"
 const BORDER   = '#e5e7eb'
 
 const TAX_OPTIONS = [

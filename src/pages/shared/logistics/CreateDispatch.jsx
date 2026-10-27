@@ -2,6 +2,7 @@
 import { useEffect, useState, useCallback } from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import api from "../../../api/axios"
+import { ModuleEyebrow, Page } from '../../../components/erp/ErpUI'
 
 const PRIMARY = "#122C41"
 const BORDER = "#e2e8f0"
@@ -303,7 +304,7 @@ export default function CreateDispatch({ role = "manager" }) {
   const hasSelections = getTotalQuantity() > 0
 
   return (
-    <div style={{ fontFamily: FONT, background: "#f8fafc", minHeight: "100vh", paddingBottom: 48 }}>
+    <Page>
       <div style={{ maxWidth: 1200, margin: "0 auto", padding: "32px" }}>
         
         {/* Header */}
@@ -314,7 +315,7 @@ export default function CreateDispatch({ role = "manager" }) {
           >
             ← Back to Pending Invoices
           </button>
-          <h1 style={{ margin: 0, fontSize: 24, color: PRIMARY }}>Create New Dispatch</h1>
+          <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin: 0, fontSize: 24, color: PRIMARY }}>Create New Dispatch</h1></div>
           <p style={{ color: "#64748b", marginTop: 8 }}>
             Order: {order?.order_number} • {order?.order_category}
           </p>
@@ -1038,6 +1039,6 @@ export default function CreateDispatch({ role = "manager" }) {
           </div>
         </div>
       </div>
-    </div>
+    </Page>
   )
 }

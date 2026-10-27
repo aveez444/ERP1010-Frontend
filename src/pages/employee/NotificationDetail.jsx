@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import api from '../../api/axios'
+import { ModuleEyebrow, Page } from '../../components/erp/ErpUI'
 
 const PRIMARY = '#1a1a2e'
 const GRAY = '#6c757d'
@@ -110,7 +111,8 @@ export default function NotificationDetail() {
   const isExternalLink = notif.link && (notif.link.startsWith('http://') || notif.link.startsWith('https://') || isValidUrl(notif.link.trim()))
 
   return (
-    <div style={{ fontFamily: 'Inter, system-ui, sans-serif', maxWidth: 720, margin: '0 auto' }}>
+    <Page>
+      <div style={{ maxWidth: 720, margin: '0 auto' }}>
       {/* Back button */}
       <button onClick={() => navigate('/employee/notifications')}
         style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginBottom: 20, background: 'none', border: 'none', cursor: 'pointer', color: GRAY, fontSize: 13, fontWeight: 500, padding: '6px 0' }}>
@@ -137,7 +139,7 @@ export default function NotificationDetail() {
               </span>
             </div>
           </div>
-          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600, color: PRIMARY }}>{notif.title}</h1>
+          <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin: 0, fontSize: 20, fontWeight: 600, color: PRIMARY }}>{notif.title}</h1></div>
         </div>
 
         {/* Body */}
@@ -209,5 +211,6 @@ export default function NotificationDetail() {
         </div>
       </div>
     </div>
+    </Page>
   )
 }

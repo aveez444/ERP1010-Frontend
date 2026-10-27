@@ -2,10 +2,11 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
-import banner from '../../../assets/dashboard-banner.png'
 import { FOLDERS } from './documentConstants'
 import UploadDocumentModal from './UploadDocumentModal'
 import Toast from '../../../components/Toast'
+import { Page, PageBanner } from '../../../components/erp/ErpUI'
+import { bannerBtn } from '../../../components/erp/erpTheme'
 
 const PRIMARY = '#122C41'
 const FONT = "'Inter', 'Segoe UI', sans-serif"
@@ -48,10 +49,8 @@ export default function DocumentsLanding({ role = 'employee' }) {
   const totalDocs = documents.length
 
   return (
-    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh', paddingBottom: 40 }}>
+    <Page>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-        * { box-sizing: border-box; }
 
         .folder-card {
           background: #ffffff;
@@ -119,32 +118,12 @@ export default function DocumentsLanding({ role = 'employee' }) {
       `}</style>
 
       {/* ── BANNER HEADER ── */}
-      <div
-        style={{
-          backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.92), rgba(11,30,45,0.65)), url(${banner})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          borderRadius: 16,
-          padding: '32px 36px',
-          position: 'relative',
-          marginBottom: 28,
-        }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'relative', zIndex: 2 }}>
-          <div>
-            <p style={{ fontSize: 12, fontWeight: 700, letterSpacing: 1.2, color: '#93c5fd', marginBottom: 6, textTransform: 'uppercase' }}>
-              Company Repository
-            </p>
-            <h1 style={{ color: '#fff', fontSize: 28, margin: 0, fontWeight: 700, letterSpacing: '-0.3px' }}>
-              Documents
-            </h1>
-            <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: 14, marginTop: 8, maxWidth: 650, lineHeight: 1.5 }}>
-              Access centralized corporate documents, product literature, commercial terms, and customer support guides.
-            </p>
-          </div>
-
-          <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 12 }}>
-            <span
+      <PageBanner
+        eyebrow="Company Repository"
+        title="Documents"
+        subtitle="Access centralized corporate documents, product literature, commercial terms, and customer support guides."
+        actions={<>
+          <span
               style={{
                 background: 'rgba(255,255,255,0.15)',
                 color: '#fff',
@@ -161,21 +140,7 @@ export default function DocumentsLanding({ role = 'employee' }) {
 
             <button
               onClick={() => setUploadOpen(true)}
-              style={{
-                background: '#ffffff',
-                color: PRIMARY,
-                border: 'none',
-                padding: '10px 20px',
-                borderRadius: 10,
-                fontSize: 13.5,
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-                boxShadow: '0 4px 14px rgba(0,0,0,0.15)',
-                transition: 'all 0.15s',
-              }}
+              style={bannerBtn}
               onMouseEnter={(e) => {
                 e.currentTarget.style.transform = 'translateY(-1px)'
                 e.currentTarget.style.boxShadow = '0 6px 20px rgba(0,0,0,0.2)'
@@ -190,9 +155,8 @@ export default function DocumentsLanding({ role = 'employee' }) {
               </svg>
               Upload Document
             </button>
-          </div>
-        </div>
-      </div>
+        </>}
+      />
 
       {/* ── FOLDER TILES GRID ── */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(420px, 1fr))', gap: 24 }}>
@@ -317,6 +281,6 @@ export default function DocumentsLanding({ role = 'employee' }) {
           fetchDocs()
         }}
       />
-    </div>
+    </Page>
   )
 }

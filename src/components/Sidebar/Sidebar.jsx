@@ -4,7 +4,10 @@ import { useAuth } from '../../auth/AuthContext'
 import apoCorpLogo from '../../assets/apoCorp-logo.png'
 import { buildFinanceNav } from '../../pages/shared/finance/financeNav'
 import { loadAccess } from '../../pages/shared/finance/financeCore'
+import { buildHrNav } from '../../pages/shared/hr/hrNav'
+import { hrNavState, loadHrMe } from '../../pages/shared/hr/hrSession'
 import { preloadPath } from '../../routing/preload'
+import ErpCommandPalette from '../erp/ErpCommandPalette'
 
 /* ─────────────────────────────────────────────
    SVG ICONS
@@ -204,7 +207,7 @@ const Icons = {
    Nav items themselves can also have `children` (sub-dropdown).
 ───────────────────────────────────────────── */
 
-const buildNavModules = (role) => {
+const buildNavModules = (role, hrMe) => {
   const r = role === 'manager' ? 'manager' : 'employee'
 
   const salesAndMarketing = {
@@ -248,14 +251,9 @@ const buildNavModules = (role) => {
       { label: 'Short Supplies', path: `/${r}/logistics/short-supplies`, icon: Icons.backOrder },
       { label: 'Order Tracking', path: `/${r}/logistics/order-tracking`, icon: Icons.orderTracking },
       { label: 'Order Logistics', path: `/${r}/logistics/order-logistics`, icon: Icons.orderLogistics },
-      {
-        label: 'Reports',
-        icon: Icons.reports,
-        children: [
-          { label: 'Reports', path: `/${r}/reports/custom` },
-          { label: 'Logistics Reports', path: `/${r}/logistics/reports/logistics` },
-        ],
-      },
+      // "Logistics Reports" used to point at a page that does not exist (it sent people to the login screen);
+      // the report builder has the Logistics fields, so the module links there.
+      { label: 'Reports', path: `/${r}/reports/custom`, icon: Icons.reports },
     ],
   }
 
@@ -309,6 +307,7 @@ const buildNavModules = (role) => {
     moduleLabel: 'Projects',
     modulePath: `/${r}/projects`,
     items: [
+      { label: 'Dashboard', path: `/${r}/projects/dashboard`, icon: Icons.dashboard },
       { label: 'Project List', path: `/${r}/projects/list`, icon: Icons.projects },
     ],
   }
@@ -490,12 +489,17 @@ const buildNavModules = (role) => {
 
   const finance = buildFinanceNav(r)
 
+  // ── HR & PEOPLE (V1) — menu filtered by the person's HR role, like Finance ──
+  const hrItems = hrMe ? buildHrNav(hrNavState(hrMe, r)) : []
+  const hrPeople = { moduleLabel: 'HR & People', modulePath: `/${r}/hr`, items: hrItems }
+
   // Build the modules array based on role
   const modules = [
     salesAndMarketing,
     logistics,
     customerSupport,
     finance,
+    hrPeople,
     vendors,
     engineering,
     purchase,
@@ -507,8 +511,8 @@ const buildNavModules = (role) => {
 
   // Manager-only modules
   if (role === 'manager') {
-    modules.splice(5, 0, projects) // Insert after engineering
-    modules.splice(6, 0, mrp) // Insert after projects
+    modules.splice(6, 0, projects) // after Vendors (HR & People sits before Vendors)
+    modules.splice(7, 0, mrp) // after Projects
   }
 
   return modules
@@ -564,7 +568,17 @@ export default function Sidebar({ role = 'employee' }) {
     return () => { alive = false }
   }, [])
 
-  const navModules = buildNavModules(role).filter(m => hasFinance || m.moduleLabel !== 'Finance & Accounts')
+  // HR & People: every ERP login has at least self-service HR; the menu waits for the HR role
+  const [hrMe, setHrMe] = useState(null)
+  useEffect(() => {
+    let alive = true
+    loadHrMe().then(me => { if (alive) setHrMe(me) }).catch(() => {})
+    return () => { alive = false }
+  }, [])
+
+  const navModules = buildNavModules(role, hrMe)
+    .filter(m => hasFinance || m.moduleLabel !== 'Finance & Accounts')
+    .filter(m => m.items.length > 0)
 
   const isPathMatch = (currentPath, targetPath) => {
     if (!targetPath) return false
@@ -603,7 +617,7 @@ export default function Sidebar({ role = 'employee' }) {
         return { [activeModule.moduleLabel]: true }
       })
     }
-  }, [location.pathname])
+  }, [location.pathname, hrMe])   // hrMe: the HR menu arrives a moment after the first render
 
   // Auto-expand groups based on current route
   useEffect(() => {
@@ -625,7 +639,7 @@ export default function Sidebar({ role = 'employee' }) {
     if (changed) {
       setOpenGroups(newOpenGroups)
     }
-  }, [location.pathname])
+  }, [location.pathname, hrMe])   // hrMe: the HR menu arrives a moment after the first render
 
   const handleLogout = async () => {
     await logout()
@@ -704,6 +718,7 @@ export default function Sidebar({ role = 'employee' }) {
                   <NavLink
                     key={child.path}
                     to={child.path}
+                    end={item.children.some(o => o !== child && o.path.startsWith(child.path + '/'))}
                     style={({ isActive }) => ({
                       display: 'flex', alignItems: 'center', gap: 8,
                       padding: '7px 10px 7px 36px',
@@ -784,6 +799,9 @@ export default function Sidebar({ role = 'employee' }) {
       flexShrink: 0,
       borderRight: '1px solid rgba(255,255,255,0.05)',
     }}>
+
+      {/* Ctrl+K anywhere in the ERP: jump to any page of this menu */}
+      <ErpCommandPalette modules={navModules} />
 
       {/* Logo */}
       <div style={{
@@ -872,8 +890,28 @@ export default function Sidebar({ role = 'employee' }) {
         })}
       </nav>
 
-      {/* Logout */}
+      {/* Security (two-step sign-in, password) + Logout */}
       <div style={{ padding: '8px 8px 16px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+        <NavLink
+          to={`/${role === 'manager' ? 'manager' : 'employee'}/security`}
+          title={collapsed ? 'Security & sign-in' : undefined}
+          onMouseEnter={() => preloadPath(`/${role === 'manager' ? 'manager' : 'employee'}/security`)}
+          style={({ isActive }) => ({
+            display: 'flex', alignItems: 'center', gap: 10,
+            padding: collapsed ? '10px 0' : '9px 10px',
+            justifyContent: collapsed ? 'center' : 'flex-start',
+            borderRadius: 8, textDecoration: 'none', marginBottom: 2,
+            color: isActive ? '#fff' : 'rgba(255,255,255,0.35)',
+            background: isActive ? 'rgba(255,255,255,0.09)' : 'transparent',
+            fontSize: '0.82rem', transition: 'all 0.15s',
+          })}
+        >
+          <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8} style={{ flexShrink: 0 }}>
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M9 12l2 2 4-4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          {!collapsed && <span>Security &amp; sign-in</span>}
+        </NavLink>
         <button
           onClick={handleLogout}
           title={collapsed ? 'Logout' : undefined}

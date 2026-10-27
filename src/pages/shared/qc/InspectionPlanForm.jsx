@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import api from '../../../api/axios'
+import { ModuleEyebrow, Page } from '../../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -207,7 +208,7 @@ export default function InspectionPlanForm({ role = 'manager' }) {
   }
 
   return (
-    <div style={{ padding: '24px 30px', fontFamily: FONT, color: '#1e293b', minHeight: '100vh', background: '#f8fafc' }}>
+    <Page>
       {/* ── BREADCRUMB ── */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
         <button
@@ -241,9 +242,9 @@ export default function InspectionPlanForm({ role = 'manager' }) {
             boxShadow: '0 1px 4px rgba(0,0,0,0.04)',
           }}
         >
-          <h1 style={{ margin: '0 0 6px', fontSize: 20, fontWeight: 700, color: PRIMARY }}>
+          <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin: '0 0 6px', fontSize: 20, fontWeight: 700, color: PRIMARY }}>
             {isEdit ? 'Edit Inspection Plan' : 'New Inspection Plan'}
-          </h1>
+          </h1></div>
           <p style={{ margin: '0 0 18px', fontSize: 13, color: '#64748b' }}>
             Define the inspection scope, sampling rule, and default parameter checklist.
           </p>
@@ -597,6 +598,6 @@ export default function InspectionPlanForm({ role = 'manager' }) {
           </button>
         </div>
       </form>
-    </div>
+    </Page>
   )
 }

@@ -7,6 +7,7 @@ import Toast from '../../components/Toast'
 import EditQuoteModal from '../../components/modals/EditQuoteModal'
 import QuotationPDFPanel from '../../components/QuotationPDFPanel'
 import { printQuotationDetail } from '../../components/PrintQuotationDetail'
+import { Page } from '../../components/erp/ErpUI'
 
 // ─── Status maps ──────────────────────────────────────────────────────────────
 const REVIEW_COLORS = {
@@ -40,7 +41,7 @@ function FlagIcon({ active, color, size = 18 }) {
 function Badge({ status, map }) {
   const s = map[status] || { bg: '#f3f4f6', color: '#6b7280', dot: '#9ca3af', label: status }
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: s.bg, color: s.color, padding: '5px 14px', borderRadius: 20, fontSize: '12px', fontWeight: 600, fontFamily: 'Lato, sans-serif', border: `1px solid ${s.dot}44` }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: s.bg, color: s.color, padding: '5px 14px', borderRadius: 20, fontSize: '12px', fontWeight: 600, fontFamily: "'Inter', 'Segoe UI', sans-serif", border: `1px solid ${s.dot}44` }}>
       <span style={{ width: 6, height: 6, borderRadius: '50%', background: s.dot }} />
       {s.label}
     </span>
@@ -50,8 +51,8 @@ function Badge({ status, map }) {
 function InfoRow({ label, value }) {
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 4, marginBottom: 10 }}>
-      <span style={{ fontSize: '13px', color: '#6b7280', fontFamily: 'Lato, sans-serif', minWidth: 120 }}>{label} :</span>
-      <span style={{ fontSize: '13px', fontWeight: 600, color: '#232323', fontFamily: 'Lato, sans-serif', wordBreak: 'break-word' }}>{value || '—'}</span>
+      <span style={{ fontSize: '13px', color: '#6b7280', fontFamily: "'Inter', 'Segoe UI', sans-serif", minWidth: 120 }}>{label} :</span>
+      <span style={{ fontSize: '13px', fontWeight: 600, color: '#232323', fontFamily: "'Inter', 'Segoe UI', sans-serif", wordBreak: 'break-word' }}>{value || '—'}</span>
     </div>
   )
 }
@@ -59,7 +60,7 @@ function InfoRow({ label, value }) {
 function Card({ title, children, noPadding = false }) {
   return (
     <div style={{ background: '#fff', borderRadius: 10, border: '1px solid #e5e7eb', overflow: 'hidden' }}>
-      <div style={{ fontSize: '15px', fontWeight: 700, color: '#122C41', fontFamily: 'Lato, sans-serif', padding: '16px 20px', background: '#fafafa', borderBottom: '1px solid #e5e7eb' }}>{title}</div>
+      <div style={{ fontSize: '15px', fontWeight: 700, color: '#122C41', fontFamily: "'Inter', 'Segoe UI', sans-serif", padding: '16px 20px', background: '#fafafa', borderBottom: '1px solid #e5e7eb' }}>{title}</div>
       <div style={{ padding: noPadding ? 0 : '16px 20px' }}>
         {children}
       </div>
@@ -90,8 +91,8 @@ function FilesGrid({ attachments }) {
                 <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="#122C41" strokeWidth={2}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: '13px', fontWeight: 600, color: '#374151', fontFamily: 'Lato, sans-serif', wordBreak: 'break-all' }}>{filename}</div>
-                <div style={{ fontSize: '11px', color: '#9ca3af', fontFamily: 'Lato, sans-serif' }}>{[sizeMb, ext + ' File'].filter(Boolean).join(' – ')}</div>
+                <div style={{ fontSize: '13px', fontWeight: 600, color: '#374151', fontFamily: "'Inter', 'Segoe UI', sans-serif", wordBreak: 'break-all' }}>{filename}</div>
+                <div style={{ fontSize: '11px', color: '#9ca3af', fontFamily: "'Inter', 'Segoe UI', sans-serif" }}>{[sizeMb, ext + ' File'].filter(Boolean).join(' – ')}</div>
               </div>
             </div>
             <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
@@ -118,7 +119,7 @@ function CommercialTermsCard({ terms }) {
 
   return (
     <Card title="Commercial Terms & Conditions">
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 24, fontFamily: 'Lato, sans-serif' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 24, fontFamily: "'Inter', 'Segoe UI', sans-serif" }}>
         
         {/* Row 1: Core Pricing Terms */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '16px 20px' }}>
@@ -311,7 +312,7 @@ function ProposalIndexCard({ index }) {
   if (!index) return null
   return (
     <Card title="Proposal Index">
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 12, fontFamily: 'Lato, sans-serif' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 12, fontFamily: "'Inter', 'Segoe UI', sans-serif" }}>
         {Object.entries(index).map(([key, val]) => (
           <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', border: '1px solid #e5e7eb', borderRadius: 8, background: val ? '#f0fdf4' : '#fafafa', borderColor: val ? '#bcf0da' : '#e5e7eb' }}>
             <div style={{ width: 20, height: 20, borderRadius: '50%', background: val ? '#22c55e' : '#e5e7eb', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -332,7 +333,7 @@ function CoveringLetterCard({ quotation }) {
   if (!show) return null
   return (
     <Card title="Covering Letter">
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, fontSize: '13.5px', color: '#232323', fontFamily: 'Lato, sans-serif', padding: '10px 6px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, fontSize: '13.5px', color: '#232323', fontFamily: "'Inter', 'Segoe UI', sans-serif", padding: '10px 6px' }}>
         <div><span style={{ color: '#6b7280', fontSize: '11px', fontWeight: 600, textTransform: 'uppercase' }}>To</span><div style={{ fontWeight: 600, marginTop: 4 }}>{quotation.covering_letter_to || '—'}</div></div>
         <div><span style={{ color: '#6b7280', fontSize: '11px', fontWeight: 600, textTransform: 'uppercase' }}>Subject</span><div style={{ fontWeight: 600, marginTop: 4 }}>{quotation.covering_letter_subject || '—'}</div></div>
         <hr style={{ border: 'none', borderTop: '1px solid #f3f4f6', margin: '4px 0' }} />
@@ -539,7 +540,7 @@ function QuotationDocumentsCard({ docs }) {
                 </div>
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{category}</div>
-                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#122C41', fontFamily: 'Lato, sans-serif', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 180 }} title={displayName}>
+                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#122C41', fontFamily: "'Inter', 'Segoe UI', sans-serif", overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 180 }} title={displayName}>
                     {displayName}
                   </div>
                 </div>
@@ -569,11 +570,11 @@ function FollowUpsCard({ followUps }) {
         {followUps.map((fu, idx) => (
           <div key={idx} style={{ border: '1px solid #e5e7eb', borderRadius: 10, padding: '14px 16px', background: idx % 2 === 0 ? '#fafafa' : '#fff' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, paddingBottom: 6, borderBottom: '1px solid #e5e7eb' }}>
-              <span style={{ fontSize: '13px', fontWeight: 700, color: '#122C41', fontFamily: 'Lato, sans-serif' }}>
+              <span style={{ fontSize: '13px', fontWeight: 700, color: '#122C41', fontFamily: "'Inter', 'Segoe UI', sans-serif" }}>
                 Follow Up #{idx + 1}
               </span>
               {fu.created_at && (
-                <span style={{ fontSize: '11px', color: '#9ca3af', fontFamily: 'Lato, sans-serif' }}>
+                <span style={{ fontSize: '11px', color: '#9ca3af', fontFamily: "'Inter', 'Segoe UI', sans-serif" }}>
                   Created: {new Date(fu.created_at).toLocaleDateString()}
                 </span>
               )}
@@ -612,7 +613,7 @@ function ProductsTable({ items, totalAmount, taxAmount, grandTotal, currency = '
         fontSize: '15px', 
         fontWeight: 700, 
         color: '#122C41', 
-        fontFamily: 'Lato, sans-serif', 
+        fontFamily: "'Inter', 'Segoe UI', sans-serif", 
         marginBottom: 16,
         paddingBottom: 8,
         borderBottom: '2px solid #e5e7eb'
@@ -630,7 +631,7 @@ function ProductsTable({ items, totalAmount, taxAmount, grandTotal, currency = '
           borderCollapse: 'collapse', 
           minWidth: 1100, 
           fontSize: '12px',
-          fontFamily: 'Lato, sans-serif'
+          fontFamily: "'Inter', 'Segoe UI', sans-serif"
         }}>
           <thead>
             <tr style={{ background: '#122C41' }}>
@@ -1139,7 +1140,7 @@ export default function ManagerQuotationExternalDetail() {
     : null
 
   if (loading) return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 300, color: '#9ca3af', fontFamily: 'Lato, sans-serif', gap: 12 }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 300, color: '#9ca3af', fontFamily: "'Inter', 'Segoe UI', sans-serif", gap: 12 }}>
       <div style={{ width: 18, height: 18, border: '2px solid #e2e8f0', borderTopColor: '#122C41', borderRadius: '50%', animation: 'spin .8s linear infinite' }} />
       Loading…
     </div>
@@ -1242,7 +1243,8 @@ export default function ManagerQuotationExternalDetail() {
   const priority = quotation.enquiry_priority || 'MEDIUM'
 
   return (
-    <div style={{ fontFamily: 'Lato, sans-serif', padding: '20px 0', maxWidth: 1400, margin: '0 auto' }}>
+    <Page>
+      <div style={{ maxWidth: 1400, margin: '0 auto' }}>
      <style>{`
         @keyframes spin { to { transform: rotate(360deg); } }
         
@@ -1372,7 +1374,7 @@ export default function ManagerQuotationExternalDetail() {
                   background: 'none',
                   border: 'none',
                   cursor: 'pointer',
-                  fontFamily: 'Lato, sans-serif',
+                  fontFamily: "'Inter', 'Segoe UI', sans-serif",
                   fontSize: '14px',
                   fontWeight: activeTab === key ? 700 : 500,
                   color: activeTab === key ? '#122C41' : '#6b7280',
@@ -1685,7 +1687,7 @@ export default function ManagerQuotationExternalDetail() {
                   border: '1px solid #D1D5DB',
                   borderRadius: 8,
                   fontSize: '13px',
-                  fontFamily: 'Lato, sans-serif',
+                  fontFamily: "'Inter', 'Segoe UI', sans-serif",
                   background: '#fff',
                 }}
               >
@@ -1708,7 +1710,7 @@ export default function ManagerQuotationExternalDetail() {
                   fontSize: '13px',
                   fontWeight: 600,
                   cursor: 'pointer',
-                  fontFamily: 'Lato, sans-serif'
+                  fontFamily: "'Inter', 'Segoe UI', sans-serif"
                 }}
               >
                 {savingAssign ? 'Assigning...' : 'Confirm Assignment'}
@@ -1824,7 +1826,7 @@ export default function ManagerQuotationExternalDetail() {
             overflowY: 'auto'
           }}>
             <div style={{ padding: '22px 28px 16px', borderBottom: '1px solid #f0f0f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={{ fontWeight: 700, fontSize: '18px', color: '#122C41', fontFamily: 'Lato, sans-serif' }}>Purchase Order Details</span>
+              <span style={{ fontWeight: 700, fontSize: '18px', color: '#122C41', fontFamily: "'Inter', 'Segoe UI', sans-serif" }}>Purchase Order Details</span>
               <button onClick={() => setShowPOModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9ca3af' }}>
                 <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path d="M18 6L6 18M6 6l12 12" strokeLinecap="round"/></svg>
               </button>
@@ -1832,46 +1834,46 @@ export default function ManagerQuotationExternalDetail() {
             <div style={{ padding: '24px 28px', display: 'flex', flexDirection: 'column', gap: 22 }}>
               {/* Quotation Number - Read Only */}
               <div>
-                <div style={{ fontSize: '13px', fontWeight: 600, color: '#374151', fontFamily: 'Lato, sans-serif', marginBottom: 8 }}>Quotation Number</div>
+                <div style={{ fontSize: '13px', fontWeight: 600, color: '#374151', fontFamily: "'Inter', 'Segoe UI', sans-serif", marginBottom: 8 }}>Quotation Number</div>
                 <div style={{ position: 'relative' }}>
-                  <span style={{ position: 'absolute', top: -9, left: 10, background: '#f9fafb', padding: '0 4px', fontSize: '11px', color: '#6b7280', fontFamily: 'Lato, sans-serif', zIndex: 1 }}>Quotation Number</span>
+                  <span style={{ position: 'absolute', top: -9, left: 10, background: '#f9fafb', padding: '0 4px', fontSize: '11px', color: '#6b7280', fontFamily: "'Inter', 'Segoe UI', sans-serif", zIndex: 1 }}>Quotation Number</span>
                   <input readOnly value={quotation.quotation_number}
-                    style={{ width: '100%', padding: '11px 14px', border: '2px solid #122C41', borderRadius: 7, fontSize: '14px', fontWeight: 600, fontFamily: 'Lato, sans-serif', color: '#122C41', background: '#f9fafb', outline: 'none', boxSizing: 'border-box' }} />
+                    style={{ width: '100%', padding: '11px 14px', border: '2px solid #122C41', borderRadius: 7, fontSize: '14px', fontWeight: 600, fontFamily: "'Inter', 'Segoe UI', sans-serif", color: '#122C41', background: '#f9fafb', outline: 'none', boxSizing: 'border-box' }} />
                 </div>
               </div>
               
               {/* PO Number - Editable */}
               <div>
-                <div style={{ fontSize: '13px', fontWeight: 600, color: '#374151', fontFamily: 'Lato, sans-serif', marginBottom: 8 }}>PO Number *</div>
+                <div style={{ fontSize: '13px', fontWeight: 600, color: '#374151', fontFamily: "'Inter', 'Segoe UI', sans-serif", marginBottom: 8 }}>PO Number *</div>
                 <div style={{ position: 'relative' }}>
-                  <span style={{ position: 'absolute', top: -9, left: 10, background: '#fff', padding: '0 4px', fontSize: '11px', color: '#6b7280', fontFamily: 'Lato, sans-serif', zIndex: 1 }}>Purchase Order Number</span>
+                  <span style={{ position: 'absolute', top: -9, left: 10, background: '#fff', padding: '0 4px', fontSize: '11px', color: '#6b7280', fontFamily: "'Inter', 'Segoe UI', sans-serif", zIndex: 1 }}>Purchase Order Number</span>
                   <input
                     type="text"
                     value={poNumber}
                     onChange={e => setPoNumber(e.target.value)}
                     placeholder="Enter Purchase Order Number"
-                    style={{ width: '100%', padding: '11px 14px', border: '1px solid #d1d5db', borderRadius: 7, fontSize: '13px', fontFamily: 'Lato, sans-serif', outline: 'none', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '11px 14px', border: '1px solid #d1d5db', borderRadius: 7, fontSize: '13px', fontFamily: "'Inter', 'Segoe UI', sans-serif", outline: 'none', boxSizing: 'border-box' }}
                   />
                 </div>
               </div>
               
               {/* PO Date */}
               <div>
-                <div style={{ fontSize: '13px', fontWeight: 600, color: '#374151', fontFamily: 'Lato, sans-serif', marginBottom: 8 }}>PO Date</div>
+                <div style={{ fontSize: '13px', fontWeight: 600, color: '#374151', fontFamily: "'Inter', 'Segoe UI', sans-serif", marginBottom: 8 }}>PO Date</div>
                 <div style={{ position: 'relative' }}>
-                  <span style={{ position: 'absolute', top: -9, left: 10, background: '#fff', padding: '0 4px', fontSize: '11px', color: '#6b7280', fontFamily: 'Lato, sans-serif', zIndex: 1 }}>Purchase Order Date</span>
+                  <span style={{ position: 'absolute', top: -9, left: 10, background: '#fff', padding: '0 4px', fontSize: '11px', color: '#6b7280', fontFamily: "'Inter', 'Segoe UI', sans-serif", zIndex: 1 }}>Purchase Order Date</span>
                   <input
                     type="date"
                     value={poDate}
                     onChange={e => setPoDate(e.target.value)}
-                    style={{ width: '100%', padding: '11px 14px', border: '1px solid #d1d5db', borderRadius: 7, fontSize: '13px', fontFamily: 'Lato, sans-serif', outline: 'none', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '11px 14px', border: '1px solid #d1d5db', borderRadius: 7, fontSize: '13px', fontFamily: "'Inter', 'Segoe UI', sans-serif", outline: 'none', boxSizing: 'border-box' }}
                   />
                 </div>
               </div>
 
               {/* ── PO File Attachment ── */}
               <div>
-                <div style={{ fontSize: '13px', fontWeight: 600, color: '#374151', fontFamily: 'Lato, sans-serif', marginBottom: 8 }}>
+                <div style={{ fontSize: '13px', fontWeight: 600, color: '#374151', fontFamily: "'Inter', 'Segoe UI', sans-serif", marginBottom: 8 }}>
                   PO File Attachment
                 </div>
                 
@@ -1964,7 +1966,7 @@ export default function ManagerQuotationExternalDetail() {
                             fontSize: '12px',
                             fontWeight: 600,
                             cursor: poFileUploading ? 'not-allowed' : 'pointer',
-                            fontFamily: 'Lato, sans-serif'
+                            fontFamily: "'Inter', 'Segoe UI', sans-serif"
                           }}
                         >
                           {poFileUploading ? 'Uploading...' : 'Upload'}
@@ -1980,7 +1982,7 @@ export default function ManagerQuotationExternalDetail() {
                             fontSize: '12px',
                             fontWeight: 600,
                             cursor: 'pointer',
-                            fontFamily: 'Lato, sans-serif'
+                            fontFamily: "'Inter', 'Segoe UI', sans-serif"
                           }}
                         >
                           Cancel
@@ -2035,7 +2037,7 @@ export default function ManagerQuotationExternalDetail() {
 
             <div style={{ padding: '16px 28px', borderTop: '1px solid #f0f0f0' }}>
               {oaBlockMsg && (
-                <div style={{ marginBottom: 12, padding: '10px 14px', background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: 7, fontSize: '13px', color: '#b91c1c', fontFamily: 'Lato, sans-serif', display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{ marginBottom: 12, padding: '10px 14px', background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: 7, fontSize: '13px', color: '#b91c1c', fontFamily: "'Inter', 'Segoe UI', sans-serif", display: 'flex', alignItems: 'center', gap: 8 }}>
                   <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
                   {oaBlockMsg}
                 </div>
@@ -2121,9 +2123,10 @@ export default function ManagerQuotationExternalDetail() {
 
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
     </div>
+    </Page>
   )
 }
 
-const outlineBtn = { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 16px', border: '1px solid #d1d5db', borderRadius: 7, background: '#fff', fontSize: '13px', fontWeight: 600, cursor: 'pointer', color: '#374151', fontFamily: 'Lato, sans-serif' }
-const primaryBtn = { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 16px', border: 'none', borderRadius: 7, background: '#122C41', fontSize: '13px', fontWeight: 600, cursor: 'pointer', color: '#fff', fontFamily: 'Lato, sans-serif' }
-const smallBtn = { width: '100%', padding: '8px 12px', border: '1px solid', borderRadius: 6, fontSize: '12px', fontWeight: 500, cursor: 'pointer', background: '#fff', fontFamily: 'Lato, sans-serif' }
+const outlineBtn = { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 16px', border: '1px solid #d1d5db', borderRadius: 7, background: '#fff', fontSize: '13px', fontWeight: 600, cursor: 'pointer', color: '#374151', fontFamily: "'Inter', 'Segoe UI', sans-serif" }
+const primaryBtn = { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 16px', border: 'none', borderRadius: 7, background: '#122C41', fontSize: '13px', fontWeight: 600, cursor: 'pointer', color: '#fff', fontFamily: "'Inter', 'Segoe UI', sans-serif" }
+const smallBtn = { width: '100%', padding: '8px 12px', border: '1px solid', borderRadius: 6, fontSize: '12px', fontWeight: 500, cursor: 'pointer', background: '#fff', fontFamily: "'Inter', 'Segoe UI', sans-serif" }

@@ -6,7 +6,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap');
 
 .ed-wrapper {
-  --bg: #F5F7FA;
+  --bg: #F8FAFC;              /* Finance page background */
   --surface: #FFFFFF;
   --panel-dark: #0B1E2D;
   --ink: #122C41;
@@ -33,10 +33,10 @@
 }
 
 /* ─── BANNER ─── */
-.ed-banner {
+.ed-banner {                  /* same banner as Finance (components/erp/ErpUI.jsx PageBanner) */
   border-radius: 16px;
-  padding: 28px 32px;
-  min-height: 140px;
+  padding: 26px 30px;
+  min-height: 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -46,18 +46,19 @@
 }
 
 .ed-banner-eyebrow {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
-  letter-spacing: 1.5px;
+  letter-spacing: 1px;
   text-transform: uppercase;
-  color: var(--accent-2);
-  margin-bottom: 6px;
+  color: rgba(255, 255, 255, 0.65);
+  margin-bottom: 5px;
 }
 
 .ed-banner-title {
   font-family: var(--font-display);
-  font-size: 28px;
+  font-size: 25px;
   font-weight: 700;
+  letter-spacing: -0.3px;
 }
 
 .ed-banner-range {
@@ -155,7 +156,7 @@
 
 /* ─── KPI GRID ─── */
 .ed-hero .ed-banner {
-  padding-bottom: 34px;
+  padding-bottom: 26px;
 }
 
 .ed-kpi-grid {
@@ -165,14 +166,14 @@
   gap: 14px;
 }
 
-.ed-kpi-overlap {
+.ed-kpi-overlap {               /* tiles sit under the banner, like Finance */
   position: relative;
-  margin-top: -20px;
+  margin-top: 20px;
   z-index: 3;
 }
 
 .ed-kpi-overlap .ed-kpi-card {
-  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
 }
 
 .ed-kpi-overlap .ed-kpi-card:hover {

@@ -3,22 +3,15 @@ import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { DonutRing, GradientBars, Legend } from '../../../components/charts'
 import api from '../../../api/axios'
-import banner from '../../../assets/dashboard-banner.png'
+import { Page, PageBanner, StatGrid } from '../../../components/erp/ErpUI'
+import { bannerBtn } from '../../../components/erp/erpTheme'
+import { StatCard as ErpStatCard } from '../../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
 
 function StatCard({ label, value, subtext, highlight = false }) {
-  return (
-    <div style={{
-      background: '#fff', border: `1px solid ${BORDER}`, borderRadius: 12,
-      padding: '20px 22px', boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
-    }}>
-      <p style={{ margin: 0, fontSize: 12, color: '#64748b', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.04em' }}>{label}</p>
-      <h2 style={{ margin: '6px 0 0', fontSize: 30, fontWeight: 700, color: highlight ? '#dc2626' : PRIMARY, letterSpacing: '-0.5px' }}>{value}</h2>
-      {subtext && <p style={{ margin: '4px 0 0', fontSize: 11.5, color: highlight ? '#dc2626' : '#64748b', fontWeight: 500 }}>{subtext}</p>}
-    </div>
-  )
+  return <ErpStatCard label={label} value={value} sub={subtext} tone={highlight ? 'bad' : undefined} />
 }
 const BORDER = '#e2e8f0'
 const FONT = "'Inter', 'Segoe UI', sans-serif"
@@ -99,65 +92,23 @@ export default function QCAnalytics({ role = 'manager' }) {
   ].filter((d) => d.value > 0)
 
   return (
-    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
-      <div style={{ maxWidth: 1320, margin: '0 auto', padding: '24px 20px 60px' }}>
+    <Page>
 
         {/* ── BANNER ── */}
-        <div style={{
-          backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          borderRadius: 16,
-          padding: '28px 32px 105px',
-          position: 'relative',
-          marginBottom: 72,
-        }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'relative', zIndex: 2 }}>
-            <div>
-              <p style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1, color: 'rgba(255,255,255,.65)', margin: '0 0 6px', textTransform: 'uppercase' }}>
-                Quality Intelligence
-              </p>
-              <h1 style={{ color: '#fff', fontSize: 26, margin: 0, fontWeight: 700, letterSpacing: '-0.3px' }}>
-                Quality Control Analytics
-              </h1>
-              <p style={{ color: 'rgba(255,255,255,.8)', fontSize: 14, margin: '6px 0 0' }}>
-                Executive metrics on vendor rejection rates, defect frequencies, NCR resolution aging, and weekly throughput
-              </p>
-            </div>
-            <div style={{ display: 'flex', gap: 10 }}>
-              <button
+        <PageBanner
+          eyebrow="Quality Intelligence"
+          title="Quality Control Analytics"
+          subtitle="Executive metrics on vendor rejection rates, defect frequencies, NCR resolution aging, and weekly throughput"
+          actions={<>
+            <button
                 onClick={() => navigate(`/${role}/qc/inspections`)}
-                style={{
-                  background: '#fff',
-                  border: 'none',
-                  padding: '10px 22px',
-                  borderRadius: 9,
-                  fontWeight: 700,
-                  fontSize: 13.5,
-                  cursor: 'pointer',
-                  color: PRIMARY,
-                  fontFamily: FONT,
-                  boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                }}
+                style={bannerBtn}
               >
                 <Icon d={ic.shieldCheck} size={15} color={PRIMARY} /> QC Inspections
               </button>
-            </div>
-          </div>
-
-          {/* ── STAT CARDS ── */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(4, 1fr)',
-            gap: 16,
-            position: 'absolute',
-            bottom: -50,
-            left: 32,
-            right: 32,
-          }}>
+          </>}
+        />
+        <StatGrid>
             <StatCard
               label="8-Week Total Inspected"
               value={totalThroughput}
@@ -179,8 +130,7 @@ export default function QCAnalytics({ role = 'manager' }) {
               value={vendorList.length}
               subtext="With inward QC history"
             />
-          </div>
-        </div>
+        </StatGrid>
 
       {/* ── FILTER BAR ── */}
       <div
@@ -436,8 +386,7 @@ export default function QCAnalytics({ role = 'manager' }) {
           </div>
         </>
       )}
-      </div>
-    </div>
+    </Page>
   )
 }
 

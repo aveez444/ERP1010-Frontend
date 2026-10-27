@@ -9,9 +9,11 @@ import PageSkeleton from './components/PageSkeleton'
 import Login from './pages/Login'
 const ForgotPassword = lazyPage(() => import('./pages/ForgotPassword'))
 const ResetPassword = lazyPage(() => import('./pages/ResetPassword'))
+const SecuritySettings = lazyPage(() => import('./pages/shared/SecuritySettings'))
 import EmployeeLayout from './components/EmployeeLayout'
 import ManagerLayout from './components/ManagerLayout'
 import financeRoutes from './pages/shared/finance/financeRoutes'
+import hrRoutes from './pages/shared/hr/hrRoutes'
 // Module dashboards (chart kit)
 const PurchaseDashboard = lazyPage(() => import('./pages/shared/purchase/PurchaseDashboard'))
 const InventoryDashboard = lazyPage(() => import('./pages/shared/inventory/InventoryDashboard'))
@@ -31,7 +33,6 @@ const EnquiryDetail = lazyPage(() => import('./pages/employee/EnquiryDetail'))
 const Quotations = lazyPage(() => import('./pages/employee/Quotations'))
 const QuotationDetail = lazyPage(() => import('./pages/employee/QuotationDetail'))
 const QuotationExternalDetail = lazyPage(() => import('./pages/employee/QuotationExternalDetail'))
-const QuotationDataList = lazyPage(() => import('./pages/employee/QuotationDataList'))
 const OAList = lazyPage(() => import('./pages/employee/Oalist'))
 const OADetail = lazyPage(() => import('./pages/employee/Oadetail'))
 const Orders = lazyPage(() => import('./pages/employee/Orders'))
@@ -201,26 +202,26 @@ const QCAnalytics = lazyPage(() => import('./pages/shared/qc/QCAnalytics'))
 // ============================================================
 // NEW: FIELD SERVICE MODULE IMPORTS (Shared)
 // ============================================================
-import ServiceDashboard from './pages/shared/field_service/ServiceDashboard'
-import ServiceContractsList from './pages/shared/field_service/ServiceContractsList'
-import ServiceContractDetail from './pages/shared/field_service/ServiceContractDetail'
-import ServiceTicketsList from './pages/shared/field_service/ServiceTicketsList'
-import ServiceTicketDetail from './pages/shared/field_service/ServiceTicketDetail'
-import ServiceVisitsList from './pages/shared/field_service/ServiceVisitsList'
-import ServiceVisitDetail from './pages/shared/field_service/ServiceVisitDetail'
-import ServiceVisitCreate from './pages/shared/field_service/ServiceVisitCreate'
-import EngineerList from './pages/shared/field_service/EngineerList'
-import EngineerDetail from './pages/shared/field_service/EngineerDetail'
-import ServiceProfitability from './pages/shared/field_service/ServiceProfitability'
-import ServiceDocsControl from './pages/shared/field_service/ServiceDocsControl'
-import OpenSitesList from './pages/shared/field_service/OpenSitesList'
-import OpenSiteDetail from './pages/shared/field_service/OpenSiteDetail'
-import ServiceEnquiryList from './pages/shared/field_service/ServiceEnquiryList'
-import ServiceEnquiryDetail from './pages/shared/field_service/ServiceEnquiryDetail'
-import ServiceQuotationList from './pages/shared/field_service/ServiceQuotationList'
-import ServiceQuotationDetail from './pages/shared/field_service/ServiceQuotationDetail'
-import ServiceOAList from './pages/shared/field_service/ServiceOAList'
-import ServiceOADetail from './pages/shared/field_service/ServiceOADetail'
+const ServiceDashboard = lazyPage(() => import('./pages/shared/field_service/ServiceDashboard'))
+const ServiceContractsList = lazyPage(() => import('./pages/shared/field_service/ServiceContractsList'))
+const ServiceContractDetail = lazyPage(() => import('./pages/shared/field_service/ServiceContractDetail'))
+const ServiceTicketsList = lazyPage(() => import('./pages/shared/field_service/ServiceTicketsList'))
+const ServiceTicketDetail = lazyPage(() => import('./pages/shared/field_service/ServiceTicketDetail'))
+const ServiceVisitsList = lazyPage(() => import('./pages/shared/field_service/ServiceVisitsList'))
+const ServiceVisitDetail = lazyPage(() => import('./pages/shared/field_service/ServiceVisitDetail'))
+const ServiceVisitCreate = lazyPage(() => import('./pages/shared/field_service/ServiceVisitCreate'))
+const EngineerList = lazyPage(() => import('./pages/shared/field_service/EngineerList'))
+const EngineerDetail = lazyPage(() => import('./pages/shared/field_service/EngineerDetail'))
+const ServiceProfitability = lazyPage(() => import('./pages/shared/field_service/ServiceProfitability'))
+const ServiceDocsControl = lazyPage(() => import('./pages/shared/field_service/ServiceDocsControl'))
+const OpenSitesList = lazyPage(() => import('./pages/shared/field_service/OpenSitesList'))
+const OpenSiteDetail = lazyPage(() => import('./pages/shared/field_service/OpenSiteDetail'))
+const ServiceEnquiryList = lazyPage(() => import('./pages/shared/field_service/ServiceEnquiryList'))
+const ServiceEnquiryDetail = lazyPage(() => import('./pages/shared/field_service/ServiceEnquiryDetail'))
+const ServiceQuotationList = lazyPage(() => import('./pages/shared/field_service/ServiceQuotationList'))
+const ServiceQuotationDetail = lazyPage(() => import('./pages/shared/field_service/ServiceQuotationDetail'))
+const ServiceOAList = lazyPage(() => import('./pages/shared/field_service/ServiceOAList'))
+const ServiceOADetail = lazyPage(() => import('./pages/shared/field_service/ServiceOADetail'))
 
 
 function ProtectedRoute({ children, allowedRole }) {
@@ -270,7 +271,7 @@ const router = createBrowserRouter([
       { path: 'quotations/:id', element: <QuotationDetail /> },
       { path: 'quotations/:id/external', element: <QuotationExternalDetail /> },
       { path: 'print-preview/:type/:id', element: <DocumentPreviewPage /> },
-      { path: 'quotation-data', element: <QuotationDataList /> },
+      { path: 'quotation-data', element: <ManagerQuotationDataList role="employee" /> },   // the full list (pages/employee/QuotationDataList.jsx was a detail-page copy that needed an id)
       { path: 'order-acknowledgements', element: <OAList /> },
       { path: 'order-acknowledgements/new', element: <OADetail /> },
       { path: 'order-acknowledgements/:id', element: <OADetail /> },
@@ -295,11 +296,11 @@ const router = createBrowserRouter([
       { path: 'engineering/items', element: <Navigate to="list" replace /> },
       { path: 'engineering/dashboard', element: <EngineeringDashboard role="employee" /> },
       { path: 'engineering/items/list', element: <EngineeringItemList role="employee" /> },
-      { path: 'engineering/items/new', element: <Navigate to="../list" replace /> },
+      { path: 'engineering/items/new', element: <Navigate to="../list" relative="path" replace /> },
       { path: 'engineering/items/:id', element: <EngineeringItemDetail role="employee" /> },
       { path: 'engineering/boms', element: <Navigate to="list" replace /> },
       { path: 'engineering/boms/list', element: <BOMList role="employee" /> },
-      { path: 'engineering/boms/new', element: <Navigate to="../list" replace /> },
+      { path: 'engineering/boms/new', element: <Navigate to="../list" relative="path" replace /> },
       { path: 'engineering/boms/:id', element: <BOMDetail role="employee" /> },
 
       // ── Logistics (Shared) ────────────────────────────────────────────
@@ -400,6 +401,12 @@ const router = createBrowserRouter([
 
       // ── Finance & Accounts (Shared) ──────────────────────────────────
       ...financeRoutes('employee'),
+
+      // ── HR & People (V1) ─────────────────────────────────────────────
+      ...hrRoutes('employee'),
+
+      // ── My account: two-step sign-in, password ──────────────────────
+      { path: 'security', element: <SecuritySettings role="employee" /> },
     ],
   },
 
@@ -585,12 +592,19 @@ const router = createBrowserRouter([
 
       // ── Finance & Accounts (Shared) ──────────────────────────────────
       ...financeRoutes('manager'),
+
+      // ── HR & People (V1) ─────────────────────────────────────────────
+      ...hrRoutes('manager'),
+
+      // ── My account: two-step sign-in, password, team's two-step status ──
+      { path: 'security', element: <SecuritySettings role="manager" /> },
     ],
   },
 
   // Root and catch-all routes
   { path: '/', element: <RootRedirect /> },
-  { path: '*', element: <Navigate to="/login" replace /> },
+  // An unknown address sends a signed-in person to their dashboard (it used to show the login page, which looked like a sign-out)
+  { path: '*', element: <RootRedirect /> },
 ])
 
 registerRoutes(router.routes)   // lets the sidebar preload a page's code on hover

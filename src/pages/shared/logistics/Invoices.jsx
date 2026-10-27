@@ -2,7 +2,8 @@
 import { useEffect, useState, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
-import banner from '../../../assets/dashboard-banner.png'
+import { Page, PageBanner, StatGrid } from '../../../components/erp/ErpUI'
+import { StatCard as ErpStatCard } from '../../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const BORDER  = '#e2e8f0'
@@ -96,27 +97,7 @@ const TABS = [
 // ── Summary Cards (matching PendingInvoices style) ──────────────────────────────
 
 function StatCard({ label, value, highlight }) {
-  return (
-    <div style={{
-      background: "#fff",
-      border: highlight ? `1.5px solid #fca5a5` : `1px solid ${BORDER}`,
-      borderRadius: 12,
-      padding: "20px 22px",
-      display: "flex",
-      flexDirection: "column",
-      gap: 6,
-      boxShadow: "0 1px 4px rgba(0,0,0,0.06)"
-    }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <p style={{ margin: 0, fontSize: 13, color: "#64748b", fontWeight: 500 }}>
-          {label}
-        </p>
-      </div>
-      <h2 style={{ margin: 0, fontSize: 32, fontWeight: 700, color: highlight ? "#dc2626" : PRIMARY, letterSpacing: "-0.5px" }}>
-        {value}
-      </h2>
-    </div>
-  )
+  return <ErpStatCard label={label} value={value} tone={highlight ? 'bad' : undefined} />
 }
 
 // ── Main Component ──────────────────────────────────────────────────────────────
@@ -238,10 +219,8 @@ export default function Invoices({ role = 'manager' }) {
   ]
 
   return (
-    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
+    <Page>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-        * { box-sizing: border-box; }
         @keyframes spin { to { transform: rotate(360deg); } }
         
         .filter-input {
@@ -373,7 +352,7 @@ export default function Invoices({ role = 'manager' }) {
           font-weight: 600;
         }
 
-        thead th {
+        .fin-root thead th {
           background: ${PRIMARY};
           color: #e2e8f0;
           font-size: 12px;
@@ -385,17 +364,17 @@ export default function Invoices({ role = 'manager' }) {
           border-bottom: none;
           white-space: nowrap;
         }
-        thead th:first-child { border-radius: 8px 0 0 0; }
-        thead th:last-child { border-radius: 0 8px 0 0; }
+        .fin-root thead th:first-child { border-radius: 8px 0 0 0; }
+        .fin-root thead th:last-child { border-radius: 0 8px 0 0; }
 
-        tbody td {
+        .fin-root tbody td {
           padding: 13px 16px;
           font-size: 13px;
           color: #374151;
           border-bottom: 1px solid #f1f5f9;
           white-space: nowrap;
         }
-        tbody tr:last-child td { border-bottom: none; }
+        .fin-root tbody tr:last-child td { border-bottom: none; }
         
         .row-hover { transition: background 0.15s; }
         .row-hover:hover { background: #f8fafc; cursor: pointer; }
@@ -403,71 +382,16 @@ export default function Invoices({ role = 'manager' }) {
       `}</style>
 
       {/* BANNER */}
-      <div style={{
-        backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-        borderRadius: 16,
-        padding: "28px 32px 110px",
-        position: "relative",
-        marginBottom: 72
-      }}>
-
-        <div style={{
-          display: "flex", justifyContent: "space-between", alignItems: "center",
-          position: "relative", zIndex: 2
-        }}>
-          <div>
-            <p style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1, color: "rgba(255,255,255,.6)", marginBottom: 6, textTransform: "uppercase" }}>
-              Outbound Fulfilment
-            </p>
-            <h1 style={{ color: "#fff", fontSize: 26, margin: 0, fontWeight: 700, letterSpacing: "-0.3px" }}>
-              Sales Invoices
-            </h1>
-            <p style={{ color: "rgba(255,255,255,.8)", fontSize: 14, marginTop: 6 }}>
-              All invoices — track status, amounts & confirmations
-            </p>
-          </div>
-          <button
-            onClick={() => navigate(`/${role}/logistics/pending-invoices`)}
-            style={{
-              background: "#fff",
-              border: "none",
-              padding: "11px 22px",
-              borderRadius: 10,
-              fontWeight: 700,
-              fontSize: 14,
-              cursor: "pointer",
-              color: PRIMARY,
-              fontFamily: FONT,
-              boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
-              display: "flex",
-              alignItems: "center",
-              gap: 8
-            }}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-            New Invoice
-          </button>
-        </div>
-
-        {/* STAT CARDS */}
-        <div style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(5,1fr)",
-          gap: 16,
-          position: "absolute",
-          bottom: -52,
-          left: 32,
-          right: 32
-        }}>
+      <PageBanner
+        eyebrow="Outbound Fulfilment"
+        title="Sales Invoices"
+        subtitle="All invoices — track status, amounts & confirmations"
+      />
+      <StatGrid>
           {statCards.map((s, i) => (
             <StatCard key={i} {...s} />
           ))}
-        </div>
-      </div>
+      </StatGrid>
 
       {/* MAIN TABLE CARD */}
       <div style={{
@@ -682,6 +606,6 @@ export default function Invoices({ role = 'manager' }) {
           </table>
         </div>
       </div>
-    </div>
+    </Page>
   )
 }

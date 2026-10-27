@@ -3,7 +3,7 @@ import api from '../../api/axios'
 import AddProductsModal from "../../components/modals/AddProductsModal"
 import LiveExchangeRateWidget from '../LiveExchangeRateWidget'
 
-const FONT = 'Lato, sans-serif'
+const FONT = "'Inter', 'Segoe UI', sans-serif"
 const PRIMARY = '#122C41'
 
 // ── Shared styles ──────────────────────────────────────────────────────────────

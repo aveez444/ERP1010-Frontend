@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
 import Toast from "../../../components/Toast"
 import { useAuth } from '../../../auth/AuthContext'
+import { Page, PageBanner } from '../../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const BORDER = '#e2e8f0'
@@ -306,10 +307,8 @@ export default function ProductList({ role = 'shared', basePath = '/shared/produ
   const fmt = (n) => new Intl.NumberFormat('en-IN').format(n ?? 0)
 
   return (
-    <div style={{ fontFamily: FONT, color: '#1a1a2e', minHeight: '100vh' }}>
+    <Page>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-        * { box-sizing: border-box; }
         @keyframes spin { to { transform: rotate(360deg); } }
         @keyframes fadeUp { from { opacity:0; transform:translateY(10px) } to { opacity:1; transform:translateY(0) } }
         .row-hover:hover { background: #f0f5ff !important; cursor: pointer; }
@@ -323,23 +322,18 @@ export default function ProductList({ role = 'shared', basePath = '/shared/produ
 
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24, flexWrap: 'wrap', gap: 12 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <button
+        <PageBanner
+          title={<>Product Master <span style={{ fontSize: 15, fontWeight: 500, color: '#6b7280', marginLeft: 8 }}>({fmt(total)})</span></>}
+          subtitle={<>{isManager ? 'Full access to manage products' : 'View and search product catalog'}</>}
+          actions={<>
+            <button
             onClick={() => navigate(-1)}
             style={{ width: 36, height: 36, borderRadius: 9, border: '1.5px solid #e5e7eb', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
           >
             <Icon d={ic.arrowLeft} size={16} color="#6b7280" />
           </button>
-          <div>
-            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: PRIMARY }}>
-              Product Master
-              <span style={{ fontSize: 15, fontWeight: 500, color: '#6b7280', marginLeft: 8 }}>({fmt(total)})</span>
-            </h1>
-            <p style={{ margin: '4px 0 0', fontSize: 13, color: '#64748b' }}>
-              {isManager ? 'Full access to manage products' : 'View and search product catalog'}
-            </p>
-          </div>
-        </div>
+          </>}
+        />
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           {isManager && selectedIds.length > 0 && (
             <button 
@@ -689,7 +683,7 @@ export default function ProductList({ role = 'shared', basePath = '/shared/produ
           </div>
         </>
       )}
-    </div>
+    </Page>
   )
 }
 

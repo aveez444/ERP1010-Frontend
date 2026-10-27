@@ -1,10 +1,12 @@
 // pages/shared/logistics/LogisticsDashboard.jsx
 
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import api from "../../../api/axios";
 import { ChartEmpty, DonutRing, GradientArea, GradientBars, Legend, SERIES, count } from "../../../components/charts";
-import dashboardBanner from "../../../assets/dashboard-banner.png";
 import "../../../styles/dashboard.css";
+import { Page, PageBanner, StatCard as ErpStatCard, StatGrid } from '../../../components/erp/ErpUI'
+import { bannerBtnGhost } from '../../../components/erp/erpTheme'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helper Functions
@@ -75,21 +77,16 @@ const PIE_COLORS = ["#1E3A8A", "#2563EB", "#3B82F6", "#60A5FA", "#93C5FD", "#BFD
 // ─────────────────────────────────────────────────────────────────────────────
 
 function StatCard({ label, value, subtext, trend, trendUp, color }) {
+  const tone = { "#EF4444": "bad", "#F59E0B": "warn", "#10B981": "good", "#3B82F6": "info" }[color];
   return (
-    <div className="stat-card" style={{ border: "1px solid #E2E8F0", boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1)" }}>
-      <div className="stat-title" style={{ fontWeight: 600, color: "#64748B" }}>{label}</div>
-      <div className="stat-value" style={{ color: color || "#0F172A", margin: "8px 0", fontSize: "32px", fontWeight: 800 }}>
-        {value}
-      </div>
-      <div className="stat-sub" style={{ color: "#94A3B8", display: "flex", alignItems: "center", gap: 6 }}>
-        {trend !== undefined && trend !== null && (
-          <span style={{ color: trendUp ? "#10B981" : "#EF4444", fontWeight: 600 }}>
-            {trendUp ? "▲" : "▼"} {Math.abs(trend)}%
-          </span>
-        )}
-        {subtext}
-      </div>
-    </div>
+    <ErpStatCard label={label} value={value} tone={tone} sub={<>
+      {trend !== undefined && trend !== null && (
+        <span style={{ color: trendUp ? "#10B981" : "#EF4444", fontWeight: 600, marginRight: 6 }}>
+          {trendUp ? "▲" : "▼"} {Math.abs(trend)}%
+        </span>
+      )}
+      {subtext}
+    </>} />
   );
 }
 
@@ -288,6 +285,7 @@ function RecentBackordersTable({ data, onViewBackOrder }) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export default function LogisticsDashboard({ role: propRole }) {
+  const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [role, setRole] = useState(propRole || "employee");
@@ -311,7 +309,7 @@ export default function LogisticsDashboard({ role: propRole }) {
 
   const handleViewBackOrder = (id) => {
     // Navigate to backorder detail page
-    window.location.href = `/${role}/logistics/back-orders/${id}`;
+    navigate(`/${role}/logistics/back-orders/${id}`);
   };
 
   const {
@@ -333,64 +331,28 @@ export default function LogisticsDashboard({ role: propRole }) {
 
   if (loading) {
     return (
-      <div className="dashboard-wrapper">
-        <div className="dashboard-banner" style={{ backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${dashboardBanner})` }}>
-          <div className="dashboard-title">Logistics Dashboard</div>
-        </div>
-        <div className="stats-row">
+      <Page>
+        <PageBanner title="Logistics Dashboard" />
+        <StatGrid>
           {[...Array(4)].map((_, i) => (
-            <div key={i} className="stat-card skeleton" style={{ height: 110 }} />
+            <div key={i} className="stat-card skeleton" style={{ height: 96 }} />
           ))}
-        </div>
-      </div>
+        </StatGrid>
+      </Page>
     );
   }
 
   return (
-    <div className="dashboard-wrapper" style={{ backgroundColor: "#F8FAFC", paddingBottom: "40px" }}>
+    <Page>
       {/* ─── BANNER ─── */}
-      <div
-        className="dashboard-banner"
-        style={{
-          backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${dashboardBanner})`,
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          padding: "0 40px",
-          height: "180px",
-          borderRadius: "16px"
-        }}
-      >
-        <div>
-          <div className="dashboard-title" style={{ fontSize: "32px", textShadow: "0 2px 4px rgba(0,0,0,0.2)" }}>
-            Logistics Dashboard
-          </div>
-          <div style={{ color: "white", opacity: 0.9, marginTop: 4 }}>
-            {formatDateRange()} • {role === "manager" ? "Manager View" : "My Shipments"}
-          </div>
-        </div>
-        <div style={{ display: "flex", gap: 12 }}>
-          <button
-            onClick={() => window.location.href = `/${role}/logistics/back-orders`}
-            style={{
-              background: "rgba(255,255,255,0.15)",
-              border: "1px solid rgba(255,255,255,0.3)",
-              color: "white",
-              padding: "10px 20px",
-              borderRadius: 10,
-              cursor: "pointer",
-              fontWeight: 600,
-              fontSize: 13,
-              backdropFilter: "blur(4px)"
-            }}
-          >
-            View All BackOrders →
-          </button>
-        </div>
-      </div>
+      <PageBanner
+        title="Logistics Dashboard"
+        subtitle={`${formatDateRange()} • ${role === "manager" ? "Manager View" : "My Shipments"}`}
+        actions={<button style={bannerBtnGhost} onClick={() => navigate(`/${role}/logistics/back-orders`)}>View All BackOrders →</button>}
+      />
 
       {/* ─── STAT CARDS ─── */}
-      <div className="stats-row" style={{ marginTop: "-40px", position: "relative", zIndex: 5 }}>
+      <StatGrid>
         <StatCard
           label="Pending Dispatch"
           value={summary_cards?.pending_dispatch ?? 0}
@@ -415,14 +377,14 @@ export default function LogisticsDashboard({ role: propRole }) {
           subtext={`${summary_cards?.completed_this_month ?? 0} completed this month`}
           color="#10B981"
         />
-      </div>
+      </StatGrid>
 
       {/* ─── ROW 1: Status Distribution + Weekly Trend ─── */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1.5fr", gap: 26, marginTop: 40 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1.5fr", gap: 18 }}>
         {/* Status Distribution Card */}
-        <div style={{ background: "white", padding: 24, borderRadius: 16, border: "1px solid #E2E8F0" }}>
+        <div style={{ background: "white", padding: 24, borderRadius: 14, border: "1px solid #E2E8F0", boxShadow: "0 1px 6px rgba(0,0,0,0.05)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-            <span style={{ fontSize: 18, fontWeight: 800, color: "#0F172A" }}>Shipment Status</span>
+            <span style={{ fontSize: 15, fontWeight: 700, color: "#122C41" }}>Shipment Status</span>
             <span style={{ fontSize: 12, fontWeight: 600, color: "#475569", background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 6, padding: "4px 10px" }}>
               All Statuses ▾
             </span>
@@ -431,9 +393,9 @@ export default function LogisticsDashboard({ role: propRole }) {
         </div>
 
         {/* Weekly Trend Card */}
-        <div style={{ background: "white", padding: 24, borderRadius: 16, border: "1px solid #E2E8F0" }}>
+        <div style={{ background: "white", padding: 24, borderRadius: 14, border: "1px solid #E2E8F0", boxShadow: "0 1px 6px rgba(0,0,0,0.05)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-            <span style={{ fontSize: 18, fontWeight: 800, color: "#0F172A" }}>Weekly Dispatch Trend</span>
+            <span style={{ fontSize: 15, fontWeight: 700, color: "#122C41" }}>Weekly Dispatch Trend</span>
             <span style={{ fontSize: 12, fontWeight: 600, color: "#475569", background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 6, padding: "4px 10px" }}>
               Last 7 days ▾
             </span>
@@ -445,9 +407,9 @@ export default function LogisticsDashboard({ role: propRole }) {
       {/* ─── ROW 2: Category Breakdown + Top Transporters ─── */}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 26, marginTop: 26 }}>
         {/* Category Breakdown Card */}
-        <div style={{ background: "white", padding: 24, borderRadius: 16, border: "1px solid #E2E8F0" }}>
+        <div style={{ background: "white", padding: 24, borderRadius: 14, border: "1px solid #E2E8F0", boxShadow: "0 1px 6px rgba(0,0,0,0.05)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-            <span style={{ fontSize: 18, fontWeight: 800, color: "#0F172A" }}>Domestic vs International</span>
+            <span style={{ fontSize: 15, fontWeight: 700, color: "#122C41" }}>Domestic vs International</span>
             <span style={{ fontSize: 12, fontWeight: 600, color: "#475569", background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 6, padding: "4px 10px" }}>
               Current Year ▾
             </span>
@@ -468,9 +430,9 @@ export default function LogisticsDashboard({ role: propRole }) {
         </div>
 
         {/* Top Transporters Card */}
-        <div style={{ background: "white", padding: 24, borderRadius: 16, border: "1px solid #E2E8F0" }}>
+        <div style={{ background: "white", padding: 24, borderRadius: 14, border: "1px solid #E2E8F0", boxShadow: "0 1px 6px rgba(0,0,0,0.05)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-            <span style={{ fontSize: 18, fontWeight: 800, color: "#0F172A" }}>Top Transporters</span>
+            <span style={{ fontSize: 15, fontWeight: 700, color: "#122C41" }}>Top Transporters</span>
             <span style={{ fontSize: 12, fontWeight: 600, color: "#475569", background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 6, padding: "4px 10px" }}>
               On-Time Performance ▾
             </span>
@@ -481,7 +443,7 @@ export default function LogisticsDashboard({ role: propRole }) {
 
       {/* ─── ROW 3: Overdue Alerts ─── */}
       {overdue_alerts && overdue_alerts.length > 0 && (
-        <div style={{ marginTop: 26, background: "white", padding: 24, borderRadius: 16, border: "1px solid #E2E8F0" }}>
+        <div style={{ marginTop: 26, background: "white", padding: 24, borderRadius: 14, border: "1px solid #E2E8F0", boxShadow: "0 1px 6px rgba(0,0,0,0.05)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
             <span style={{ fontSize: 18, fontWeight: 800, color: "#EF4444", display: "flex", alignItems: "center", gap: 8 }}>
               ⚠️ Overdue Alerts
@@ -498,11 +460,11 @@ export default function LogisticsDashboard({ role: propRole }) {
       )}
 
       {/* ─── ROW 4: Recent BackOrders ─── */}
-      <div style={{ marginTop: 26, background: "white", padding: 24, borderRadius: 16, border: "1px solid #E2E8F0" }}>
+      <div style={{ marginTop: 26, background: "white", padding: 24, borderRadius: 14, border: "1px solid #E2E8F0", boxShadow: "0 1px 6px rgba(0,0,0,0.05)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-          <span style={{ fontSize: 18, fontWeight: 800, color: "#0F172A" }}>Recent BackOrders</span>
+          <span style={{ fontSize: 15, fontWeight: 700, color: "#122C41" }}>Recent BackOrders</span>
           <button
-            onClick={() => window.location.href = `/${role}/logistics/back-orders`}
+            onClick={() => navigate(`/${role}/logistics/back-orders`)}
             style={{
               fontSize: 13,
  fontWeight: 600,
@@ -520,6 +482,6 @@ export default function LogisticsDashboard({ role: propRole }) {
         </div>
         <RecentBackordersTable data={recent_backorders} onViewBackOrder={handleViewBackOrder} />
       </div>
-    </div>
+    </Page>
   );
 }

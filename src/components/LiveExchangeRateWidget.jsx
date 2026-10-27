@@ -37,7 +37,7 @@ export default function LiveExchangeRateWidget({
         borderRadius: 8,
         padding: '5px 12px',
         gap: 10,
-        fontFamily: "'Inter', 'Lato', sans-serif",
+        fontFamily: "'Inter', 'Inter', 'Segoe UI', sans-serif",
         flexWrap: 'wrap',
       }}
     >

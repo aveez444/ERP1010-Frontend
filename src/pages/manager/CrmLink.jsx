@@ -3,6 +3,7 @@
 // choose the rules, and see what came in (messages) and went out (sync), with Retry for anything that failed.
 import { useCallback, useEffect, useState } from 'react'
 import api from '../../api/axios'
+import { ModuleEyebrow, Page } from '../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -137,10 +138,11 @@ export default function CrmLink() {
   const last = s.last_sync_result || {}
 
   return (
-    <div style={{ padding: '24px 28px', fontFamily: FONT, maxWidth: 1180, margin: '0 auto' }}>
+    <Page>
+      <div style={{ maxWidth: 1180, margin: '0 auto' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap', marginBottom: 18 }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 24, color: PRIMARY }}>ApoCorp CRM link</h1>
+          <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin: 0, fontSize: 24, color: PRIMARY }}>ApoCorp CRM link</h1></div>
           <div style={{ color: MUTED, fontSize: 14, marginTop: 4 }}>
             Won CRM deals become enquiries here; customers, items, orders, invoices and payments go to the CRM.
           </div>
@@ -284,5 +286,6 @@ export default function CrmLink() {
         </div>
       )}
     </div>
+    </Page>
   )
 }

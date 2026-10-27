@@ -6,6 +6,7 @@ import Toast from '../../components/Toast'
 import { printEnquiryReport } from '../../components/PrintEnquiryReport'
 import { exportToPDF } from '../../components/ExportToPDF'
 import { SkeletonRows } from '../../components/PageSkeleton'
+import { Page, PageBanner } from '../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT  = '#1e88e5'
@@ -119,10 +120,8 @@ const handlePDFDownload = async () => {
 }
 
   return (
-    <div style={{ fontFamily:FONT, color:'#1a1a2e', minHeight:'100vh' }}>
+    <Page>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-        * { box-sizing: border-box; }
         @keyframes spin { to { transform: rotate(360deg); } }
         @keyframes fadeUp { from { opacity:0; transform:translateY(10px) } to { opacity:1; transform:translateY(0) } }
         .row-hover:hover { background: #f0f5ff !important; cursor: pointer; }
@@ -136,20 +135,17 @@ const handlePDFDownload = async () => {
 
       {/* Header */}
       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:24 }}>
-        <div style={{ display:'flex', alignItems:'center', gap:14 }}>
-          <button
+        <PageBanner
+          title={<>Enquiry Stats <span style={{ fontSize:15, fontWeight:500, color:'#6b7280', marginLeft:8 }}>({fmt(count)})</span></>}
+          actions={<>
+            <button
             onClick={() => navigate(-1)}
             style={{ width:36, height:36, borderRadius:9, border:'1.5px solid #e5e7eb', background:'#fff', display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer' }}
           >
             <Icon d={ic.arrowLeft} size={16} color="#6b7280" />
           </button>
-          <div>
-            <h1 style={{ margin:0, fontSize:22, fontWeight:700, color:PRIMARY }}>
-              Enquiry Stats
-              <span style={{ fontSize:15, fontWeight:500, color:'#6b7280', marginLeft:8 }}>({fmt(count)})</span>
-            </h1>
-          </div>
-        </div>
+          </>}
+        />
         <div style={{ display: 'flex', gap: 10 }}>
           {/* <button onClick={handlePrint} style={actionBtn}>
             <Icon d={ic.print} size={13} color="#475569" /> Print Report
@@ -339,7 +335,7 @@ const handlePDFDownload = async () => {
           }}
         />
       )}
-    </div>
+    </Page>
   )
 }
 

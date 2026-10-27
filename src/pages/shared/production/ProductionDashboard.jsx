@@ -22,6 +22,8 @@ import { useEffect, useState, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
 import { ChartCard, ChartEmpty, DonutRing, GradientBars, ProgressCards, SERIES } from '../../../components/charts'
+import { Page, PageBanner, StatCard, StatGrid } from '../../../components/erp/ErpUI'
+import { bannerBtnGhost } from '../../../components/erp/erpTheme'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -185,38 +187,33 @@ export default function ProductionDashboard({ role = 'manager' }) {
     const basePath = role === 'employee' ? '/employee' : '/manager'
 
     return (
-        <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
+        <Page>
             <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-        * { box-sizing: border-box; }
         @keyframes spin { to { transform: rotate(360deg); } }
         select:focus { outline:none; border-color:${ACCENT} !important; box-shadow:0 0 0 3px ${ACCENT}18 !important; }
         .btn-outline:hover { background:#f1f5f9 !important; }
-        tbody tr.row-hover:hover { background:#f8fafc; cursor:pointer; }
-        thead th { background:${PRIMARY}; color:#e2e8f0; font-size:11.5px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; padding:11px 14px; text-align:left; white-space:nowrap; }
-        thead th:first-child { border-radius:8px 0 0 0; }
-        thead th:last-child { border-radius:0 8px 0 0; }
-        tbody td { padding:11px 14px; font-size:13px; color:#374151; border-bottom:1px solid #f1f5f9; }
-        tbody tr:last-child td { border-bottom:none; }
+        .fin-root tbody tr.row-hover:hover { background:#f8fafc; cursor:pointer; }
+        .fin-root thead th { background:${PRIMARY}; color:#e2e8f0; font-size:11.5px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; padding:11px 14px; text-align:left; white-space:nowrap; }
+        .fin-root thead th:first-child { border-radius:8px 0 0 0; }
+        .fin-root thead th:last-child { border-radius:0 8px 0 0; }
+        .fin-root tbody td { padding:11px 14px; font-size:13px; color:#374151; border-bottom:1px solid #f1f5f9; }
+        .fin-root tbody tr:last-child td { border-bottom:none; }
       `}</style>
 
-            <div style={{ maxWidth: 1320, margin: '0 auto', padding: '24px 20px 60px' }}>
                 {/* ── HEADER ── */}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18, flexWrap: 'wrap', gap: 12 }}>
-                    <div>
-                        <h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>Production Control Center</h1>
-                        <p style={{ margin: '4px 0 0', fontSize: 13, color: '#6b7280' }}>Plant-wide status, bottlenecks, and load.</p>
-                    </div>
-                    <div style={{ display: 'flex', gap: 10 }}>
-                        <select value={projectId} onChange={e => setProjectId(e.target.value)} style={modalInput}>
+                <PageBanner
+                    title="Production Control Center"
+                    subtitle="Plant-wide status, bottlenecks, and load."
+                    actions={<>
+                        <select value={projectId} onChange={e => setProjectId(e.target.value)} style={{ ...modalInput, width: 'auto', minWidth: 220 }} aria-label="Project">
                             <option value="">All Projects</option>
                             {projects.map(p => <option key={p.id} value={p.id}>{p.project_number} — {p.name}</option>)}
                         </select>
-                        <button className="btn-outline" style={btnOutline} onClick={load} disabled={loading}>
-                            <Icon d={ic.refresh} size={14} color="#6b7280" /> Refresh
+                        <button style={bannerBtnGhost} onClick={load} disabled={loading}>
+                            <Icon d={ic.refresh} size={14} color="#fff" /> Refresh
                         </button>
-                    </div>
-                </div>
+                    </>}
+                />
 
                 {loading ? <TabLoading label="Loading dashboard..." /> : error ? (
                     <div style={{ ...card, color: '#dc2626', display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -225,12 +222,12 @@ export default function ProductionDashboard({ role = 'manager' }) {
                 ) : (
                     <>
                         {/* ── KPI STRIP ── */}
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 18 }}>
+                        <StatGrid>
                             <KpiCard icon={ic.layers} label="Active Orders" value={fmt(activeOrders.length)} color={ACCENT} />
                             <KpiCard icon={ic.alertTriangle} label="Open Holds" value={fmt(holds.length)} color="#dc2626" />
                             <KpiCard icon={ic.trendingUp} label="Avg. Progress" value={`${avgProgress}%`} color="#0a9e6e" />
                             <KpiCard icon={ic.calendar} label="Upcoming FATs (7d)" value={fmt(upcomingFats.length)} color="#c8860a" />
-                        </div>
+                        </StatGrid>
 
                         <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 1fr', gap: 16, marginBottom: 18 }}>
                             {/* ── WORK CENTER LOAD ── */}
@@ -348,21 +345,10 @@ export default function ProductionDashboard({ role = 'manager' }) {
                         )}
                     </>
                 )}
-            </div>
-        </div>
+        </Page>
     )
 }
 
 function KpiCard({ icon, label, value, color }) {
-    return (
-        <div style={card}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-                <div style={{ width: 34, height: 34, borderRadius: 9, background: `${color}18`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <Icon d={icon} size={16} color={color} />
-                </div>
-                <span style={{ fontSize: 12, color: '#6b7280', fontWeight: 500 }}>{label}</span>
-            </div>
-            <h2 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: PRIMARY }}>{value}</h2>
-        </div>
-    )
+    return <StatCard label={label} value={value} icon={<Icon d={icon} size={16} color={color} />} tone={color === '#dc2626' && value !== '0' ? 'bad' : undefined} />
 }

@@ -2,6 +2,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
+import { ModuleEyebrow, Page } from '../../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -229,24 +230,22 @@ export default function IssueSlipCreate({ role = 'employee', onClose, onSuccess 
 
   const styles = (
     <style>{`
-      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-      * { box-sizing: border-box; }
       input:focus, select:focus, textarea:focus { outline:none; border-color:${ACCENT} !important; box-shadow:0 0 0 3px ${ACCENT}18 !important; }
       input, select, textarea { font-family:${FONT} !important; }
       .btn-primary:hover { background:#1a3f5c !important; }
       .btn-outline:hover { background:#f1f5f9 !important; }
       .btn-success:hover { background:#15803d !important; }
 
-      thead th {
+      .fin-root thead th {
         background: ${PRIMARY}; color: #e2e8f0; font-size: 11px; font-weight: 600;
         text-transform: uppercase; letter-spacing: 0.04em; padding: 10px 14px;
         text-align: left; white-space: nowrap;
       }
-      thead th:first-child { border-radius: 8px 0 0 0; }
-      thead th:last-child { border-radius: 0 8px 0 0; }
+      .fin-root thead th:first-child { border-radius: 8px 0 0 0; }
+      .fin-root thead th:last-child { border-radius: 0 8px 0 0; }
 
-      tbody td { padding: 10px 14px; font-size: 13px; color: #374151; border-bottom: 1px solid #f1f5f9; }
-      tbody tr:last-child td { border-bottom: none; }
+      .fin-root tbody td { padding: 10px 14px; font-size: 13px; color: #374151; border-bottom: 1px solid #f1f5f9; }
+      .fin-root tbody tr:last-child td { border-bottom: none; }
 
       .item-selector-item { transition: all .15s; cursor: pointer; }
       .item-selector-item:hover { background: #f1f5f9; }
@@ -625,9 +624,8 @@ export default function IssueSlipCreate({ role = 'employee', onClose, onSuccess 
   }
 
   return (
-    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
+    <Page>
       {styles}
-      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '24px 20px 60px' }}>
         {/* HEADER */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 22 }}>
           <button
@@ -638,7 +636,7 @@ export default function IssueSlipCreate({ role = 'employee', onClose, onSuccess 
             <Icon d={ic.arrowLeft} size={16} color="#6b7280" />
           </button>
           <div>
-            <h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>New Material Issue Slip</h1>
+            <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>New Material Issue Slip</h1></div>
             <p style={{ margin: '2px 0 0', fontSize: 13, color: '#6b7280' }}>
               Request materials for a project or production
             </p>
@@ -646,10 +644,9 @@ export default function IssueSlipCreate({ role = 'employee', onClose, onSuccess 
         </div>
 
         {formContent}
-      </div>
 
       {itemSelectorModal}
-    </div>
+    </Page>
   );
 }
 

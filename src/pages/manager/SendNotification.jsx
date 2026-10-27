@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../api/axios'
+import { ModuleEyebrow, Page } from '../../components/erp/ErpUI'
 
 const PRIMARY = '#1a1a2e'
 const ACCENT = '#2d6a4f'
@@ -304,7 +305,7 @@ export default function SendNotification() {
   )
 
   return (
-    <div style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
+    <Page>
       {/* Back Button */}
       <button 
         onClick={() => navigate('/manager/dashboard')}
@@ -332,7 +333,7 @@ export default function SendNotification() {
 
       {/* Header */}
       <div style={{ marginBottom: 24 }}>
-        <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600, color: PRIMARY }}>Send Notification</h1>
+        <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin: 0, fontSize: 24, fontWeight: 600, color: PRIMARY }}>Send Notification</h1></div>
         <p style={{ margin: '4px 0 0', fontSize: 13, color: GRAY }}>Compose and send to your team</p>
       </div>
 
@@ -511,6 +512,6 @@ export default function SendNotification() {
         @keyframes spin { to { transform: rotate(360deg) } }
         input:focus, textarea:focus { outline: none; border-color: ${ACCENT}; }
       `}</style>
-    </div>
+    </Page>
   )
 }

@@ -8,6 +8,7 @@ import NewEnquiryModal from '../../components/modals/NewEnquiryModal'
 import { printEnquiryReport } from '../../components/PrintEnquiryReport'
 import { exportToPDF } from '../../components/ExportToPDF'
 import { SkeletonRows } from '../../components/PageSkeleton'
+import { ModuleEyebrow, Page } from '../../components/erp/ErpUI'
 
 const STATUS_COLORS = {
   'NEW':         { bg: '#E2F1FF', color: '#1E88E5', dot: '#1E88E5', label: 'New Enquiry' },
@@ -26,7 +27,7 @@ function StatusBadge({ status }) {
       display: 'inline-flex', alignItems: 'center', gap: 5,
       background: s.bg, color: s.color, padding: '3px 10px',
       borderRadius: 12, fontSize: '11px', fontWeight: 600,
-      fontFamily: 'Lato, sans-serif', border: `1px solid ${s.dot}33`, whiteSpace: 'nowrap',
+      fontFamily: "'Inter', 'Segoe UI', sans-serif", border: `1px solid ${s.dot}33`, whiteSpace: 'nowrap',
     }}>
       <span style={{ width: 5, height: 5, borderRadius: '50%', background: s.dot }} />
       {s.label}
@@ -56,11 +57,11 @@ function PriorityFlags({ priority }) {
 function FloatingInput({ label, value, onChange, placeholder, type = 'text' }) {
   return (
     <div style={{ position: 'relative', flex: '1 1 160px', minWidth: 130 }}>
-      <span style={{ position: 'absolute', top: -9, left: 10, background: '#f4f6fb', padding: '0 4px', fontSize: '11px', color: '#6b7280', fontFamily: 'Lato, sans-serif', zIndex: 1, pointerEvents: 'none' }}>
+      <span style={{ position: 'absolute', top: -9, left: 10, background: '#f4f6fb', padding: '0 4px', fontSize: '11px', color: '#6b7280', fontFamily: "'Inter', 'Segoe UI', sans-serif", zIndex: 1, pointerEvents: 'none' }}>
         {label}
       </span>
       <input type={type} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}
-        style={{ width: '100%', padding: '10px 12px', border: '1px solid #d1d5db', borderRadius: 7, fontSize: '13px', fontFamily: 'Lato, sans-serif', outline: 'none', background: '#fff', boxSizing: 'border-box' }}
+        style={{ width: '100%', padding: '10px 12px', border: '1px solid #d1d5db', borderRadius: 7, fontSize: '13px', fontFamily: "'Inter', 'Segoe UI', sans-serif", outline: 'none', background: '#fff', boxSizing: 'border-box' }}
       />
     </div>
   )
@@ -68,23 +69,23 @@ function FloatingInput({ label, value, onChange, placeholder, type = 'text' }) {
 
 const thStyle = {
   padding: '12px 14px', fontSize: '12px', fontWeight: 700,
-  fontFamily: 'Lato, sans-serif', color: '#fff', textAlign: 'left', whiteSpace: 'nowrap',
+  fontFamily: "'Inter', 'Segoe UI', sans-serif", color: '#fff', textAlign: 'left', whiteSpace: 'nowrap',
 }
 const tdStyle = {
-  padding: '11px 14px', fontSize: '12px', fontFamily: 'Lato, sans-serif',
+  padding: '11px 14px', fontSize: '12px', fontFamily: "'Inter', 'Segoe UI', sans-serif",
   color: '#232323', borderRight: '0.5px solid #E5E5E5', whiteSpace: 'nowrap',
 }
 const outlineBtn = {
   display: 'flex', alignItems: 'center', gap: 7, padding: '9px 16px',
   border: '1px solid #d1d5db', borderRadius: 7, background: '#fff',
   fontSize: '13px', fontWeight: 600, cursor: 'pointer', color: '#374151',
-  fontFamily: 'Lato, sans-serif', whiteSpace: 'nowrap',
+  fontFamily: "'Inter', 'Segoe UI', sans-serif", whiteSpace: 'nowrap',
 }
 const primaryBtn = {
   display: 'flex', alignItems: 'center', gap: 7, padding: '9px 18px',
   border: 'none', borderRadius: 7, background: '#122C41',
   fontSize: '13px', fontWeight: 600, cursor: 'pointer', color: '#fff',
-  fontFamily: 'Lato, sans-serif', whiteSpace: 'nowrap',
+  fontFamily: "'Inter', 'Segoe UI', sans-serif", whiteSpace: 'nowrap',
 }
 
 const TABLE_HEADERS = [
@@ -225,7 +226,8 @@ export default function ManagerEnquiryAllList() {
   }
 
   return (
-    <div style={{ fontFamily: 'Lato, sans-serif', display: 'flex', flexDirection: 'column', gap: 18 }}>
+    <Page>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
 
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, paddingTop: 4 }}>
@@ -235,9 +237,9 @@ export default function ManagerEnquiryAllList() {
               <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
-          <h2 style={{ fontSize: '20px', fontWeight: 700, color: '#122C41', margin: 0, fontFamily: 'Lato, sans-serif' }}>
+          <div style={{ minWidth: 0 }}><ModuleEyebrow /><h2 style={{ fontSize: '20px', fontWeight: 700, color: '#122C41', margin: 0, fontFamily: "'Inter', 'Segoe UI', sans-serif" }}>
             Enquiry Stats ({count})
-          </h2>
+          </h2></div>
         </div>
           <div style={{ display: 'flex', gap: 10 }}>
             {/* <button onClick={handlePrint} style={outlineBtn}>
@@ -278,7 +280,7 @@ export default function ManagerEnquiryAllList() {
         <FloatingInput label="Date" value={date} onChange={setDate} type="date" />
         
         <div className="rm-dropdown-container" style={{ position: 'relative', flex: '1 1 160px', minWidth: 130 }}>
-          <span style={{ position: 'absolute', top: -9, left: 10, background: '#f4f6fb', padding: '0 4px', fontSize: '11px', color: '#6b7280', fontFamily: 'Lato, sans-serif', zIndex: 1, pointerEvents: 'none' }}>
+          <span style={{ position: 'absolute', top: -9, left: 10, background: '#f4f6fb', padding: '0 4px', fontSize: '11px', color: '#6b7280', fontFamily: "'Inter', 'Segoe UI', sans-serif", zIndex: 1, pointerEvents: 'none' }}>
             Regional Manager
           </span>
           <button
@@ -290,7 +292,7 @@ export default function ManagerEnquiryAllList() {
               border: '1px solid #d1d5db',
               borderRadius: 7,
               fontSize: '13px',
-              fontFamily: 'Lato, sans-serif',
+              fontFamily: "'Inter', 'Segoe UI', sans-serif",
               outline: 'none',
               background: '#fff',
               boxSizing: 'border-box',
@@ -319,7 +321,7 @@ export default function ManagerEnquiryAllList() {
                 onChange={(e) => setFilterAll(e.target.checked)} 
                 style={{ cursor: 'pointer' }}
               />
-              <label htmlFor="filter-all-checkbox" style={{ fontSize: 13, fontWeight: 500, cursor: 'pointer', color: '#374151', userSelect: 'none', fontFamily: 'Lato, sans-serif' }}>
+              <label htmlFor="filter-all-checkbox" style={{ fontSize: 13, fontWeight: 500, cursor: 'pointer', color: '#374151', userSelect: 'none', fontFamily: "'Inter', 'Segoe UI', sans-serif" }}>
                 All
               </label>
             </div>
@@ -347,11 +349,11 @@ export default function ManagerEnquiryAllList() {
       {showFilters && (
         <div style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '10px 14px', background: '#fff', border: '1px solid #e5e7eb', borderRadius: 8, flexWrap: 'wrap' }}>
           <div>
-            <span style={{ fontSize: '12px', fontWeight: 600, color: '#6b7280', fontFamily: 'Lato, sans-serif', marginRight: 8 }}>Status:</span>
+            <span style={{ fontSize: '12px', fontWeight: 600, color: '#6b7280', fontFamily: "'Inter', 'Segoe UI', sans-serif", marginRight: 8 }}>Status:</span>
             <select
               value={filterStatus}
               onChange={e => setFilterStatus(e.target.value)}
-              style={{ padding: '4px 8px', borderRadius: 6, border: '1px solid #d1d5db', fontSize: '12px', fontFamily: 'Lato, sans-serif' }}
+              style={{ padding: '4px 8px', borderRadius: 6, border: '1px solid #d1d5db', fontSize: '12px', fontFamily: "'Inter', 'Segoe UI', sans-serif" }}
             >
               <option value="">All</option>
               <option value="NEW">New Enquiry</option>
@@ -365,11 +367,11 @@ export default function ManagerEnquiryAllList() {
           </div>
           
           <div>
-            <span style={{ fontSize: '12px', fontWeight: 600, color: '#6b7280', fontFamily: 'Lato, sans-serif', marginRight: 8 }}>Created By:</span>
+            <span style={{ fontSize: '12px', fontWeight: 600, color: '#6b7280', fontFamily: "'Inter', 'Segoe UI', sans-serif", marginRight: 8 }}>Created By:</span>
             <select
               value={filterCreatedBy}
               onChange={e => setFilterCreatedBy(e.target.value)}
-              style={{ padding: '4px 8px', borderRadius: 6, border: '1px solid #d1d5db', fontSize: '12px', fontFamily: 'Lato, sans-serif' }}
+              style={{ padding: '4px 8px', borderRadius: 6, border: '1px solid #d1d5db', fontSize: '12px', fontFamily: "'Inter', 'Segoe UI', sans-serif" }}
             >
               <option value="">All Users</option>
               {creatorsList.map(creator => (
@@ -380,7 +382,7 @@ export default function ManagerEnquiryAllList() {
           
           <button
             onClick={() => { setFilterStatus(''); setFilterCreatedBy(''); setLocation(''); setDate(''); setSearch('') }}
-            style={{ padding: '4px 12px', borderRadius: 20, border: '1px solid #fca5a5', background: '#fff', color: '#dc2626', fontSize: 12, fontWeight: 500, cursor: 'pointer', fontFamily: 'Lato, sans-serif' }}
+            style={{ padding: '4px 12px', borderRadius: 20, border: '1px solid #fca5a5', background: '#fff', color: '#dc2626', fontSize: 12, fontWeight: 500, cursor: 'pointer', fontFamily: "'Inter', 'Segoe UI', sans-serif" }}
           >
             Clear All
           </button>
@@ -428,7 +430,7 @@ export default function ManagerEnquiryAllList() {
               {loading ? (
                 <SkeletonRows cols={TABLE_HEADERS.length} />
               ) : filtered.length === 0 ? (
-                <tr><td colSpan={TABLE_HEADERS.length} style={{ padding: '52px', textAlign: 'center', color: '#9ca3af', fontSize: '14px', fontFamily: 'Lato, sans-serif' }}>No enquiries found.</td></tr>
+                <tr><td colSpan={TABLE_HEADERS.length} style={{ padding: '52px', textAlign: 'center', color: '#9ca3af', fontSize: '14px', fontFamily: "'Inter', 'Segoe UI', sans-serif" }}>No enquiries found.</td></tr>
               ) : (
                 filtered.map((enq, i) => {
                   const cs = enq.customer_detail || {}
@@ -475,5 +477,6 @@ export default function ManagerEnquiryAllList() {
       <NewEnquiryModal open={showModal} onClose={() => setShowModal(false)} onSuccess={(num) => { setToast(`${num} created successfully!`); fetchAll() }} />
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
     </div>
+    </Page>
   )
 }

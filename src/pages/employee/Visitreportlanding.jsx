@@ -1,9 +1,10 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../api/axios'
-import banner from '../../assets/dashboard-banner.png'
 import NewVisitReportModal from '../../components/modals/NewVisitReportModal'
 import Toast from '../../components/Toast'
+import { Page, PageBanner } from '../../components/erp/ErpUI'
+import { bannerBtn } from '../../components/erp/erpTheme'
 
 const PRIMARY = '#122C41'
 const ACCENT  = '#1e88e5'
@@ -92,10 +93,8 @@ export default function VisitReportLanding({ basePath = '/employee/reports/visit
   }
 
   return (
-    <div style={{ fontFamily: FONT, color: '#1a1a2e', minHeight: '100vh' }}>
+    <Page>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-        * { box-sizing: border-box; }
         @keyframes spin { to { transform: rotate(360deg); } }
         @keyframes fadeUp { from { opacity:0; transform:translateY(10px) } to { opacity:1; transform:translateY(0) } }
         .vr-row:hover { background: #f0f5ff !important; cursor: pointer; }
@@ -109,48 +108,19 @@ export default function VisitReportLanding({ basePath = '/employee/reports/visit
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
 
       {/* Hero Banner */}
-      <div style={{
-        borderRadius: 16,
-        backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-        padding: '28px 36px',
-        marginBottom: 24,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        position: 'relative',
-        overflow: 'hidden',
-      }}>
-        {/* bg decoration */}
-        <div style={{ position: 'absolute', right: -30, top: -30, width: 200, height: 200, borderRadius: '50%', background: 'rgba(255,255,255,.04)', pointerEvents: 'none' }} />
-        <div style={{ position: 'absolute', right: 80, bottom: -50, width: 140, height: 140, borderRadius: '50%', background: 'rgba(255,255,255,.03)', pointerEvents: 'none' }} />
-        <div>
-          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, color: '#fff', fontFamily: FONT }}>
-            Visit Reports
-            <span style={{ fontSize: 16, fontWeight: 500, color: 'rgba(255,255,255,.55)', marginLeft: 10 }}>
-              ({sorted.length})
-            </span>
-          </h1>
-          <p style={{ margin: '6px 0 0', fontSize: 13.5, color: 'rgba(255,255,255,.6)', fontFamily: FONT }}>
-            Log and track all customer / site visit reports.
-          </p>
-        </div>
-        <button
+      <PageBanner
+        title={<>Visit Reports <span style={{ fontSize: 16, fontWeight: 500, color: 'rgba(255,255,255,.55)', marginLeft: 10 }}> ({sorted.length}) </span></>}
+        subtitle="Log and track all customer / site visit reports."
+        actions={<>
+          <button
           onClick={() => setModalOpen(true)}
-          style={{
-            display: 'flex', alignItems: 'center', gap: 7,
-            padding: '11px 22px', border: 'none', borderRadius: 10,
-            background: ACCENT, color: '#fff',
-            fontSize: 14, fontWeight: 700, cursor: 'pointer',
-            fontFamily: FONT, boxShadow: '0 4px 14px rgba(30,136,229,.4)',
-            flexShrink: 0,
-          }}
+          style={bannerBtn}
         >
           <Icon d={ic.plus} size={15} color="#fff" />
           New Report
         </button>
-      </div>
+        </>}
+      />
 
       {/* Search bar */}
       <div style={{
@@ -330,7 +300,7 @@ export default function VisitReportLanding({ basePath = '/employee/reports/visit
           }}
         />
       )}
-    </div>
+    </Page>
   )
 }
 
