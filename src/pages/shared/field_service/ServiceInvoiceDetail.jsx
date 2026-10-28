@@ -68,8 +68,14 @@ export default function ServiceInvoiceDetail({ role = 'manager' }) {
     }
   }
 
+  const handleOpenPrintPreview = () => {
+    const currentPath = window.location.pathname
+    const prefix = currentPath.includes('/manager') ? '/manager' : (currentPath.includes('/employee') ? '/employee' : `/${role}`)
+    window.open(`${prefix}/print-preview/invoice/${id}`, '_blank')
+  }
+
   const handlePrint = () => {
-    window.print()
+    handleOpenPrintPreview()
   }
 
   if (loading) {
@@ -154,7 +160,7 @@ export default function ServiceInvoiceDetail({ role = 'manager' }) {
         {/* Action Buttons */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <button
-            onClick={handlePrint}
+            onClick={handleOpenPrintPreview}
             style={{
               background: '#fff',
               border: `1.5px solid ${BORDER}`,
@@ -168,8 +174,12 @@ export default function ServiceInvoiceDetail({ role = 'manager' }) {
               alignItems: 'center',
               gap: 6,
             }}
+            title="Preview and print Tax Invoice with company letterhead"
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: 6 }}><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z" /></svg>Print / Download PDF
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: 6 }}>
+              <path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z" />
+            </svg>
+            Print / Download PDF
           </button>
 
           {invoice.status === 'DRAFT' && (

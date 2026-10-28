@@ -162,8 +162,8 @@ export default function InvoiceDocument({ data }) {
           <KeyValue label="Invoice Number" value={invoice.invoice_number} bold={true} color={accentColor} />
           <KeyValue label="Invoice Date" value={formatDate(invoice.invoice_date)} bold={true} />
           <KeyValue label="Buyer's PO Number" value={invoice.po_number ? `${invoice.po_number}${invoice.po_date ? ` (${formatDate(invoice.po_date)})` : ''}` : '—'} />
-          <KeyValue label="Internal Order Ref" value={order.order_number} />
-          <KeyValue label="OA Reference" value={data.oa_number} />
+          <KeyValue label={data.is_service_invoice ? "Service / Order Ref" : "Internal Order Ref"} value={order.order_number} />
+          {data.oa_number && <KeyValue label={data.is_service_invoice ? "Service OA Ref" : "OA Reference"} value={data.oa_number} />}
           {data.back_order_number && <KeyValue label="Back Order Ref" value={data.back_order_number} />}
           <KeyValue label="Payment Due Date" value={formatDate(invoice.payment_due_date)} color="#b91c1c" bold={true} />
         </div>
@@ -198,7 +198,7 @@ export default function InvoiceDocument({ data }) {
           </div>
         </div>
 
-        {/* Bottom-Right: Transportation & Dispatch Particulars */}
+        {/* Bottom-Right: Transportation & Dispatch (Goods) or Service & Supply (Services) */}
         <div style={{
           border: '1px solid #cbd5e1',
           borderRadius: '4px',
@@ -206,16 +206,28 @@ export default function InvoiceDocument({ data }) {
           backgroundColor: '#ffffff'
         }}>
           <div style={{ fontSize: '7.5pt', fontWeight: 800, textTransform: 'uppercase', color: accentColor, letterSpacing: '0.5px', marginBottom: '4px', borderBottom: '1px solid #e2e8f0', paddingBottom: '3px' }}>
-            Transportation &amp; Dispatch Details (Rule 46)
+            {data.is_service_invoice ? 'Service & Supply Particulars' : 'Transportation & Dispatch Details (Rule 46)'}
           </div>
-          <KeyValue label="Mode of Transport" value={invoice.mode_of_transport || 'By Road'} />
-          <KeyValue label="Transporter Name" value={invoice.transporter || '—'} />
-          <KeyValue label="Vehicle Number" value={invoice.vehicle_number} bold={true} />
-          <KeyValue label="LR / GR Number" value={invoice.lr_number} />
-          <KeyValue 
-            label="Date &amp; Time of Supply" 
-            value={invoice.date_of_removal ? `${formatDate(invoice.date_of_removal)} ${invoice.time_of_removal || ''}` : '—'} 
-          />
+          {data.is_service_invoice ? (
+            <>
+              <KeyValue label="Service Category" value={invoice.service_category || 'Customer Support & Field Service'} />
+              <KeyValue label="Place of Supply" value={invoice.place_of_supply || billTo.state || 'Maharashtra'} />
+              {invoice.service_ref && <KeyValue label="Reference Link" value={invoice.service_ref} bold={true} />}
+              <KeyValue label="Contact Person" value={invoice.contact_name || billTo.contact_person || '—'} />
+              <KeyValue label="Contact Phone" value={invoice.contact_number || invoice.contact_phone || billTo.contact_number || '—'} />
+            </>
+          ) : (
+            <>
+              <KeyValue label="Mode of Transport" value={invoice.mode_of_transport || 'By Road'} />
+              <KeyValue label="Transporter Name" value={invoice.transporter || '—'} />
+              <KeyValue label="Vehicle Number" value={invoice.vehicle_number} bold={true} />
+              <KeyValue label="LR / GR Number" value={invoice.lr_number} />
+              <KeyValue 
+                label="Date &amp; Time of Supply" 
+                value={invoice.date_of_removal ? `${formatDate(invoice.date_of_removal)} ${invoice.time_of_removal || ''}` : '—'} 
+              />
+            </>
+          )}
         </div>
 
       </div>
