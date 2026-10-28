@@ -192,7 +192,7 @@ export default function ProductionOrders({ role = 'manager' }) {
           title="Production Orders"
           subtitle={<>{fmt(count)} order{count === 1 ? '' : 's'}</>}
           actions={<>
-            <button style={bannerBtn} style={btnPrimary} onClick={() => setCreateOpen(true)}>
+            <button style={bannerBtn} onClick={() => setCreateOpen(true)}>
             <Icon d={ic.plus} size={14} color="#fff" /> New Order
           </button>
           </>}

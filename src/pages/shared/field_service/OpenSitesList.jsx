@@ -379,56 +379,23 @@ export default function OpenSitesList({ role = 'manager' }) {
       `}</style>
 
       {/* ── SALES & MARKETING SIGNATURE BANNER ── */}
-      <div style={{
-        backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.88), rgba(18,44,65,0.72)), url(${banner})`,
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-        borderRadius: 16,
-        padding: '28px 32px 110px',
-        position: 'relative',
-        marginBottom: 72,
-        boxShadow: '0 4px 20px rgba(18,44,65,0.15)',
-      }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'relative', zIndex: 2, flexWrap: 'wrap', gap: 16 }}>
-          <div>
-            <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#93c5fd', marginBottom: 4 }}>
-              Customer Support & Field Service Execution
-            </div>
-            <h1 style={{ color: '#fff', fontSize: 26, margin: 0, fontWeight: 700, letterSpacing: '-0.3px' }}>
-              Site Tracking & Commissioning ({filteredSites.length})
-            </h1>
-            <p style={{ margin: '6px 0 0', color: '#cbd5e1', fontSize: 13.5 }}>
-              Active customer sites where equipment was dispatched and awaits on-site engineering visits.
-            </p>
-          </div>
-
-          <div style={{ display: 'flex', gap: 10 }}>
-            <button
-              onClick={handleOpenCreateModal}
-              style={{
-                background: '#fff',
-                border: 'none',
-                color: PRIMARY,
-                padding: '11px 22px',
-                borderRadius: 10,
-                fontSize: 13.5,
-                fontWeight: 700,
-                cursor: 'pointer',
-                fontFamily: FONT,
-                boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-              }}
-            >
-              + Register Open Site
-            </button>
-            <button
-              onClick={() => navigate(`/${role}/field-service/tickets`)}
-              style={bannerBtnGhost}
-            >
-              View Service Tickets →
-            </button>
+      <PageBanner
+        eyebrow="Customer Support & Field Service Execution"
+        title={<>Site Tracking & Commissioning ({filteredSites.length})</>}
+        subtitle="Active customer sites where equipment was dispatched and awaits on-site engineering visits."
+        actions={<>
+          <button
+            onClick={handleOpenCreateModal}
+            style={bannerBtn}
+          >
+            + Register Open Site
+          </button>
+          <button
+            onClick={() => navigate(`/${role}/field-service/tickets`)}
+            style={bannerBtnGhost}
+          >
+            View Service Tickets →
+          </button>
         </>}
       />
       <StatGrid>

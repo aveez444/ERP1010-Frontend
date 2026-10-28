@@ -271,8 +271,8 @@ export default function ShopFloorBoard({ role = 'employee' }) {
           title="Shop Floor Board"
           subtitle="Pick a station, log today's work, flag anything stuck."
           actions={<>
-            <button style={bannerBtnGhost} style={btnOutline} onClick={refresh} disabled={loadingOps}>
-            <Icon d={ic.refresh} size={14} color="#6b7280" /> Refresh
+            <button style={bannerBtnGhost} onClick={refresh} disabled={loadingOps}>
+            <Icon d={ic.refresh} size={14} color="#e2e8f0" /> Refresh
           </button>
           </>}
         />

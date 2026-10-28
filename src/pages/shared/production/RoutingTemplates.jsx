@@ -222,9 +222,9 @@ export default function RoutingTemplates() {
           title="Routing Templates"
           subtitle="Standard operation sequences, by item or item category."
           actions={<>
-            <button style={bannerBtnGhost} style={btnOutline} onClick={loadTemplates}><Icon d={ic.refresh} size={14} color="#6b7280" /> Refresh</button>
-            <button style={bannerBtnGhost} style={btnOutline} onClick={() => setWorkCentersModalOpen(true)}><Icon d={ic.layers} size={14} color="#6b7280" /> Work Centers</button>
-            <button style={bannerBtn} style={btnPrimary} onClick={() => setCreateOpen(true)}><Icon d={ic.plus} size={14} color="#fff" /> New Template</button>
+            <button style={bannerBtnGhost} onClick={loadTemplates}><Icon d={ic.refresh} size={14} color="#e2e8f0" /> Refresh</button>
+            <button style={bannerBtnGhost} onClick={() => setWorkCentersModalOpen(true)}><Icon d={ic.layers} size={14} color="#e2e8f0" /> Work Centers</button>
+            <button style={bannerBtn} onClick={() => setCreateOpen(true)}><Icon d={ic.plus} size={14} color="#fff" /> New Template</button>
           </>}
         />
 

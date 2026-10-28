@@ -283,11 +283,11 @@ export default function AVLList({ role = 'employee' }) {
           title="Approved Vendor List (AVL)"
           subtitle="Manage which vendors are approved to supply items"
           actions={<>
-            <button style={bannerBtnGhost} style={btnOutline} onClick={fetchAVL}>
-              <Icon d={ic.refresh} size={14} color="#374151" /> Refresh
+            <button style={bannerBtnGhost} onClick={fetchAVL}>
+              <Icon d={ic.refresh} size={14} color="#e2e8f0" /> Refresh
             </button>
             {isManager && (
-              <button style={bannerBtn} style={btnPrimary} onClick={() => setShowAddModal(true)}>
+              <button style={bannerBtn} onClick={() => setShowAddModal(true)}>
                 <Icon d={ic.plus} size={14} color="#fff" /> Add Vendor
               </button>
             )}

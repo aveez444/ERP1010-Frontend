@@ -43,9 +43,11 @@ export function useServerList(url, params, { page = 1, pageSize = 25 } = {}) {
     placeholderData: keepPreviousData,   // keep showing the old page while the next one loads
   })
   const data = query.data
-  const count = data?.count ?? 0
+  const isArray = Array.isArray(data)
+  const rows = isArray ? data : (data?.results ?? [])
+  const count = isArray ? data.length : (data?.count ?? 0)
   return {
-    rows: data?.results ?? [],
+    rows,
     count,
     data,                                   // full response, e.g. data.status_counts
     totalPages: Math.max(1, Math.ceil(count / pageSize)),
@@ -57,5 +59,5 @@ export function useServerList(url, params, { page = 1, pageSize = 25 } = {}) {
 
 // Every row matching the filters (no paging) — for print / CSV / PDF export
 export function fetchAllRows(url, params) {
-  return api.get(url, { params: cleanParams(params) }).then(r => r.data?.results || r.data || [])
+  return api.get(url, { params: cleanParams(params) }).then(r => r.data?.results || (Array.isArray(r.data) ? r.data : []))
 }
