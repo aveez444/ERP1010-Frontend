@@ -4,6 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
 import Toast from "../../../components/Toast"
 import { useAuth } from '../../../auth/AuthContext'
+import { ModuleEyebrow, Page } from '../../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const BORDER = '#e2e8f0'
@@ -301,9 +302,8 @@ export default function ProductForm({ role = 'shared', basePath = '/shared/produ
   }
 
   return (
-    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
+    <Page>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
         @keyframes spin { to { transform: rotate(360deg); } }
         input:focus, select:focus, textarea:focus { outline: none; border-color: ${PRIMARY} !important; box-shadow: 0 0 0 3px rgba(18,44,65,0.08); }
       `}</style>
@@ -320,9 +320,9 @@ export default function ProductForm({ role = 'shared', basePath = '/shared/produ
             <Icon d={ic.arrowLeft} size={16} color="#6b7280" />
           </button>
           <div>
-            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: PRIMARY }}>
+            <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: PRIMARY }}>
               {isEdit ? `Edit ${form.name || 'Product'}` : 'Add New Product'}
-            </h1>
+            </h1></div>
             <p style={{ margin: '4px 0 0', fontSize: 13, color: '#64748b' }}>
               {isEdit
                 ? 'Update product details'
@@ -655,7 +655,7 @@ export default function ProductForm({ role = 'shared', basePath = '/shared/produ
           </button>
         </div>
       </form>
-    </div>
+    </Page>
   )
 }
 

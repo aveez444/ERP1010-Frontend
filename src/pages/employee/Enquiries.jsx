@@ -1,11 +1,14 @@
-import { useEffect, useState, useCallback, useMemo} from "react"
+import { useEffect, useRef, useState, useCallback } from "react"
 import { useNavigate } from "react-router-dom"
 import api from "../../api/axios"
+import { useServerList, useDebounced, fetchAllRows } from "../../api/useServerList"
 import NewEnquiryModal from "../../components/modals/NewEnquiryModal"
 import Toast from "../../components/Toast"
-import banner from "../../assets/dashboard-banner.png"
 import { printEnquiryReport } from "../../components/PrintEnquiryReport"
 import { exportToPDF } from "../../components/ExportToPDF"
+import { SkeletonRows } from '../../components/PageSkeleton'
+import { Page, PageBanner, StatCard as ErpStatCard, StatGrid } from '../../components/erp/ErpUI'
+import { bannerBtn } from '../../components/erp/erpTheme'
 
 const PRIMARY = "#122C41"
 const BORDER = "#e2e8f0"
@@ -80,43 +83,7 @@ const STAT_ICONS = {
 }
 
 function StatCard({ label, value, trend, trendLabel, highlight }) {
-  const iconPath = STAT_ICONS[label]
-  return (
-    <div
-      className="stat-card"
-      style={{
-        background: "#fff",
-        border: highlight ? `1.5px solid #fca5a5` : `1px solid ${BORDER}`,
-        borderRadius: 12,
-        padding: "16px 20px",
-        display: "flex",
-        flexDirection: "column",
-        boxShadow: "0 4px 20px rgba(0,0,0,.09)",
-        transition: "transform .2s, box-shadow .2s",
-        cursor: "pointer"
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-        <span style={{ fontSize: 12.5, fontWeight: 600, color: '#6b7280' }}>{label}</span>
-        <div style={{ width: 32, height: 32, borderRadius: 8, background: `#1e88e515`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          {iconPath && (
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1e88e5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d={iconPath} />
-            </svg>
-          )}
-        </div>
-      </div>
-      <div style={{ fontSize: 28, fontWeight: 700, color: highlight ? "#dc2626" : PRIMARY, letterSpacing: '-0.02em', lineHeight: 1 }}>
-        {typeof value === "number" ? fmt(value) : value}
-      </div>
-      {trendLabel && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 8, fontSize: 11.5, fontWeight: 600, color: trend === "up" ? '#16a34a' : '#dc2626' }}>
-          <span style={{ fontSize: 11 }}>{trend === "up" ? "↑" : "↓"}</span>
-          {trendLabel}
-        </div>
-      )}
-    </div>
-  )
+  return <ErpStatCard label={label} value={typeof value === 'number' ? fmt(value) : value} tone={highlight ? 'bad' : undefined} sub={trendLabel ? <span style={{ color: trend === 'up' ? '#16a34a' : '#dc2626', fontWeight: 600 }}>{trend === 'up' ? '↑' : '↓'} {trendLabel}</span> : undefined} icon={STAT_ICONS[label] && <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={STAT_ICONS[label]} /></svg>} />
 }
 
 function CountUpValue({ value, duration = 1000, formatter = fmt }) {
@@ -155,7 +122,6 @@ function CountUpValue({ value, duration = 1000, formatter = fmt }) {
 
 export default function Enquiries({ basePath = "/employee/enquiries" }) {
   const navigate = useNavigate()
-  const [enquiries, setEnquiries] = useState([])
   const [stats, setStats] = useState({})
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState("")
@@ -167,53 +133,25 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
 
   const fetchData = useCallback(() => {
     setLoading(true)
-    Promise.all([api.get("/enquiries/"), api.get("/enquiries/stats/")])
-      .then(([enqRes, statsRes]) => {
-        setEnquiries(enqRes.data?.results || enqRes.data || [])
-        setStats(statsRes.data || {})
-      })
+    api.get("/enquiries/stats/")
+      .then(statsRes => setStats(statsRes.data || {}))
       .catch(console.error)
       .finally(() => setLoading(false))
   }, [])
 
   useEffect(() => { fetchData() }, [fetchData])
 
-  // Filtered enquiries based on search inputs and status
-  const filteredEnquiries = useMemo(() => {
-    const filtered = enquiries.filter(enquiry => {
-      const searchTerm = search.toLowerCase().trim()
-      const matchesSearch = searchTerm === "" ||
-        (enquiry.enquiry_number && enquiry.enquiry_number.toLowerCase().includes(searchTerm)) ||
-        (enquiry.customer_detail?.company_name && enquiry.customer_detail.company_name.toLowerCase().includes(searchTerm)) ||
-        (enquiry.customer_detail?.telephone_primary && enquiry.customer_detail.telephone_primary.includes(searchTerm)) ||
-        (enquiry.enquiry_type && enquiry.enquiry_type.toLowerCase().includes(searchTerm))
-
-      const locationTerm = location.toLowerCase().trim()
-      const enquiryLocation = [
-        enquiry.customer_detail?.city,
-        enquiry.customer_detail?.country
-      ].filter(Boolean).join(", ").toLowerCase()
-      const matchesLocation = locationTerm === "" || enquiryLocation.includes(locationTerm)
-
-      const matchesDate = date === "" || enquiry.enquiry_date === date
-
-      const matchesStatus = status === "" || enquiry.status === status
-
-      return matchesSearch && matchesLocation && matchesDate && matchesStatus
-    })
-
-    return filtered.sort((a, b) => {
-      if (!a.created_at && !b.created_at) return 0
-      if (!a.created_at) return 1
-      if (!b.created_at) return -1
-      return new Date(b.created_at) - new Date(a.created_at)
-    })
-  }, [enquiries, search, location, date, status])
-
-  // Preview top 10 most recent filtered enquiries
-  const preview = useMemo(() => {
-    return filteredEnquiries.slice(0, 10)
-  }, [filteredEnquiries])
+  // Only the 10 newest matching enquiries come from the server; the total comes back as `count`
+  const filters = {
+    search: useDebounced(search.trim()),
+    location: useDebounced(location.trim()),
+    enquiry_date: date,
+    status,
+  }
+  const { rows: preview, count: matchCount, loading: listLoading, reload: reloadList } =
+    useServerList("/enquiries/", filters, { page: 1, pageSize: 10 })
+  const allMatching = () => fetchAllRows("/enquiries/", filters)
+  const totalEnquiries = stats.total ?? matchCount
 
   // Clear all filters
   const clearFilters = () => {
@@ -224,13 +162,13 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
   }
 
   // Simplified print handler
-  const handlePrint = () => {
-    printEnquiryReport(filteredEnquiries, stats)
+  const handlePrint = async () => {
+    printEnquiryReport(await allMatching(), stats)
   }
 
   // Optional: PDF download handler
-  const handlePDFDownload = () => {
-    exportToPDF(filteredEnquiries, stats)
+  const handlePDFDownload = async () => {
+    exportToPDF(await allMatching(), stats)
   }
 
 
@@ -241,7 +179,8 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
     { label: "Enquiry Lost", value: stats.lost || 0, trend: "down", trendLabel: "-5.34% since last month", highlight: true }
   ]
 
-  const handleExport = () => {
+  const handleExport = async () => {
+    const filteredEnquiries = await allMatching()
     const headers = ["Enquiry Number", "Date", "Target Date", "Entity Name", "Prospective Value", "Sales Rep", "Phone", "Enq Type", "Location", "Status"]
     const rows = filteredEnquiries.map(e => [
       e.enquiry_number, e.enquiry_date, e.target_submission_date,
@@ -259,9 +198,8 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
   }
 
   return (
-    <div style={{ fontFamily: FONT, background: "#f8fafc", minHeight: "100vh" }}>
+    <Page>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
         .row-hover { transition: background 0.15s; }
         .row-hover:hover { background: #f8fafc; cursor: pointer; }
@@ -377,7 +315,7 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
         }
         .tag-chip button:hover { color: #2563eb; }
 
-        thead th {
+        .fin-root thead th {
           background: ${PRIMARY};
           color: #e2e8f0;
           font-size: 12px;
@@ -389,10 +327,10 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
           border-bottom: none;
           white-space: nowrap;
         }
-        thead th:first-child { border-radius: 8px 0 0 0; }
-        thead th:last-child  { border-radius: 0 8px 0 0; }
+        .fin-root thead th:first-child { border-radius: 8px 0 0 0; }
+        .fin-root thead th:last-child  { border-radius: 0 8px 0 0; }
 
-        tbody td {
+        .fin-root tbody td {
           padding: 13px 16px;
           font-size: 13px;
           color: #374151;
@@ -400,7 +338,7 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
           white-space: nowrap;
         }
 
-        tbody tr:last-child td { border-bottom: none; }
+        .fin-root tbody tr:last-child td { border-bottom: none; }
         
         .status-select {
           border: 1.5px solid #e2e8f0;
@@ -433,58 +371,22 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
 
       {/* BANNER */}
-      <div style={{
-        backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-        borderRadius: 16,
-        padding: "28px 32px 110px",
-        position: "relative",
-        marginBottom: 72
-      }}>
-
-        <div style={{
-          display: "flex", justifyContent: "space-between", alignItems: "center",
-          position: "relative", zIndex: 2
-        }}>
-          <h1 style={{ color: "#fff", fontSize: 26, margin: 0, fontWeight: 700, letterSpacing: "-0.3px" }}>
-            Enquires ({fmt(filteredEnquiries.length)})
-          </h1>
+      <PageBanner
+        title={<>Enquiries ({fmt(matchCount)})</>}
+        actions={<>
           <button
             onClick={() => setModalOpen(true)}
-            style={{
-              background: "#fff",
-              border: "none",
-              padding: "11px 22px",
-              borderRadius: 10,
-              fontWeight: 700,
-              fontSize: 14,
-              cursor: "pointer",
-              color: PRIMARY,
-              fontFamily: FONT,
-              boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
-              margin: "8px",
-            }}
+            style={bannerBtn}
           >
             + New Enquiry
           </button>
-        </div>
-
-        {/* STAT CARDS */}
-        <div style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(4,1fr)",
-          gap: 16,
-          position: "absolute",
-          bottom: -52,
-          left: 32,
-          right: 32
-        }}>
+        </>}
+      />
+      <StatGrid>
           {statCards.map((s, i) => (
             <StatCard key={i} {...s} loading={loading} />
           ))}
-        </div>
-      </div>
+      </StatGrid>
 
       {/* MAIN TABLE CARD */}
       <div style={{
@@ -649,8 +551,8 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
 
         {/* Results count */}
         <div style={{ marginBottom: 12, fontSize: 13, color: "#64748b" }}>
-          Showing {preview.length} of {filteredEnquiries.length} enquiries
-          {filteredEnquiries.length !== enquiries.length && ` (filtered from ${enquiries.length} total)`}
+          Showing {preview.length} of {matchCount} enquiries
+          {matchCount !== totalEnquiries && ` (filtered from ${totalEnquiries} total)`}
         </div>
 
         {/* TABLE */}
@@ -663,14 +565,12 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
               </tr>
             </thead>
             <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={10} style={{ padding: 32, textAlign: "center", color: "#94a3b8" }}>Loading...</td>
-                </tr>
+              {listLoading ? (
+                <SkeletonRows cols={10} />
               ) : preview.length === 0 ? (
                 <tr>
                   <td colSpan={10} style={{ padding: 32, textAlign: "center", color: "#94a3b8" }}>
-                    {enquiries.length === 0 ? "No enquiries found" : "No enquiries match your filters"}
+                    {totalEnquiries === 0 ? "No enquiries found" : "No enquiries match your filters"}
                   </td>
                 </tr>
               ) : preview.map(e => (
@@ -720,9 +620,10 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
             setModalOpen(false)
             setToast(msg || "Enquiry created")
             fetchData()
+            reloadList()
           }}
         />
       )}
-    </div>
+    </Page>
   )
 }

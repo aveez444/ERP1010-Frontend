@@ -15,7 +15,7 @@ import {
   AgeingBar, BarList, ChartTip, DashStyles, Delta, HealthRing, Heatmap, KpiTile, Legend, Panel, Segmented, SeverityIcon, SeverityPill,
 } from './DashboardParts'
 import {
-  ACTION_WORDS, AGE_BUCKETS, SERIES, SEVERITY, TONE_TO_SEVERITY, axisShort, greeting, inrShort, num, pctChange, shortDate, timeAgo,
+  ACTION_WORDS, AGE_BUCKETS, GRAD, SERIES, SEVERITY, TONE_TO_SEVERITY, axisShort, greeting, inrShort, num, pctChange, shortDate, timeAgo,
 } from './dashboardCore'
 
 const REFRESH_MS = 60_000
@@ -391,8 +391,9 @@ function CashPosition({ data }) {
               <AreaChart data={pts} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="cc-cash-fill" x1="0" x2="0" y1="0" y2="1">
-                    <stop offset="0" stopColor={SERIES.blue} stopOpacity=".28" />
-                    <stop offset="1" stopColor={SERIES.blue} stopOpacity="0" />
+                    <stop offset="0" stopColor={SERIES.blue} stopOpacity=".42" />
+                    <stop offset=".55" stopColor={SERIES.blue} stopOpacity=".16" />
+                    <stop offset="1" stopColor={SERIES.blue} stopOpacity=".02" />
                   </linearGradient>
                 </defs>
                 <CartesianGrid vertical={false} stroke="#eef2f6" />
@@ -470,8 +471,9 @@ function Forecast({ forecast }) {
                 <AreaChart data={weeks} margin={{ top: 6, right: 8, left: 0, bottom: 0 }} syncId="cc-fc">
                   <defs>
                     <linearGradient id="cc-fc-fill" x1="0" x2="0" y1="0" y2="1">
-                      <stop offset="0" stopColor={PRIMARY} stopOpacity=".22" />
-                      <stop offset="1" stopColor={PRIMARY} stopOpacity="0" />
+                      <stop offset="0" stopColor={PRIMARY} stopOpacity=".38" />
+                      <stop offset=".55" stopColor={PRIMARY} stopOpacity=".14" />
+                      <stop offset="1" stopColor={PRIMARY} stopOpacity=".02" />
                     </linearGradient>
                   </defs>
                   <CartesianGrid vertical={false} stroke="#eef2f6" />
@@ -494,8 +496,8 @@ function Forecast({ forecast }) {
                   <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} interval={0} tickFormatter={(l, i) => (i % 2 ? '' : l)} />
                   <YAxis tickFormatter={axisShort} tick={axisTick} axisLine={false} tickLine={false} width={52} />
                   <Tooltip content={<ChartTip title={l => `Week of ${l}`} extra={tipExtra} />} cursor={{ fill: '#f1f5f9' }} />
-                  <Bar isAnimationActive={ANIMATE} dataKey="inflow" name="Expected in" fill={SERIES.blue} radius={[4, 4, 0, 0]} maxBarSize={18} />
-                  <Bar isAnimationActive={ANIMATE} dataKey="outflow" name="Expected out" fill={SERIES.orange} radius={[4, 4, 0, 0]} maxBarSize={18} />
+                  <Bar isAnimationActive={ANIMATE} dataKey="inflow" name="Expected in" fill={GRAD.in} radius={[4, 4, 0, 0]} maxBarSize={18} />
+                  <Bar isAnimationActive={ANIMATE} dataKey="outflow" name="Expected out" fill={GRAD.out} radius={[4, 4, 0, 0]} maxBarSize={18} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -540,8 +542,8 @@ function PnlTrend({ trend, comparisons }) {
                   <YAxis tickFormatter={axisShort} tick={axisTick} axisLine={false} tickLine={false} width={52} />
                   <ReferenceLine y={0} stroke="#c3c2b7" />
                   <Tooltip content={<ChartTip />} cursor={{ fill: '#f1f5f9' }} />
-                  <Bar isAnimationActive={ANIMATE} dataKey="income" name="Income" fill={SERIES.blue} radius={[4, 4, 0, 0]} maxBarSize={20} />
-                  <Bar isAnimationActive={ANIMATE} dataKey="expense" name="Expense" fill={SERIES.orange} radius={[4, 4, 0, 0]} maxBarSize={20} />
+                  <Bar isAnimationActive={ANIMATE} dataKey="income" name="Income" fill={GRAD.in} radius={[4, 4, 0, 0]} maxBarSize={20} />
+                  <Bar isAnimationActive={ANIMATE} dataKey="expense" name="Expense" fill={GRAD.out} radius={[4, 4, 0, 0]} maxBarSize={20} />
                   <Line isAnimationActive={ANIMATE} dataKey="profit" name="Net profit" stroke={SERIES.aqua} strokeWidth={2} dot={{ r: 3, fill: SERIES.aqua, stroke: '#fff', strokeWidth: 1.5 }} activeDot={{ r: 5 }} />
                 </ComposedChart>
               </ResponsiveContainer>
@@ -639,7 +641,7 @@ function Guardian({ guardian, base, navigate }) {
                     <XAxis dataKey="digit" tick={axisTick} axisLine={false} tickLine={false} />
                     <YAxis tick={axisTick} axisLine={false} tickLine={false} unit="%" />
                     <Tooltip content={<ChartTip title={d => `First digit ${d}`} format={v => `${v}%`} />} cursor={{ fill: '#f1f5f9' }} />
-                    <Bar isAnimationActive={ANIMATE} dataKey="actual" name="Your books" fill={SERIES.blue} radius={[4, 4, 0, 0]} maxBarSize={16} />
+                    <Bar isAnimationActive={ANIMATE} dataKey="actual" name="Your books" fill={GRAD.in} radius={[4, 4, 0, 0]} maxBarSize={16} />
                     <Line isAnimationActive={ANIMATE} dataKey="expected" name="Expected" stroke="#52514e" strokeWidth={2} dot={{ r: 2.5, fill: '#52514e' }} />
                   </ComposedChart>
                 </ResponsiveContainer>

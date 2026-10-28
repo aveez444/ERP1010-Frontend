@@ -2,10 +2,23 @@
 // Visual building blocks of the Finance Command Centre (components only — helpers live in dashboardCore.js).
 import { useState } from 'react'
 import { BORDER, INK, MUTED, PRIMARY, fmtAmt } from './financeCore'
-import { AGE_BUCKETS, AGE_RAMP, HEAT_RAMP, SEVERITY, inrShort, num, shortDate } from './dashboardCore'
+import { AGE_BUCKETS, AGE_RAMP, GRAD_COLOR, HEAT_RAMP, SERIES, SEVERITY, inrShort, num, shortDate } from './dashboardCore'
+
+/** Shared gradient fills for every chart on the page (an SVG gradient can be used by any SVG in the document). */
+export function ChartGradients() {
+  const bar = (id, c) => <linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={c} stopOpacity={0.95} /><stop offset="100%" stopColor={c} stopOpacity={0.35} /></linearGradient>
+  const area = (id, c) => <linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={c} stopOpacity={0.42} /><stop offset="55%" stopColor={c} stopOpacity={0.16} /><stop offset="100%" stopColor={c} stopOpacity={0.02} /></linearGradient>
+  return (
+    <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true" focusable="false">
+      <defs>{bar('fin-g-in', SERIES.blue)}{bar('fin-g-out', SERIES.orange)}{bar('fin-g-net', SERIES.aqua)}{area('fin-a-in', SERIES.blue)}{area('fin-a-net', SERIES.aqua)}</defs>
+    </svg>
+  )
+}
 
 export function DashStyles() {
   return (
+    <>
+    <ChartGradients />
     <style>{`
       .cc-panel { background: #fff; border: 1px solid ${BORDER}; border-radius: 16px; box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 6px 18px rgba(15,23,42,.05); min-width: 0; display: flex; flex-direction: column; }
       .cc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 16px 20px 0; flex-wrap: wrap; }
@@ -51,6 +64,7 @@ export function DashStyles() {
       .cc-live { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; display: inline-block; animation: cc-pulse 2s ease-in-out infinite; }
       @media (prefers-reduced-motion: reduce) { .cc-live { animation: none; } .cc-kpi { transition: none; } }
     `}</style>
+    </>
   )
 }
 
@@ -181,7 +195,7 @@ export function ChartTip({ active, payload, label, title, format = v => `₹${fm
       <div className="cc-tip-title">{title ? title(label, payload) : label}</div>
       {payload.filter(p => p.value !== undefined && p.value !== null).map(p => (
         <div key={p.dataKey} className="cc-tip-row">
-          <span><i style={{ background: p.color || p.stroke || p.fill }} />{p.name}</span>
+          <span><i style={{ background: GRAD_COLOR[p.color] || GRAD_COLOR[p.fill] || p.color || p.stroke || p.fill }} />{p.name}</span>
           <b className="fin-num">{format(p.value, p)}</b>
         </div>
       ))}

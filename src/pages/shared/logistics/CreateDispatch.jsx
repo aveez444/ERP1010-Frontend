@@ -3,6 +3,7 @@ import { useEffect, useState, useCallback } from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import api from "../../../api/axios"
 import banner from "../../../assets/dashboard-banner.png"
+import { ModuleEyebrow, Page } from '../../../components/erp/ErpUI'
 
 const PRIMARY = "#122C41"
 const BORDER = "#e2e8f0"
@@ -285,9 +286,8 @@ export default function CreateDispatch({ role = "manager" }) {
   const completionPct = Number(order?.completion_percentage) || 0
 
   return (
-    <div style={{ fontFamily: FONT, background: "#f8fafc", minHeight: "100vh", paddingBottom: 48 }}>
+    <Page>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
         .cd-input {
           width: 100%;
           padding: 10px 14px;
@@ -419,9 +419,9 @@ export default function CreateDispatch({ role = "manager" }) {
 
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 16 }}>
             <div>
-              <h1 style={{ color: "#fff", fontSize: 26, margin: 0, fontWeight: 700, letterSpacing: "-0.4px" }}>
+              <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ color: "#fff", fontSize: 26, margin: 0, fontWeight: 700, letterSpacing: "-0.4px" }}>
                 Create New Dispatch
-              </h1>
+              </h1></div>
               <p style={{ color: "#cbd5e1", marginTop: 8, fontSize: 13.5, margin: "8px 0 0" }}>
                 Order <span style={{ color: "#fff", fontWeight: 600 }}>{order?.order_number}</span>
                 {order?.order_category && <> • {order.order_category}</>}
@@ -978,6 +978,6 @@ export default function CreateDispatch({ role = "manager" }) {
         </div>
 
       </div>
-    </div>
+    </Page>
   )
 }

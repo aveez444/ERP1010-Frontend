@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
+import { ModuleEyebrow, Page } from '../../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -161,10 +162,8 @@ export default function EngineeringItemCreate({ role = 'manager' }) {
   }
 
   return (
-    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
+    <Page>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-        * { box-sizing: border-box; }
         input:focus, select:focus, textarea:focus {
           outline: none;
           border-color: ${ACCENT} !important;
@@ -206,9 +205,9 @@ export default function EngineeringItemCreate({ role = 'manager' }) {
                 <Icon d={ic.arrowLeft} size={18} color="#475569" />
               </button>
               <div>
-                <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: PRIMARY, letterSpacing: '-0.02em' }}>
+                <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: PRIMARY, letterSpacing: '-0.02em' }}>
                   Create Engineering Item
-                </h1>
+                </h1></div>
                 <p style={{ margin: '3px 0 0', fontSize: 13, color: '#64748b' }}>
                   Register a new item master, drawing specifications, and classification
                 </p>
@@ -567,6 +566,6 @@ export default function EngineeringItemCreate({ role = 'manager' }) {
           </div>
         </form>
       </div>
-    </div>
+    </Page>
   )
 }

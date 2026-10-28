@@ -4,6 +4,7 @@ import api from '../../api/axios'
 import ProformaPDFPanel from '../../components/ProformaPDFPanel';   // Adjust path if needed
 import { FinanceStatusPill } from '../shared/finance/FinanceLink'
 import { useFinanceStatus } from '../shared/finance/financeCore'
+import { ModuleEyebrow, Page } from '../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT  = '#1e88e5'
@@ -26,7 +27,7 @@ const ic = {
   user:      'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
 }
 
-const fmt = n => new Intl.NumberFormat('en-IN').format(Number(n) ?? 0)
+const fmt = n => new Intl.NumberFormat('en-IN').format(Number(n) || 0)
 
 function numToWords(n) {
   if (!n || isNaN(n)) return ''
@@ -353,10 +354,8 @@ export default function ProformaDetail({ basePath = '/employee/proforma-invoices
     parseFloat(advPct)  !== Number(proforma?.advance_percentage  || 0)
 
   return (
-    <div style={{ fontFamily:FONT, width:'100%', minHeight:'100vh', background:'#f8f9fb', padding:'0 0 48px' }}>
+    <Page>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-        * { box-sizing:border-box; }
         @keyframes spin { to{transform:rotate(360deg)} }
         input:focus,select:focus { outline:none; border-color:${PRIMARY}!important; box-shadow:0 0 0 3px rgba(18,44,65,0.08)!important; }
         input,select { font-family:${FONT}!important; }
@@ -374,7 +373,7 @@ export default function ProformaDetail({ basePath = '/employee/proforma-invoices
               <Icon d={ic.arrowLeft} size={15} color="#64748b" />
             </button>
             <div>
-              <h1 style={{ margin:0, fontSize:18, fontWeight:700, color:PRIMARY }}>Proforma Invoice</h1>
+              <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin:0, fontSize:18, fontWeight:700, color:PRIMARY }}>Proforma Invoice</h1></div>
               {proforma && <span style={{ fontSize:12.5, color:'#9ca3af' }}>{proforma.proforma_number}</span>}
             </div>
             {proforma?.status && (
@@ -669,6 +668,6 @@ export default function ProformaDetail({ basePath = '/employee/proforma-invoices
         )}
 
       </div>
-    </div>
+    </Page>
   )
 }

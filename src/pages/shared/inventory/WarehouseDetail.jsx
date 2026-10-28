@@ -2,6 +2,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import api from '../../../api/axios'
+import { ModuleEyebrow, Page } from '../../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -290,10 +291,8 @@ export default function WarehouseDetail({ role = 'employee' }) {
   }
 
   return (
-    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
+    <Page>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-        * { box-sizing: border-box; }
         input:focus, select:focus, textarea:focus { outline:none; border-color:${ACCENT} !important; box-shadow:0 0 0 3px ${ACCENT}18 !important; }
         input, select, textarea { font-family:${FONT} !important; }
         .btn-primary:hover { background:#1a3f5c !important; }
@@ -315,9 +314,9 @@ export default function WarehouseDetail({ role = 'employee' }) {
             </button>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>
+                <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>
                   {warehouse.code}
-                </h1>
+                </h1></div>
                 <StatusBadge active={warehouse.is_active} />
               </div>
               <p style={{ margin: '4px 0 0', fontSize: 13, color: '#6b7280' }}>
@@ -531,7 +530,7 @@ export default function WarehouseDetail({ role = 'employee' }) {
           </div>
         </ModalShell>
       )}
-    </div>
+    </Page>
   )
 }
 

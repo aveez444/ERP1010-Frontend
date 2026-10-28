@@ -3,6 +3,7 @@ import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
 import Toast from "../../../components/Toast"
+import { Page, PageBanner } from '../../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const BORDER = '#e2e8f0'
@@ -179,10 +180,8 @@ export default function VendorList({ role = 'shared', basePath = '/shared/vendor
   }
 
   return (
-    <div style={{ fontFamily: FONT, color: '#1a1a2e', minHeight: '100vh' }}>
+    <Page>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-        * { box-sizing: border-box; }
         @keyframes spin { to { transform: rotate(360deg); } }
         @keyframes fadeUp { from { opacity:0; transform:translateY(10px) } to { opacity:1; transform:translateY(0) } }
         .row-hover:hover { background: #f0f5ff !important; cursor: pointer; }
@@ -196,20 +195,17 @@ export default function VendorList({ role = 'shared', basePath = '/shared/vendor
 
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <button
+        <PageBanner
+          title={<>Vendor Directory <span style={{ fontSize: 15, fontWeight: 500, color: '#6b7280', marginLeft: 8 }}>({vendors.length})</span></>}
+          actions={<>
+            <button
             onClick={() => navigate(-1)}
             style={{ width: 36, height: 36, borderRadius: 9, border: '1.5px solid #e5e7eb', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
           >
             <Icon d={ic.arrowLeft} size={16} color="#6b7280" />
           </button>
-          <div>
-            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: PRIMARY }}>
-              Vendor Directory
-              <span style={{ fontSize: 15, fontWeight: 500, color: '#6b7280', marginLeft: 8 }}>({vendors.length})</span>
-            </h1>
-          </div>
-        </div>
+          </>}
+        />
         <div style={{ display: 'flex', gap: 10 }}>
           <button onClick={handleExport} style={actionBtn}>
             <Icon d={ic.export} size={13} color="#475569" /> Export to Excel
@@ -427,7 +423,7 @@ export default function VendorList({ role = 'shared', basePath = '/shared/vendor
           </div>
         )}
       </div>
-    </div>
+    </Page>
   )
 }
 

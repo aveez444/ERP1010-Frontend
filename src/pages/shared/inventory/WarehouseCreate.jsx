@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
+import { ModuleEyebrow, Page } from '../../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -290,7 +291,7 @@ export default function WarehouseCreate({ role = 'employee', onClose, onSuccess 
   }
 
   return (
-    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
+    <Page>
       {styles}
       <div style={{ maxWidth: 780, margin: '0 auto', padding: '28px 24px 80px' }}>
         {/* Back Link */}
@@ -308,7 +309,7 @@ export default function WarehouseCreate({ role = 'employee', onClose, onSuccess 
         {/* Title Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
           <div>
-            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: PRIMARY }}>New Warehouse</h1>
+            <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: PRIMARY }}>New Warehouse</h1></div>
             <p style={{ margin: '4px 0 0', fontSize: 14, color: '#64748b' }}>
               Add a physical warehouse, storage yard, or factory store location
             </p>
@@ -342,6 +343,6 @@ export default function WarehouseCreate({ role = 'employee', onClose, onSuccess 
 
         {formContent}
       </div>
-    </div>
+    </Page>
   )
 }

@@ -2,7 +2,6 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
-import banner from '../../../assets/dashboard-banner.png'
 import {
   PRIMARY,
   BORDER,
@@ -13,6 +12,8 @@ import {
   SKILL_LEVELS,
 } from './fieldServiceConstants'
 import CustomerSearchSelect from './CustomerSearchSelect'
+import { Page, PageBanner, StatGrid } from '../../../components/erp/ErpUI'
+import { bannerBtn, bannerBtnGhost } from '../../../components/erp/erpTheme'
 
 const STATUS_CONFIG = {
   OPEN: { label: 'Open (Awaiting Visit)', bg: '#fef3c7', color: '#92400e', dot: '#d97706', border: '#fde68a' },
@@ -270,7 +271,7 @@ export default function OpenSitesList({ role = 'manager' }) {
   ]
 
   return (
-    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh', padding: '0 0 40px' }}>
+    <Page>
       <style>{`
         @keyframes spin { to { transform: rotate(360deg) } }
 
@@ -424,36 +425,13 @@ export default function OpenSitesList({ role = 'manager' }) {
             </button>
             <button
               onClick={() => navigate(`/${role}/field-service/tickets`)}
-              style={{
-                background: 'rgba(255,255,255,0.12)',
-                color: '#fff',
-                border: '1px solid rgba(255,255,255,0.25)',
-                padding: '11px 18px',
-                borderRadius: 10,
-                fontSize: 13.5,
-                fontWeight: 600,
-                cursor: 'pointer',
-                fontFamily: FONT,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-              }}
+              style={bannerBtnGhost}
             >
               View Service Tickets →
             </button>
-          </div>
-        </div>
-
-        {/* ── FLOATING STAT CARDS (SALES & MARKETING PATTERN) ── */}
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(4, 1fr)',
-          gap: 14,
-          position: 'absolute',
-          bottom: -52,
-          left: 32,
-          right: 32,
-        }}>
+        </>}
+      />
+      <StatGrid>
           {statCards.map((s, i) => (
             <div
               key={i}
@@ -490,8 +468,7 @@ export default function OpenSitesList({ role = 'manager' }) {
               </div>
             </div>
           ))}
-        </div>
-      </div>
+      </StatGrid>
 
       {/* ── TABLE CARD CONTAINER ── */}
       <div style={{ maxWidth: 1280, margin: '0 auto', padding: '0 24px' }}>
@@ -1236,6 +1213,6 @@ export default function OpenSitesList({ role = 'manager' }) {
         </div>
       )}
 
-    </div>
+    </Page>
   )
 }

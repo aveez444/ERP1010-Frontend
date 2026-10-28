@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
-import banner from '../../../assets/dashboard-banner.png'
 import EngineerEditModal from './EngineerEditModal'
 import AddEngineerModal from './AddEngineerModal'
+import { Page, PageBanner } from '../../../components/erp/ErpUI'
+import { bannerBtn } from '../../../components/erp/erpTheme'
 import {
   PRIMARY,
   BORDER,
@@ -94,7 +95,7 @@ export default function EngineerList({ role = 'manager' }) {
   })
 
   return (
-    <div style={{ fontFamily: FONT, color: '#1e293b' }}>
+    <Page>
       {/* Toast Notification */}
       {successToast && (
         <div
@@ -117,62 +118,23 @@ export default function EngineerList({ role = 'manager' }) {
       )}
 
       {/* Banner */}
-      <div
-        style={{
-          borderRadius: 14,
-          padding: '24px 30px',
-          color: '#fff',
-          backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.92), rgba(18,44,65,0.78)), url(${banner})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          boxShadow: '0 4px 20px rgba(18,44,65,0.15)',
-          marginBottom: 20,
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: 16,
-        }}
-      >
-        <div>
-          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#93c5fd', marginBottom: 4 }}>
-            Field Workforce & Capacity
-          </div>
-          <h1 style={{ fontSize: 24, fontWeight: 800, margin: 0 }}>
-            Engineer Load & Regional Allocation
-          </h1>
-          <p style={{ margin: '4px 0 0', fontSize: 13, color: '#cbd5e1' }}>
-            Monitor active ticket loads per engineer, primary & secondary region assignments, competencies, and dynamic costing rates.
-          </p>
-        </div>
-
-        {role === 'manager' && (
+      <PageBanner
+        eyebrow="Field Workforce & Capacity"
+        title="Engineer Load & Regional Allocation"
+        subtitle="Monitor active ticket loads per engineer, primary & secondary region assignments, competencies, and dynamic costing rates."
+        actions={<>
+          {role === 'manager' && (
           <button
             type="button"
             onClick={() => setIsAddOpen(true)}
-            style={{
-              background: '#2563eb',
-              color: '#fff',
-              border: 'none',
-              borderRadius: 8,
-              padding: '10px 20px',
-              fontSize: 13,
-              fontWeight: 700,
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              boxShadow: '0 4px 14px rgba(37,99,235,0.35)',
-              transition: 'all 0.15s ease',
-            }}
-            onMouseEnter={e => (e.currentTarget.style.background = '#1d4ed8')}
-            onMouseLeave={e => (e.currentTarget.style.background = '#2563eb')}
+            style={bannerBtn}
           >
             <span style={{ fontSize: 16, fontWeight: 800 }}>+</span>
             <span>Add Engineer</span>
           </button>
         )}
-      </div>
+        </>}
+      />
 
       {/* Main Card */}
       <div style={{ background: '#fff', borderRadius: 14, border: `1px solid ${BORDER}`, padding: '20px 24px' }}>
@@ -457,6 +419,6 @@ export default function EngineerList({ role = 'manager' }) {
         existingEngineers={engineers}
         onAddSuccess={handleAddSuccess}
       />
-    </div>
+    </Page>
   )
 }

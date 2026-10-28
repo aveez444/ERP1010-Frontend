@@ -1,8 +1,11 @@
 // ManagerQuotationDataList.jsx
-import { useEffect, useState, useCallback } from 'react'
+import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import api from '../../api/axios'
+import { useServerList, useDebounced, usePageReset, fetchAllRows } from '../../api/useServerList'
+import ListPager from '../../components/ListPager'
 import { printQuotationReport } from '../../components/PrintQuotationReport'
+import { SkeletonRows } from '../../components/PageSkeleton'
+import { ModuleEyebrow, Page } from '../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const BORDER = '#e2e8f0'
@@ -167,11 +170,10 @@ const primaryBtn = {
 }
 
 // ─── Main Component ──────────────────────────────────────────────────────────
-export default function ManagerQuotationDataList() {
+// Also the employee's full quotation list (router: /employee/quotation-data with role="employee")
+export default function ManagerQuotationDataList({ role = 'manager' }) {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const [quotations, setQuotations] = useState([])
-  const [loading, setLoading] = useState(true)
   const [isExternal, setIsExternal] = useState(searchParams.get('tab') === 'external')
   const [search, setSearch] = useState('')
   const [locationFilter, setLocationFilter] = useState('')
@@ -180,78 +182,41 @@ export default function ManagerQuotationDataList() {
   const [showFilters, setShowFilters] = useState(false)
   const [statusFilter, setStatusFilter] = useState('')
 
-  const fetchData = useCallback(() => {
-    
-    setLoading(true)
+  // The server filters by tab + filters, sorts (newest first), pages and counts statuses
+  const PAGE_SIZE = 25
+  const filters = {
+    visibility: isExternal ? 'EXTERNAL' : 'INTERNAL',
+    search: useDebounced(search.trim()),
+    location: useDebounced(locationFilter.trim()),
+    contact: useDebounced(contactFilter.trim()),
+    created_date: dateFilter,
+    [isExternal ? 'client_status' : 'review_status']: statusFilter,
+  }
+  const [page, setPage] = usePageReset(JSON.stringify(filters))
+  const { rows: filtered, count, data, loading, fetching } =
+    useServerList('/quotations/', filters, { page, pageSize: PAGE_SIZE })
+  const allMatching = () => fetchAllRows('/quotations/', filters)
 
-    
-    api.get('/quotations/')
-      .then(r => {
-        const data = r.data?.results || r.data || []
-        setQuotations(data)
-      })
-      .catch(err => {
-        console.error('API error', err)
-      })
-      .finally(() => {
-        setLoading(false)
-      })
-  }, [])
+  // Stats for the filtered quotations (counted by the server across all pages)
+  const sc = data?.status_counts || {}
+  const filteredStats = {
+    under_review: isExternal ? 0 : sc.under_review || 0,
+    approved: isExternal ? 0 : sc.approved || 0,
+    rejected: isExternal ? 0 : sc.rejected || 0,
+    accepted: isExternal ? sc.accepted || 0 : 0,
+    negotiation: isExternal ? sc.negotiation || 0 : 0,
+  }
 
-  useEffect(() => {
-    fetchData() 
-  }, [fetchData])
-
-  const byVisibility = quotations.filter(q =>
-    isExternal ? q.visibility === 'EXTERNAL' : q.visibility === 'INTERNAL'
-  )
-
-  const filtered = byVisibility
-    .filter(q => {
-      const customer = q.customer_detail || {}
-      const poc = customer.pocs?.find(p => p.is_primary) || customer.pocs?.[0] || {}
-      const phone = poc.phone || customer.telephone_primary || ''
-      const email = poc.email || customer.email || ''
-      const companyName = customer.company_name?.toLowerCase() || ''
-      const qNum = q.quotation_number?.toLowerCase() || ''
-      const city = customer.city?.toLowerCase() || ''
-      const state = customer.state?.toLowerCase() || ''
-      const country = customer.country?.toLowerCase() || ''
-
-      const matchSearch = !search || companyName.includes(search.toLowerCase()) || qNum.includes(search.toLowerCase())
-      const matchLoc = !locationFilter || city.includes(locationFilter.toLowerCase()) || state.includes(locationFilter.toLowerCase()) || country.includes(locationFilter.toLowerCase())
-      const matchContact = !contactFilter || phone.includes(contactFilter) || email.toLowerCase().includes(contactFilter.toLowerCase())
-      const matchDate = !dateFilter || q.created_at?.startsWith(dateFilter)
-      const matchStatus = !statusFilter || (isExternal ? q.client_status === statusFilter : q.review_status === statusFilter)
-      return matchSearch && matchLoc && matchContact && matchDate && matchStatus
-    })
-    // Sort by created_at descending (newest first)
-    .sort((a, b) => {
-      if (!a.created_at && !b.created_at) return 0
-      if (!a.created_at) return 1
-      if (!b.created_at) return -1
-      return new Date(b.created_at) - new Date(a.created_at)
-    })
-
-      // Calculate stats for filtered quotations
-    const filteredStats = {
-      under_review: filtered.filter(q => !isExternal && q.review_status === 'UNDER_REVIEW').length,
-      approved: filtered.filter(q => !isExternal && q.review_status === 'APPROVED').length,
-      rejected: filtered.filter(q => !isExternal && q.review_status === 'REJECTED').length,
-      accepted: filtered.filter(q => isExternal && q.client_status === 'ACCEPTED').length,
-      negotiation: filtered.filter(q => isExternal && q.client_status === 'UNDER_NEGOTIATION').length,
+    const handlePrint = async () => {
+    printQuotationReport(await allMatching(), filteredStats, isExternal)
     }
 
-    const handlePrint = () => {
-    printQuotationReport(filtered, filteredStats, isExternal)
-    }
-
-    const handleExport = () => {
+    const handleExport = async () => {
         const headers = isExternal
           ? ['Quotation No.', 'Enquiry No.', 'Quotation Date', 'Entity Name', 'Contact', 'Location', 'Amount', 'Status']
           : ['Quotation No.', 'Enquiry No.', 'Quotation Date', 'Entity Name', 'Contact', 'Location', 'Amount', 'Status', 'Sales Rep']
 
-    const rows = filtered.map(q => {
+    const rows = (await allMatching()).map(q => {
       const customer = q.customer_detail || {}
       const poc = customer.pocs?.find(p => p.is_primary) || customer.pocs?.[0] || {}
       const phone = poc.phone || customer.telephone_primary || ''
@@ -292,9 +257,8 @@ export default function ManagerQuotationDataList() {
     : ['Quotation No.', 'Enquiry No.', 'Quotation Date', 'Entity Name', 'Contact Detail', 'Location', 'Amount', 'Status', 'Sales Rep', 'Priority']
     
   return (
-    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh', padding: '20px 0' }}>
+    <Page>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
         @keyframes spin { to { transform: rotate(360deg); } }
         .q-row { transition: background 0.15s; cursor: pointer; }
         .q-row:hover td { background: #f4f7fb !important; }
@@ -304,7 +268,7 @@ export default function ManagerQuotationDataList() {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <button
-            onClick={() => navigate('/manager/quotations')}
+            onClick={() => navigate(`/${role}/quotations`)}
             style={{
               width: 34, height: 34, borderRadius: 8,
               border: `1.5px solid ${BORDER}`, background: '#fff',
@@ -317,11 +281,11 @@ export default function ManagerQuotationDataList() {
             </svg>
           </button>
           <div>
-            <h1 style={{ fontSize: '20px', fontWeight: 700, color: PRIMARY, fontFamily: FONT, margin: 0 }}>
+            <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ fontSize: '20px', fontWeight: 700, color: PRIMARY, fontFamily: FONT, margin: 0 }}>
               Quotation Data
-            </h1>
+            </h1></div>
             <div style={{ fontSize: '12px', color: '#9ca3af', fontFamily: FONT, marginTop: 2 }}>
-              {filtered.length} {isExternal ? 'external' : 'internal'} quotation{filtered.length !== 1 ? 's' : ''}
+              {count} {isExternal ? 'external' : 'internal'} quotation{count !== 1 ? 's' : ''}
             </div>
           </div>
         </div>
@@ -469,14 +433,7 @@ export default function ManagerQuotationDataList() {
             </thead>
             <tbody>
               {loading ? (
-                <tr>
-                  <td colSpan={HEADERS.length} style={{ padding: '52px', textAlign: 'center', color: '#9ca3af', fontSize: '14px' }}>
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-                      <div style={{ width: 16, height: 16, border: '2px solid #e2e8f0', borderTopColor: PRIMARY, borderRadius: '50%', animation: 'spin .8s linear infinite' }} />
-                      Loading…
-                    </div>
-                  </td>
-                </tr>
+                <SkeletonRows cols={HEADERS.length} />
               ) : filtered.length === 0 ? (
                 <tr>
                   <td colSpan={HEADERS.length} style={{ padding: '52px', textAlign: 'center', color: '#9ca3af', fontSize: '14px' }}>
@@ -490,7 +447,7 @@ export default function ManagerQuotationDataList() {
                   const phone = poc.phone || customer.telephone_primary || ''
                   const email = poc.email || customer.email || ''
                   const loc = [customer.city, customer.state, customer.country].filter(Boolean).join(', ')
-                  const path = isExternal ? `/manager/quotations/${q.id}/external` : `/manager/quotations/${q.id}`
+                  const path = isExternal ? `/${role}/quotations/${q.id}/external` : `/${role}/quotations/${q.id}`
 
                   return (
                     <tr
@@ -528,7 +485,8 @@ export default function ManagerQuotationDataList() {
             </tbody>
           </table>
         </div>
+        <ListPager page={page} pageSize={PAGE_SIZE} count={count} onPage={setPage} fetching={fetching} />
       </div>
-    </div>
+    </Page>
   )
 }

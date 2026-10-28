@@ -6,6 +6,7 @@ import CreateQuoteModal from '../../components/modals/CreateQuoteModal'
 import DelayReasonModal, { isEnquiryOverdue } from '../../components/modals/DelayReasonModal'
 import { printEnquiryDetail } from '../../components/PrintEnquiryDetail'
 import EditEnquiryModal from '../../components/modals/EditEnquiryModal'
+import { ModuleEyebrow, Page } from '../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT  = '#1e88e5'
@@ -415,10 +416,8 @@ export default function EnquiryDetail({ basePath = '/employee/enquiries' }) {
   }
 
   return (
-    <div style={{ fontFamily:FONT, color:TEXT }}>
+    <Page>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-        * { box-sizing: border-box; }
         @keyframes spin { to { transform: rotate(360deg); } }
         @keyframes fadeUp { from { opacity:0; transform:translateY(10px) } to { opacity:1; transform:translateY(0) } }
         .file-card:hover { border-color: ${ACCENT} !important; background: #f0f8ff !important; }
@@ -436,7 +435,7 @@ export default function EnquiryDetail({ basePath = '/employee/enquiries' }) {
             <Icon d={ic.arrowLeft} size={16} color="#6b7280" />
           </button>
           <div style={{ display:'flex', alignItems:'center', gap:12 }}>
-            <h1 style={{ margin:0, fontSize:22, fontWeight:700, color:PRIMARY }}>{enquiry.enquiry_number}</h1>
+            <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin:0, fontSize:22, fontWeight:700, color:PRIMARY }}>{enquiry.enquiry_number}</h1></div>
             <StatusBadge status={enquiry.status} />
           </div>
         </div>
@@ -885,7 +884,7 @@ export default function EnquiryDetail({ basePath = '/employee/enquiries' }) {
           }}
         />
       )}
-    </div>
+    </Page>
   )
 }
 

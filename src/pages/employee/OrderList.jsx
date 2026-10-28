@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import api from '../../api/axios'
-import banner from "../../assets/dashboard-banner.png"
+import { cachedGet } from '../../api/cachedGet'
+import { SkeletonRows } from '../../components/PageSkeleton'
+import { Page, PageBanner, StatGrid } from '../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT  = '#1e88e5'
@@ -74,7 +75,7 @@ export default function OrderList({ basePath = "/orders", showSalesRep = false, 
 
   const fetchOrders = async () => {
     try {
-      const response = await api.get('/orders/orders/')
+      const response = await cachedGet('/orders/orders/')
       const ordersData = response.data?.results ?? response.data ?? []
       // Sort by created_at in descending order (most recent first)
       const sortedOrders = [...ordersData].sort((a, b) => 
@@ -151,86 +152,13 @@ export default function OrderList({ basePath = "/orders", showSalesRep = false, 
   ]
 
   return (
-    <div style={{ fontFamily: FONT, minHeight: '100vh', background: '#f5f7fa' }}>
+    <Page>
       {/* Header Banner */}
-      <div style={{
-        backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-        borderRadius: 16,
-        padding: '28px 32px 80px',
-        position: 'relative',
-        overflow: 'visible',
-        marginBottom: 64,
-      }}>
-        <div style={{
-          display:'flex',
-          justifyContent:'space-between',
-          alignItems:'flex-start',
-          position:'relative',
-          zIndex:1
-        }}>
-          <div>
-            <p style={{
-              margin:'0 0 4px',
-              color:'rgba(255,255,255,.5)',
-              fontSize:11.5,
-              fontWeight:600,
-              letterSpacing:'.1em',
-              textTransform:'uppercase'
-            }}>
-              Order Management
-            </p>
-            <h1 style={{
-              margin:0,
-              fontSize:30,
-              fontWeight:700,
-              color:'#fff',
-              letterSpacing:'-0.02em'
-            }}>
-              Orders
-              <span style={{
-                fontSize:20,
-                fontWeight:400,
-                opacity:.55
-              }}>
-                {" "}({orders.length})
-              </span>
-            </h1>
-          </div>
-
-          <button
-            onClick={() => navigate(`${basePath}/new`)}
-            style={{
-              display:'flex',
-              alignItems:'center',
-              gap:8,
-              padding:'10px 18px',
-              borderRadius:10,
-              border:'none',
-              background:'#fff',
-              color:PRIMARY,
-              fontWeight:600,
-              fontSize:13,
-              cursor:'pointer'
-            }}
-          >
-            <Icon d={ic.plus} size={14} color={PRIMARY} />
-            New Order
-          </button>
-        </div>
-
-        {/* Stats Cards */}
-        <div style={{
-          display:'grid',
-          gridTemplateColumns:'repeat(3,1fr)',
-          gap:16,
-          position:'absolute',
-          bottom:-54,
-          left:32,
-          right:32,
-          zIndex:10
-        }}>
+      <PageBanner
+        eyebrow="Order Management"
+        title={<>Orders <span style={{ fontSize:20, fontWeight:400, opacity:.55 }}> {" "}({orders.length}) </span></>}
+      />
+      <StatGrid>
           {[
             { key:'HOLD', label:'Order On Hold', icon: ic.clock },
             { key:'IN_PROGRESS', label:'Order In Progress', icon: ic.gear },
@@ -285,8 +213,7 @@ export default function OrderList({ basePath = "/orders", showSalesRep = false, 
               </div>
             </div>
           ))}
-        </div>
-      </div>
+      </StatGrid>
 
       {/* Body */}
       <div style={{ padding:'24px 32px' }}>
@@ -417,11 +344,7 @@ export default function OrderList({ basePath = "/orders", showSalesRep = false, 
               </thead>
               <tbody>
                 {loading ? (
-                  <tr>
-                    <td colSpan={columns.length} style={{ padding:48, textAlign:'center', color:'#9ca3af', fontSize:14 }}>
-                      Loading orders…
-                    </td>
-                  </tr>
+                  <SkeletonRows cols={columns.length} />
                 ) : filtered.length === 0 ? (
                   <tr>
                     <td colSpan={columns.length} style={{ padding:48, textAlign:'center', color:'#9ca3af', fontSize:14 }}>
@@ -503,7 +426,7 @@ export default function OrderList({ basePath = "/orders", showSalesRep = false, 
           )}
         </div>
       </div>
-    </div>
+    </Page>
   )
 }
 

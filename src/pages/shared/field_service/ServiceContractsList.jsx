@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
-import banner from '../../../assets/dashboard-banner.png'
+import { Page, PageBanner } from '../../../components/erp/ErpUI'
 import {
   PRIMARY,
   BORDER,
@@ -56,30 +56,13 @@ export default function ServiceContractsList({ role = 'manager' }) {
   })
 
   return (
-    <div style={{ fontFamily: FONT, color: '#1e293b' }}>
+    <Page>
       {/* Banner */}
-      <div
-        style={{
-          borderRadius: 14,
-          padding: '24px 30px',
-          color: '#fff',
-          backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.92), rgba(18,44,65,0.78)), url(${banner})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          boxShadow: '0 4px 20px rgba(18,44,65,0.15)',
-          marginBottom: 20,
-        }}
-      >
-        <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#93c5fd', marginBottom: 4 }}>
-          Service Entitlements & Commitments
-        </div>
-        <h1 style={{ fontSize: 24, fontWeight: 800, margin: 0 }}>
-          Service Contracts
-        </h1>
-        <p style={{ margin: '4px 0 0', fontSize: 13, color: '#cbd5e1' }}>
-          Auto-spawned claim tickets from sales orders tracking committed man-days, contract terms, covered analyzer tags, and consumption progress.
-        </p>
-      </div>
+      <PageBanner
+        eyebrow="Service Entitlements & Commitments"
+        title="Service Contracts"
+        subtitle="Auto-spawned claim tickets from sales orders tracking committed man-days, contract terms, covered analyzer tags, and consumption progress."
+      />
 
       {/* Main card */}
       <div style={{ background: '#fff', borderRadius: 14, border: `1px solid ${BORDER}`, padding: '20px 24px' }}>
@@ -276,6 +259,6 @@ export default function ServiceContractsList({ role = 'manager' }) {
           </div>
         )}
       </div>
-    </div>
+    </Page>
   )
 }

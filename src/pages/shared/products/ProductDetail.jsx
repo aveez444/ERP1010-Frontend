@@ -4,6 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
 import Toast from "../../../components/Toast"
 import { useAuth } from '../../../auth/AuthContext'
+import { ModuleEyebrow, Page } from '../../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const BORDER = '#e2e8f0'
@@ -179,9 +180,8 @@ export default function ProductDetail({ role = 'shared', basePath = '/shared/pro
   }
 
   return (
-    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
+    <Page>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
         @keyframes spin { to { transform: rotate(360deg); } }
         @keyframes fadeUp { from { opacity:0; transform:translateY(10px) } to { opacity:1; transform:translateY(0) } }
       `}</style>
@@ -199,9 +199,9 @@ export default function ProductDetail({ role = 'shared', basePath = '/shared/pro
           </button>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-              <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: PRIMARY }}>
+              <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: PRIMARY }}>
                 {product.name}
-              </h1>
+              </h1></div>
               <span style={{
                 display: 'inline-flex', alignItems: 'center', gap: 4,
                 padding: '2px 12px', borderRadius: 99,
@@ -333,7 +333,7 @@ export default function ProductDetail({ role = 'shared', basePath = '/shared/pro
           </div>
         </>
       )}
-    </div>
+    </Page>
   )
 }
 

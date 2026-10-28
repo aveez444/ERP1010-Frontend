@@ -25,7 +25,7 @@ function Inline({ text, links, onVoucher }) {
   })
 }
 
-/** Renders the assistant's small Markdown subset (paragraphs, bullet lists, tables, bold). No HTML is ever injected. */
+/** Renders the assistant's small Markdown subset (paragraphs, bullet and numbered lists, tables, bold). No HTML is ever injected. */
 export function Markdown({ text, links, onVoucher }) {
   const blocks = String(text || '').split(/\n{2,}/)
   return (
@@ -45,8 +45,11 @@ export function Markdown({ text, links, onVoucher }) {
             </div>
           )
         }
+        if (lines.length && lines.every(l => /^\s*\d+[.)]\s+/.test(l))) {
+          return <ol key={i} style={{ margin: 0, paddingLeft: 22, display: 'grid', gap: 5, listStyleType: 'decimal' }}>{lines.map((l, k) => <li key={k}><Inline text={l.replace(/^\s*\d+[.)]\s+/, '')} links={links} onVoucher={onVoucher} /></li>)}</ol>
+        }
         if (lines.every(l => /^\s*[-•*]\s+/.test(l))) {
-          return <ul key={i} style={{ margin: 0, paddingLeft: 20 }}>{lines.map((l, k) => <li key={k}><Inline text={l.replace(/^\s*[-•*]\s+/, '')} links={links} onVoucher={onVoucher} /></li>)}</ul>
+          return <ul key={i} style={{ margin: 0, paddingLeft: 20, listStyleType: 'disc' }}>{lines.map((l, k) => <li key={k}><Inline text={l.replace(/^\s*[-•*]\s+/, '')} links={links} onVoucher={onVoucher} /></li>)}</ul>
         }
         return <p key={i} style={{ margin: 0 }}>{lines.map((l, k) => <Fragment key={k}>{k > 0 && <br />}<Inline text={l.replace(/^#+\s*/, '')} links={links} onVoucher={onVoucher} /></Fragment>)}</p>
       })}

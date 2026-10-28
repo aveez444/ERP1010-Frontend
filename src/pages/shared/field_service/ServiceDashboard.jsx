@@ -1,8 +1,10 @@
 // src/pages/shared/field_service/ServiceDashboard.jsx
 import React, { useState, useEffect } from 'react'
+import { ChartCard, ChartEmpty, DonutRing, GradientBars, Legend, SERIES, inrShort } from '../../../components/charts'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
-import banner from '../../../assets/dashboard-banner.png'
+import { Page, PageBanner } from '../../../components/erp/ErpUI'
+import { bannerBtn, bannerBtnGhost } from '../../../components/erp/erpTheme'
 import {
   PRIMARY,
   BORDER,
@@ -30,6 +32,7 @@ export default function ServiceDashboard({ role = 'manager' }) {
     slaBreachedTickets: 0,
     pendingApprovalTickets: 0,
     unprofitableContracts: 0,
+    pendingVisits: 0,
     regionLoads: {},
   })
 
@@ -37,6 +40,8 @@ export default function ServiceDashboard({ role = 'manager' }) {
   const [pendingApprovalTickets, setPendingApprovalTickets] = useState([])
   const [profitabilityData, setProfitabilityData] = useState([])
   const [selectedRegion, setSelectedRegion] = useState('ALL')
+  const [allTickets, setAllTickets] = useState([])
+  const [allProfit, setAllProfit] = useState([])
 
   useEffect(() => {
     fetchDashboardData()
@@ -49,7 +54,8 @@ export default function ServiceDashboard({ role = 'manager' }) {
         api.get('/field-service/contracts/'),
         api.get('/field-service/tickets/'),
         api.get('/field-service/visits/'),
-        api.get('/field-service/contracts/profitability_report/').catch(() => ({ data: [] })),
+        // hyphen, as url_path in apps/field_service/views.py (the underscore form 404'd, so red-flags were always 0)
+        api.get('/field-service/contracts/profitability-report/').catch(() => ({ data: [] })),
         api.get('/field-service/engineers/').catch(() => ({ data: [] })),
       ])
 
@@ -68,6 +74,7 @@ export default function ServiceDashboard({ role = 'manager' }) {
       const awaitingApproval = tickets.filter(t => t.status === 'RESOLVED')
 
       const unprofitable = profitList.filter(p => p.margin_percent < 0)
+      const pendingVisits = visits.filter(v => v.status === 'SUBMITTED').length   // visit logs waiting for manager approval
 
       // Region distribution
       const rLoads = {}
@@ -83,12 +90,15 @@ export default function ServiceDashboard({ role = 'manager' }) {
         slaBreachedTickets: slaBreached.length,
         pendingApprovalTickets: awaitingApproval.length,
         unprofitableContracts: unprofitable.length,
+        pendingVisits,
         regionLoads: rLoads,
       })
 
       setUrgentTickets(openTicketsList.slice(0, 6))
       setPendingApprovalTickets(awaitingApproval.slice(0, 6))
       setProfitabilityData(profitList.slice(0, 5))
+      setAllTickets(tickets)
+      setAllProfit(profitList)
     } catch (err) {
       console.error('Error fetching field service dashboard data:', err)
     } finally {
@@ -110,71 +120,27 @@ export default function ServiceDashboard({ role = 'manager' }) {
     : urgentTickets.filter(t => (t.region || '').toUpperCase() === selectedRegion)
 
   return (
-    <div style={{ fontFamily: FONT, color: '#1e293b', minHeight: '100%' }}>
+    <Page>
       {/* ── HERO BANNER ─────────────────────────────────────────────── */}
-      <div
-        style={{
-          borderRadius: 14,
-          padding: '28px 32px',
-          color: '#fff',
-          backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.92), rgba(18,44,65,0.78)), url(${banner})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          boxShadow: '0 4px 20px rgba(18,44,65,0.15)',
-          marginBottom: 24,
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: 16,
-        }}
-      >
-        <div>
-          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#93c5fd', marginBottom: 6 }}>
-            Customer Support & Field Engineering
-          </div>
-          <h1 style={{ fontSize: 26, fontWeight: 800, margin: 0, letterSpacing: '-0.02em' }}>
-            Field Service Control Center
-          </h1>
-          <p style={{ margin: '6px 0 0', fontSize: 14, color: '#cbd5e1', maxWidth: 650 }}>
-            Track client service commitments, assign engineers by region, review on-site visit logs, and audit real-time visit profitability.
-          </p>
-        </div>
-
-        <div style={{ display: 'flex', gap: 12 }}>
+      <PageBanner
+        eyebrow="Customer Support & Field Engineering"
+        title="Field Service Control Center"
+        subtitle="Track client service commitments, assign engineers by region, review on-site visit logs, and audit real-time visit profitability."
+        actions={<>
           <button
             onClick={() => navigate(`${basePath}/tickets`)}
-            style={{
-              background: '#fff',
-              color: PRIMARY,
-              border: 'none',
-              borderRadius: 8,
-              padding: '10px 18px',
-              fontSize: 13,
-              fontWeight: 700,
-              cursor: 'pointer',
-              boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-            }}
+            style={bannerBtn}
           >
             + Dispatch Ticket
           </button>
           <button
             onClick={() => navigate(`${basePath}/visits`)}
-            style={{
-              background: 'rgba(255,255,255,0.12)',
-              color: '#fff',
-              border: '1px solid rgba(255,255,255,0.25)',
-              borderRadius: 8,
-              padding: '10px 18px',
-              fontSize: 13,
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
+            style={bannerBtnGhost}
           >
             Review Visits ({stats.pendingVisits})
           </button>
-        </div>
-      </div>
+        </>}
+      />
 
       {/* ── KPI STRIP ──────────────────────────────────────────────── */}
       <div
@@ -325,6 +291,36 @@ export default function ServiceDashboard({ role = 'manager' }) {
           </button>
         </div>
       </div>
+
+
+      {/* ── CHARTS: ticket status, open tickets by region, contract profitability ── */}
+      {!loading && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 18, marginBottom: 24 }}>
+          <ChartCard title="Tickets by status" subtitle="All service tickets" onOpen={() => navigate(`${basePath}/tickets`)} openLabel="Open tickets">
+            {allTickets.length === 0 ? <ChartEmpty height={190} text="No service tickets yet" /> : (() => {
+              const by = {}
+              allTickets.forEach(t => { const k = (t.status || 'OTHER').replaceAll('_', ' '); by[k] = (by[k] || 0) + 1 })
+              return <DonutRing size={190} thickness={30} centerSub="tickets"
+                items={Object.entries(by).sort((a, b) => b[1] - a[1]).map(([label, value], i) => ({ label, value, color: SERIES[i] || '#9CA3AF' }))} />
+            })()}
+          </ChartCard>
+          <ChartCard title="Open tickets by region" subtitle="Where engineers are needed">
+            {stats.openTickets === 0 ? <ChartEmpty height={190} text="No open tickets — all clear" /> : (
+              <GradientBars height={210} data={REGIONS.map(r => ({ region: r, n: stats.regionLoads[r] || 0 }))} xKey="region"
+                series={[{ key: 'n', label: 'Open tickets', color: SERIES[3] }]} />
+            )}
+          </ChartCard>
+          <ChartCard title="Contract profitability" subtitle="Contract value vs cost so far"
+            legend={allProfit.length ? <Legend items={[{ label: 'Value', color: SERIES[0] }, { label: 'Cost', color: SERIES[1] }]} /> : null}>
+            {allProfit.length === 0 ? <ChartEmpty height={190} text="No contract costs recorded yet" /> : (
+              <GradientBars horizontal height={Math.max(180, Math.min(allProfit.length, 6) * 52)} categoryWidth={120}
+                data={allProfit.slice(0, 6).map(c => ({ name: c.contract_number || c.customer_name, value: Number(c.contract_value || 0), cost: Number(c.total_cost || 0) }))}
+                xKey="name" valueFormat={v => `₹${inrShort(v)}`}
+                series={[{ key: 'value', label: 'Value', color: SERIES[0] }, { key: 'cost', label: 'Cost', color: SERIES[1] }]} />
+            )}
+          </ChartCard>
+        </div>
+      )}
 
       {/* ── TWO-COLUMN GRID: TICKETS & PENDING VISITS ────────────────── */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(450px, 1fr))', gap: 24, marginBottom: 24 }}>
@@ -605,6 +601,6 @@ export default function ServiceDashboard({ role = 'manager' }) {
           </div>
         )}
       </div>
-    </div>
+    </Page>
   )
 }

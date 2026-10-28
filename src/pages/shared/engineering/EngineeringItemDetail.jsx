@@ -2,6 +2,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import api from '../../../api/axios'
+import { ModuleEyebrow, Page } from '../../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -187,24 +188,21 @@ export default function EngineeringItemDetail({ role = 'employee' }) {
   )
 
   return (
-    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
+    <Page>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-        * { box-sizing: border-box; }
         @keyframes spin { to { transform: rotate(360deg); } }
         input:focus, select:focus, textarea:focus { outline:none; border-color:${ACCENT} !important; box-shadow:0 0 0 3px ${ACCENT}18 !important; }
         .btn-primary:hover { background:#1a3f5c !important; }
         .btn-outline:hover { background:#f1f5f9 !important; }
         .tab-btn { transition: all .15s; }
         .tab-btn:hover:not(.active) { background:#f1f5f9 !important; color:#374151 !important; }
-        thead th { background:${PRIMARY}; color:#e2e8f0; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; padding:10px 14px; text-align:left; }
-        thead th:first-child { border-radius:8px 0 0 0; }
-        thead th:last-child { border-radius:0 8px 0 0; }
-        tbody td { padding:10px 14px; font-size:13px; color:#374151; border-bottom:1px solid #f1f5f9; }
-        tbody tr:last-child td { border-bottom:none; }
+        .fin-root thead th { background:${PRIMARY}; color:#e2e8f0; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; padding:10px 14px; text-align:left; }
+        .fin-root thead th:first-child { border-radius:8px 0 0 0; }
+        .fin-root thead th:last-child { border-radius:0 8px 0 0; }
+        .fin-root tbody td { padding:10px 14px; font-size:13px; color:#374151; border-bottom:1px solid #f1f5f9; }
+        .fin-root tbody tr:last-child td { border-bottom:none; }
       `}</style>
 
-      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '24px 20px 60px' }}>
 
         {/* HEADER */}
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 18 }}>
@@ -218,9 +216,9 @@ export default function EngineeringItemDetail({ role = 'employee' }) {
             </button>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>
+                <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>
                   {item.item_code}
-                </h1>
+                </h1></div>
                 <ClassBadge itemClass={item.item_class} />
                 <StatusBadge active={item.is_active} />
               </div>
@@ -286,7 +284,6 @@ export default function EngineeringItemDetail({ role = 'employee' }) {
         {activeTab === 'revisions' && <RevisionsTab item={item} isManager={isManager} />}
         {activeTab === 'documents' && <DocumentsTab item={item} isManager={isManager} />}
         {activeTab === 'boms' && <BOMUsageTab item={item} role={role} />}
-      </div>
 
       {/* MODALS */}
       {editModalOpen && (
@@ -342,7 +339,7 @@ export default function EngineeringItemDetail({ role = 'employee' }) {
           onCreated={() => { setRevisionModalOpen(false); loadItem() }}
         />
       )}
-    </div>
+    </Page>
   )
 }
 

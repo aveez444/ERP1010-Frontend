@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import api from '../../api/axios'
+import { ModuleEyebrow, Page } from '../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT  = '#1e88e5'
@@ -674,10 +675,8 @@ export default function OrderDetail({ basePath = "/orders" }) {
   const customerPONumber = quotation?.po_number ?? tr.customer_po_number ?? billing.po_number ?? '—'
 
   return (
-    <div style={{ fontFamily:FONT, minHeight:'100vh', background:'#f8f9fb', width:'100%' }}>
+    <Page>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-        * { box-sizing: border-box; }
         @keyframes spin { to { transform: rotate(360deg) } }
       `}</style>
 
@@ -687,7 +686,7 @@ export default function OrderDetail({ basePath = "/orders" }) {
           <button onClick={() => navigate(-1)} style={{ width:34, height:34, borderRadius:8, border:'1.5px solid #e2e8f0', background:'#fff', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}>
             <Icon d={ic.arrowLeft} size={15} color={PRIMARY} />
           </button>
-          <h2 style={{ margin:0, fontSize:18, fontWeight:700, color:PRIMARY }}>Order Details</h2>
+          <div style={{ minWidth: 0 }}><ModuleEyebrow /><h2 style={{ margin:0, fontSize:18, fontWeight:700, color:PRIMARY }}>Order Details</h2></div>
         </div>
         {/* <button style={{ display:'flex', alignItems:'center', gap:6, padding:'8px 18px', borderRadius:8, border:'1.5px solid #e2e8f0', background:'#fff', color:PRIMARY, fontSize:13, fontWeight:600, cursor:'pointer', fontFamily:FONT }}>
           <Icon d={ic.print} size={14} color={PRIMARY} /> Print Order Details
@@ -1305,7 +1304,7 @@ export default function OrderDetail({ basePath = "/orders" }) {
           setOrder(prev => ({ ...prev, ...updatedOrder }))
         }}
       />
-    </div>
+    </Page>
   )
 }
 

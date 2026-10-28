@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CartesianGrid, ComposedChart, Bar, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ChartTip, DashStyles, Legend } from './DashboardParts'
-import { SERIES, axisShort, inrShort, num } from './dashboardCore'
+import { GRAD, SERIES, axisShort, inrShort, num } from './dashboardCore'
 import { financeApi } from './financeApi'
 import { BORDER, MUTED, PRIMARY, apiError, fmtAmt, fmtDate, financeBase, ic, todayISO, useToast } from './financeCore'
 import { Alert, AmountInput, Card, Field, Grid, Icon, Page, PageBanner, Spinner } from './financeUI'
@@ -79,14 +79,14 @@ export default function CashForecast({ role = 'employee' }) {
                   <YAxis tickFormatter={axisShort} tick={axisTick} axisLine={false} tickLine={false} width={56} />
                   <ReferenceLine y={0} stroke="#b42318" strokeDasharray="4 3" />
                   <Tooltip content={<ChartTip format={(v, p) => `₹${fmtAmt(p.dataKey === 'outflow' ? Math.abs(v) : v)}`} />} cursor={{ fill: '#f1f5f9' }} />
-                  <Bar dataKey="inflow" name="Money in" fill={SERIES.aqua} radius={[3, 3, 0, 0]} maxBarSize={16} />
-                  <Bar dataKey="outflow" name="Money out" fill={SERIES.orange} radius={[0, 0, 3, 3]} maxBarSize={16} />
-                  <Line dataKey="closing" name="Cash (base)" stroke={SERIES.blue} strokeWidth={2.2} dot={{ r: 2.5 }} />
-                  {s && <Line dataKey="scenario" name="Cash (what-if)" stroke="#6941c6" strokeWidth={2.2} strokeDasharray="6 4" dot={false} />}
+                  <Bar dataKey="inflow" name="Money in" fill={GRAD.in} radius={[3, 3, 0, 0]} maxBarSize={16} />
+                  <Bar dataKey="outflow" name="Money out" fill={GRAD.out} radius={[0, 0, 3, 3]} maxBarSize={16} />
+                  <Line dataKey="closing" name="Cash (base)" stroke={SERIES.aqua} strokeWidth={2.2} dot={{ r: 3.5, fill: SERIES.aqua, stroke: '#fff', strokeWidth: 1.5 }} />
+                  {s && <Line dataKey="scenario" name="Cash (what-if)" stroke="#E8710A" strokeWidth={2.2} strokeDasharray="6 4" dot={false} />}
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
-            <Legend items={[{ label: 'Money in', color: SERIES.aqua }, { label: 'Money out', color: SERIES.orange }, { label: 'Cash — base', color: SERIES.blue }, ...(s ? [{ label: 'Cash — what-if', color: '#6941c6' }] : [])]} />
+            <Legend items={[{ label: 'Money in', color: SERIES.blue }, { label: 'Money out', color: SERIES.orange }, { label: 'Cash — base', color: SERIES.aqua, line: true }, ...(s ? [{ label: 'Cash — what-if', color: '#E8710A', line: true }] : [])]} />
           </Card>
           {detail && (
             <Card title={`Week of ${detail.label}`} subtitle={s ? 'What-if case' : 'Base case'} actions={<button className="fin-btn fin-btn-ghost" onClick={() => setWeek(null)} aria-label="Close"><Icon d={ic.x} size={14} /></button>}>

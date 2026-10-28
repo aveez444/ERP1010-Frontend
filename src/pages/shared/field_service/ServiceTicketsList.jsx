@@ -2,8 +2,9 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import api from '../../../api/axios'
-import banner from '../../../assets/dashboard-banner.png'
 import CustomerSearchSelect from './CustomerSearchSelect'
+import { Page, PageBanner } from '../../../components/erp/ErpUI'
+import { bannerBtn } from '../../../components/erp/erpTheme'
 import {
   PRIMARY,
   BORDER,
@@ -197,54 +198,21 @@ export default function ServiceTicketsList({ role = 'manager' }) {
   })
 
   return (
-    <div style={{ fontFamily: FONT, color: '#1e293b' }}>
+    <Page>
       {/* Banner */}
-      <div
-        style={{
-          borderRadius: 14,
-          padding: '24px 30px',
-          color: '#fff',
-          backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.92), rgba(18,44,65,0.78)), url(${banner})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          boxShadow: '0 4px 20px rgba(18,44,65,0.15)',
-          marginBottom: 20,
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: 16,
-        }}
-      >
-        <div>
-          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#93c5fd', marginBottom: 4 }}>
-            Customer Support & Field Dispatch
-          </div>
-          <h1 style={{ fontSize: 24, fontWeight: 800, margin: 0 }}>
-            Service Tickets & Dispatcher Board
-          </h1>
-          <p style={{ margin: '4px 0 0', fontSize: 13, color: '#cbd5e1' }}>
-            Manage incoming breakdown requests, preventive AMC schedules, SLA tracking, and region-wise engineer allocation.
-          </p>
-        </div>
-
-        <button
+      <PageBanner
+        eyebrow="Customer Support & Field Dispatch"
+        title="Service Tickets & Dispatcher Board"
+        subtitle="Manage incoming breakdown requests, preventive AMC schedules, SLA tracking, and region-wise engineer allocation."
+        actions={<>
+          <button
           onClick={() => setShowCreateModal(true)}
-          style={{
-            background: '#fff',
-            color: PRIMARY,
-            border: 'none',
-            borderRadius: 8,
-            padding: '10px 18px',
-            fontSize: 13,
-            fontWeight: 700,
-            cursor: 'pointer',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-          }}
+          style={bannerBtn}
         >
           + Raise New Ticket
         </button>
-      </div>
+        </>}
+      />
 
       {/* Main card */}
       <div style={{ background: '#fff', borderRadius: 14, border: `1px solid ${BORDER}`, padding: '20px 24px' }}>
@@ -800,6 +768,6 @@ export default function ServiceTicketsList({ role = 'manager' }) {
           </div>
         </div>
       )}
-    </div>
+    </Page>
   )
 }

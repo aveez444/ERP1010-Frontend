@@ -2,6 +2,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import api from '../../../api/axios'
+import { ModuleEyebrow, Page } from '../../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -176,29 +177,26 @@ export default function IssueSlipDetail({ role = 'employee' }) {
   const canCancel = slip.status !== 'CANCELLED' && (isManager || role === 'employee')
 
   return (
-    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
+    <Page>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-        * { box-sizing: border-box; }
         @keyframes spin { to { transform: rotate(360deg); } }
         .btn-primary:hover { background:#1a3f5c !important; }
         .btn-outline:hover { background:#f1f5f9 !important; }
         .btn-success:hover { background:#15803d !important; }
         .btn-danger:hover { background:#b91c1c !important; }
 
-        thead th {
+        .fin-root thead th {
           background: ${PRIMARY}; color: #e2e8f0; font-size: 11px; font-weight: 600;
           text-transform: uppercase; letter-spacing: 0.04em; padding: 10px 14px;
           text-align: left; white-space: nowrap;
         }
-        thead th:first-child { border-radius: 8px 0 0 0; }
-        thead th:last-child { border-radius: 0 8px 0 0; }
+        .fin-root thead th:first-child { border-radius: 8px 0 0 0; }
+        .fin-root thead th:last-child { border-radius: 0 8px 0 0; }
 
-        tbody td { padding: 10px 14px; font-size: 13px; color: #374151; border-bottom: 1px solid #f1f5f9; }
-        tbody tr:last-child td { border-bottom: none; }
+        .fin-root tbody td { padding: 10px 14px; font-size: 13px; color: #374151; border-bottom: 1px solid #f1f5f9; }
+        .fin-root tbody tr:last-child td { border-bottom: none; }
       `}</style>
 
-      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '24px 20px 60px' }}>
 
         {/* ── HEADER ── */}
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 18 }}>
@@ -212,9 +210,9 @@ export default function IssueSlipDetail({ role = 'employee' }) {
             </button>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>
+                <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>
                   {slip.slip_number}
-                </h1>
+                </h1></div>
                 <StatusBadge status={slip.status} />
               </div>
               <p style={{ margin: '4px 0 0', fontSize: 13, color: '#6b7280' }}>
@@ -354,7 +352,6 @@ export default function IssueSlipDetail({ role = 'employee' }) {
             </p>
           </div>
         )}
-      </div>
-    </div>
+    </Page>
   )
 }

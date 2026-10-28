@@ -1,190 +1,203 @@
 // router.jsx
+import { Suspense } from 'react'
 import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom'
 import { useAuth } from './auth/AuthContext'
+import { lazyPage } from './routing/lazyPage'
+import { registerRoutes } from './routing/preload'
+import PageSkeleton from './components/PageSkeleton'
 
 import Login from './pages/Login'
-import ForgotPassword from './pages/ForgotPassword'
-import ResetPassword from './pages/ResetPassword'
+const ForgotPassword = lazyPage(() => import('./pages/ForgotPassword'))
+const ResetPassword = lazyPage(() => import('./pages/ResetPassword'))
+const SecuritySettings = lazyPage(() => import('./pages/shared/SecuritySettings'))
 import EmployeeLayout from './components/EmployeeLayout'
 import ManagerLayout from './components/ManagerLayout'
 import financeRoutes from './pages/shared/finance/financeRoutes'
+import hrRoutes from './pages/shared/hr/hrRoutes'
+// Module dashboards (chart kit)
+const PurchaseDashboard = lazyPage(() => import('./pages/shared/purchase/PurchaseDashboard'))
+const InventoryDashboard = lazyPage(() => import('./pages/shared/inventory/InventoryDashboard'))
+const VendorsDashboard = lazyPage(() => import('./pages/shared/vendors/VendorsDashboard'))
+const EngineeringDashboard = lazyPage(() => import('./pages/shared/engineering/EngineeringDashboard'))
+const ProjectsDashboard = lazyPage(() => import('./pages/manager/projects/ProjectsDashboard'))
+const MRPDashboard = lazyPage(() => import('./pages/manager/mrp/MRPDashboard'))
 
 // Sales & Marketing imports (employee)
-import Dashboard from './pages/employee/Dashboard'
-import Customers from './pages/employee/Customers'
-import CustomerList from './pages/employee/CustomerList'
-import AddCustomer from './pages/employee/AddCustomer'
-import CustomerDetail from './pages/employee/CustomerDetail'
-import Enquiries from './pages/employee/Enquiries'
-import EnquiryDetail from './pages/employee/EnquiryDetail'
-import Quotations from './pages/employee/Quotations'
-import QuotationDetail from './pages/employee/QuotationDetail'
-import QuotationExternalDetail from './pages/employee/QuotationExternalDetail'
-import QuotationDataList from './pages/employee/QuotationDataList'
-import OAList from './pages/employee/Oalist'
-import OADetail from './pages/employee/Oadetail'
-import Orders from './pages/employee/Orders'
-import OrderDetail from './pages/employee/OrderDetail'
-import ProformaInvoice from './pages/employee/ProformaInvoice'
-import ProformaDetail from './pages/employee/ProformaDetail'
-import NotificationsPage from './pages/employee/NotificationsPage'
-import NotificationDetail from './pages/employee/NotificationDetail'
-import SendNotification from './pages/manager/SendNotification'
-import OrderList from './pages/employee/OrderList'
-import VisitReportLanding from './pages/employee/Visitreportlanding'
-import VisitReportFullList from './pages/employee/VisitReportFullList'
-import VisitReportDetail from './pages/employee/VisitReportDetail'
-import ListEnquiry from './pages/employee/ListEnquiry'
+const Dashboard = lazyPage(() => import('./pages/employee/Dashboard'))
+const Customers = lazyPage(() => import('./pages/employee/Customers'))
+const CustomerList = lazyPage(() => import('./pages/employee/CustomerList'))
+const AddCustomer = lazyPage(() => import('./pages/employee/AddCustomer'))
+const CustomerDetail = lazyPage(() => import('./pages/employee/CustomerDetail'))
+const Enquiries = lazyPage(() => import('./pages/employee/Enquiries'))
+const EnquiryDetail = lazyPage(() => import('./pages/employee/EnquiryDetail'))
+const Quotations = lazyPage(() => import('./pages/employee/Quotations'))
+const QuotationDetail = lazyPage(() => import('./pages/employee/QuotationDetail'))
+const QuotationExternalDetail = lazyPage(() => import('./pages/employee/QuotationExternalDetail'))
+const OAList = lazyPage(() => import('./pages/employee/Oalist'))
+const OADetail = lazyPage(() => import('./pages/employee/Oadetail'))
+const Orders = lazyPage(() => import('./pages/employee/Orders'))
+const OrderDetail = lazyPage(() => import('./pages/employee/OrderDetail'))
+const ProformaInvoice = lazyPage(() => import('./pages/employee/ProformaInvoice'))
+const ProformaDetail = lazyPage(() => import('./pages/employee/ProformaDetail'))
+const NotificationsPage = lazyPage(() => import('./pages/employee/NotificationsPage'))
+const NotificationDetail = lazyPage(() => import('./pages/employee/NotificationDetail'))
+const SendNotification = lazyPage(() => import('./pages/manager/SendNotification'))
+const OrderList = lazyPage(() => import('./pages/employee/OrderList'))
+const VisitReportLanding = lazyPage(() => import('./pages/employee/Visitreportlanding'))
+const VisitReportFullList = lazyPage(() => import('./pages/employee/VisitReportFullList'))
+const VisitReportDetail = lazyPage(() => import('./pages/employee/VisitReportDetail'))
+const ListEnquiry = lazyPage(() => import('./pages/employee/ListEnquiry'))
 
 // Sales & Marketing imports (manager)
-import ManagerDashboard from './pages/manager/ManagerDashboard'
-import ManagerCustomers from './pages/manager/ManagerCustomers'
-import ManagerCustomerList from './pages/manager/ManagerCustomerList'
-import ManagerAddCustomer from './pages/manager/ManagerAddCustomer'
-import ManagerCustomerDetail from './pages/manager/ManagerCustomerDetail'
-import ManagerEnquiries from './pages/manager/ManagerEnquiries'
-import ManagerEnquiryAllList from './pages/manager/ManagerEnquiryAllList'
-import ManagerEnquiryDetail from './pages/manager/ManagerEnquiryDetail'
-import ManagerQuotations from './pages/manager/ManagerQuotations'
-import ManagerQuotationDetail from './pages/manager/ManagerQuotationDetail'
-import ManagerOADetail from './pages/manager/ManagerOadetail'
-import ManagerOAList from './pages/manager/Manageroalist'
-import ManagerOrders from './pages/manager/ManagerOrders'
-import ManagerProformaDetail from './pages/manager/Managerproformadetail'
-import ManagerProformaInvoice from './pages/manager/Managerproformainvoice'
-import ManagerOrderDetail from './pages/manager/Managerorderdetail'
-import PermissionsManager from './pages/manager/PermissionsManager'
-import ManagerQuotationDataList from './pages/manager/ManagerQuotationDataList'
-import ManagerQuotationExternalDetail from './pages/manager/ManagerQuotationExternalDetail'
-import ManagerVisitReportLanding from './pages/manager/Managervisitreportlanding'
-import ManagerVisitReportFullList from './pages/manager/Managervisitreportfulllist'
-import ManagerVisitReportDetail from './pages/manager/Managervisitreportdetail'
+const ManagerDashboard = lazyPage(() => import('./pages/manager/ManagerDashboard'))
+const ManagerCustomers = lazyPage(() => import('./pages/manager/ManagerCustomers'))
+const ManagerCustomerList = lazyPage(() => import('./pages/manager/ManagerCustomerList'))
+const ManagerAddCustomer = lazyPage(() => import('./pages/manager/ManagerAddCustomer'))
+const ManagerCustomerDetail = lazyPage(() => import('./pages/manager/ManagerCustomerDetail'))
+const ManagerEnquiries = lazyPage(() => import('./pages/manager/ManagerEnquiries'))
+const ManagerEnquiryAllList = lazyPage(() => import('./pages/manager/ManagerEnquiryAllList'))
+const ManagerEnquiryDetail = lazyPage(() => import('./pages/manager/ManagerEnquiryDetail'))
+const ManagerQuotations = lazyPage(() => import('./pages/manager/ManagerQuotations'))
+const ManagerQuotationDetail = lazyPage(() => import('./pages/manager/ManagerQuotationDetail'))
+const ManagerOADetail = lazyPage(() => import('./pages/manager/ManagerOadetail'))
+const ManagerOAList = lazyPage(() => import('./pages/manager/Manageroalist'))
+const ManagerOrders = lazyPage(() => import('./pages/manager/ManagerOrders'))
+const ManagerProformaDetail = lazyPage(() => import('./pages/manager/Managerproformadetail'))
+const ManagerProformaInvoice = lazyPage(() => import('./pages/manager/Managerproformainvoice'))
+const ManagerOrderDetail = lazyPage(() => import('./pages/manager/Managerorderdetail'))
+const PermissionsManager = lazyPage(() => import('./pages/manager/PermissionsManager'))
+const CrmLink = lazyPage(() => import('./pages/manager/CrmLink'))
+const ManagerQuotationDataList = lazyPage(() => import('./pages/manager/ManagerQuotationDataList'))
+const ManagerQuotationExternalDetail = lazyPage(() => import('./pages/manager/ManagerQuotationExternalDetail'))
+const ManagerVisitReportLanding = lazyPage(() => import('./pages/manager/Managervisitreportlanding'))
+const ManagerVisitReportFullList = lazyPage(() => import('./pages/manager/Managervisitreportfulllist'))
+const ManagerVisitReportDetail = lazyPage(() => import('./pages/manager/Managervisitreportdetail'))
 
 // Shared imports - LOGISTICS MODULE (same for both roles)
-import CustomReports from './pages/shared/CustomReports'
-import PendingInvoices from './pages/shared/logistics/Pendinginvoices'
-import CreateDispatch from './pages/shared/logistics/CreateDispatch'
-import BackOrders from './pages/shared/logistics/BackOrders'
-import BackOrderDetail from './pages/shared/logistics/BackOrderDetail'
-import ShortSuppliesList from './pages/shared/logistics/ShortSuppliesList'
-import InvoiceDetail from './pages/shared/logistics/InvoiceDetail'
-import OrderTracking from './pages/shared/logistics/OrderTracking'
-import LogisticsOrderDetail from './pages/shared/logistics/LogisticsOrderDetail'
-import LogisticsDashboard from './pages/shared/logistics/LogisticsDashboard'
-import Invoices from './pages/shared/logistics/Invoices'
-import CreateInvoice from './pages/shared/logistics/CreateInvoice'
-import OrderLogisticsList from './pages/shared/logistics/OrderLogisticsList'
-import OrderLogisticsDetail from './pages/shared/logistics/OrderLogisticsDetail'
+const CustomReports = lazyPage(() => import('./pages/shared/CustomReports'))
+const PendingInvoices = lazyPage(() => import('./pages/shared/logistics/Pendinginvoices'))
+const CreateDispatch = lazyPage(() => import('./pages/shared/logistics/CreateDispatch'))
+const BackOrders = lazyPage(() => import('./pages/shared/logistics/BackOrders'))
+const BackOrderDetail = lazyPage(() => import('./pages/shared/logistics/BackOrderDetail'))
+const ShortSuppliesList = lazyPage(() => import('./pages/shared/logistics/ShortSuppliesList'))
+const InvoiceDetail = lazyPage(() => import('./pages/shared/logistics/InvoiceDetail'))
+const OrderTracking = lazyPage(() => import('./pages/shared/logistics/OrderTracking'))
+const LogisticsOrderDetail = lazyPage(() => import('./pages/shared/logistics/LogisticsOrderDetail'))
+const LogisticsDashboard = lazyPage(() => import('./pages/shared/logistics/LogisticsDashboard'))
+const Invoices = lazyPage(() => import('./pages/shared/logistics/Invoices'))
+const CreateInvoice = lazyPage(() => import('./pages/shared/logistics/CreateInvoice'))
+const OrderLogisticsList = lazyPage(() => import('./pages/shared/logistics/OrderLogisticsList'))
+const OrderLogisticsDetail = lazyPage(() => import('./pages/shared/logistics/OrderLogisticsDetail'))
 
 // ── Products (Shared) ──────────────────────────────────────────────────────
-import Products from './pages/shared/products/Products'  // NEW - Dashboard view
-import ProductList from './pages/shared/products/ProductList'
-import ProductDetail from './pages/shared/products/ProductDetail'
-import ProductForm from './pages/shared/products/ProductForm'
+const Products = lazyPage(() => import('./pages/shared/products/Products'))  // NEW - Dashboard view
+const ProductList = lazyPage(() => import('./pages/shared/products/ProductList'))
+const ProductDetail = lazyPage(() => import('./pages/shared/products/ProductDetail'))
+const ProductForm = lazyPage(() => import('./pages/shared/products/ProductForm'))
 
 
 // Shared imports - VENDORS
-import Vendors from './pages/shared/vendors/Vendors'
-import VendorList from './pages/shared/vendors/VendorList'
-import VendorDetail from './pages/shared/vendors/VendorDetail'
-import VendorEdit from './pages/shared/vendors/VendorEdit'
-import AVLList from './pages/shared/vendors/AVLList'
-import AVLDetail from './pages/shared/vendors/AVLDetail'
+const Vendors = lazyPage(() => import('./pages/shared/vendors/Vendors'))
+const VendorList = lazyPage(() => import('./pages/shared/vendors/VendorList'))
+const VendorDetail = lazyPage(() => import('./pages/shared/vendors/VendorDetail'))
+const VendorEdit = lazyPage(() => import('./pages/shared/vendors/VendorEdit'))
+const AVLList = lazyPage(() => import('./pages/shared/vendors/AVLList'))
+const AVLDetail = lazyPage(() => import('./pages/shared/vendors/AVLDetail'))
 
 
 // ============================================================
 // NEW: ENGINEERING MODULE IMPORTS (Shared)
 // ============================================================
 // import EngineeringItems from './pages/shared/engineering/EngineeringItems'
-import EngineeringItemList from './pages/shared/engineering/EngineeringItemList'
-import EngineeringItemCreate from './pages/shared/engineering/EngineeringItemCreate'
-import EngineeringItemDetail from './pages/shared/engineering/EngineeringItemDetail'
+const EngineeringItemList = lazyPage(() => import('./pages/shared/engineering/EngineeringItemList'))
+const EngineeringItemCreate = lazyPage(() => import('./pages/shared/engineering/EngineeringItemCreate'))
+const EngineeringItemDetail = lazyPage(() => import('./pages/shared/engineering/EngineeringItemDetail'))
 // import BOMs from './pages/shared/engineering/BOMs'
 
 // Document Preview Engine import
-import DocumentPreviewPage from './pages/documents/DocumentPreviewPage'
-import BOMList from './pages/shared/engineering/BOMList'
-import BOMCreate from './pages/shared/engineering/BOMCreate'
-import BOMDetail from './pages/shared/engineering/BOMDetail'
+const DocumentPreviewPage = lazyPage(() => import('./pages/documents/DocumentPreviewPage'))
+const BOMList = lazyPage(() => import('./pages/shared/engineering/BOMList'))
+const BOMCreate = lazyPage(() => import('./pages/shared/engineering/BOMCreate'))
+const BOMDetail = lazyPage(() => import('./pages/shared/engineering/BOMDetail'))
 
 // ============================================================
 // NEW: PROJECTS MODULE IMPORTS (Manager Only)
 // ============================================================
 // import Projects from './pages/manager/projects/Projects'
-import ProjectList from './pages/manager/projects/ProjectList'
-import CreateProject from './pages/manager/projects/CreateProject'
-import ProjectDetail from './pages/manager/projects/ProjectDetail'
+const ProjectList = lazyPage(() => import('./pages/manager/projects/ProjectList'))
+const CreateProject = lazyPage(() => import('./pages/manager/projects/CreateProject'))
+const ProjectDetail = lazyPage(() => import('./pages/manager/projects/ProjectDetail'))
 
 // ============================================================
 // NEW: MRP MODULE IMPORTS (Manager Only) - Coming Soon
 // ============================================================
-import MRPRuns from './pages/manager/mrp/MRPRuns'
-import MRPRunDetail from './pages/manager/mrp/MRPRunDetail'
+const MRPRuns = lazyPage(() => import('./pages/manager/mrp/MRPRuns'))
+const MRPRunDetail = lazyPage(() => import('./pages/manager/mrp/MRPRunDetail'))
 
 // ============================================================
 // NEW: PURCHASE MODULE IMPORTS (Shared)
 // ============================================================
-import IndentList from './pages/shared/purchase/IndentList'
-import IndentDetail from './pages/shared/purchase/IndentDetail'
-import IndentCreate from './pages/shared/purchase/IndentCreate'
-import RFQList from './pages/shared/purchase/RFQList'
-import RFQDetail from './pages/shared/purchase/RFQDetail'
-import RFQCreate from './pages/shared/purchase/RFQCreate'
-import POList from './pages/shared/purchase/POList'
-import PODetail from './pages/shared/purchase/PODetail'
-import POCreate from './pages/shared/purchase/POCreate'
-import GRNList from './pages/shared/purchase/GRNList'
-import GRNDetail from './pages/shared/purchase/GRNDetail'
-import GRNCreate from './pages/shared/purchase/GRNCreate'
-import PurchaseInvoiceList from './pages/shared/purchase/InvoiceList'
-import PurchaseInvoiceDetail from './pages/shared/purchase/InvoiceDetail'
-import PurchaseInvoiceCreate from './pages/shared/purchase/InvoiceCreate'
+const IndentList = lazyPage(() => import('./pages/shared/purchase/IndentList'))
+const IndentDetail = lazyPage(() => import('./pages/shared/purchase/IndentDetail'))
+const IndentCreate = lazyPage(() => import('./pages/shared/purchase/IndentCreate'))
+const RFQList = lazyPage(() => import('./pages/shared/purchase/RFQList'))
+const RFQDetail = lazyPage(() => import('./pages/shared/purchase/RFQDetail'))
+const RFQCreate = lazyPage(() => import('./pages/shared/purchase/RFQCreate'))
+const POList = lazyPage(() => import('./pages/shared/purchase/POList'))
+const PODetail = lazyPage(() => import('./pages/shared/purchase/PODetail'))
+const POCreate = lazyPage(() => import('./pages/shared/purchase/POCreate'))
+const GRNList = lazyPage(() => import('./pages/shared/purchase/GRNList'))
+const GRNDetail = lazyPage(() => import('./pages/shared/purchase/GRNDetail'))
+const GRNCreate = lazyPage(() => import('./pages/shared/purchase/GRNCreate'))
+const PurchaseInvoiceList = lazyPage(() => import('./pages/shared/purchase/InvoiceList'))
+const PurchaseInvoiceDetail = lazyPage(() => import('./pages/shared/purchase/InvoiceDetail'))
+const PurchaseInvoiceCreate = lazyPage(() => import('./pages/shared/purchase/InvoiceCreate'))
 
 // ============================================================
 // NEW: INVENTORY MODULE IMPORTS (Shared)
 // ============================================================
-import StockList from './pages/shared/inventory/StockList'
-import StockLedger from './pages/shared/inventory/StockLedger'
-import IssueSlips from './pages/shared/inventory/IssueSlips'
-import IssueSlipDetail from './pages/shared/inventory/IssueSlipDetail'
-import IssueSlipCreate from './pages/shared/inventory/IssueSlipCreate'
-import Reservations from './pages/shared/inventory/Reservations'
-import ReservationDetail from './pages/shared/inventory/ReservationDetail'
-import ReservationCreate from './pages/shared/inventory/ReservationCreate'
-import WarehouseList from './pages/shared/inventory/WarehouseList'
-import WarehouseDetail from './pages/shared/inventory/WarehouseDetail'
-import WarehouseCreate from './pages/shared/inventory/WarehouseCreate'
-import ItemMasterList from './pages/shared/inventory/ItemMasterList'
-import ItemMasterDetail from './pages/shared/inventory/ItemMasterDetail'
-import ItemMasterCreate from './pages/shared/inventory/ItemMasterCreate'
-import BarcodeScanner from './pages/shared/inventory/BarcodeScanner'
+const StockList = lazyPage(() => import('./pages/shared/inventory/StockList'))
+const StockLedger = lazyPage(() => import('./pages/shared/inventory/StockLedger'))
+const IssueSlips = lazyPage(() => import('./pages/shared/inventory/IssueSlips'))
+const IssueSlipDetail = lazyPage(() => import('./pages/shared/inventory/IssueSlipDetail'))
+const IssueSlipCreate = lazyPage(() => import('./pages/shared/inventory/IssueSlipCreate'))
+const Reservations = lazyPage(() => import('./pages/shared/inventory/Reservations'))
+const ReservationDetail = lazyPage(() => import('./pages/shared/inventory/ReservationDetail'))
+const ReservationCreate = lazyPage(() => import('./pages/shared/inventory/ReservationCreate'))
+const WarehouseList = lazyPage(() => import('./pages/shared/inventory/WarehouseList'))
+const WarehouseDetail = lazyPage(() => import('./pages/shared/inventory/WarehouseDetail'))
+const WarehouseCreate = lazyPage(() => import('./pages/shared/inventory/WarehouseCreate'))
+const ItemMasterList = lazyPage(() => import('./pages/shared/inventory/ItemMasterList'))
+const ItemMasterDetail = lazyPage(() => import('./pages/shared/inventory/ItemMasterDetail'))
+const ItemMasterCreate = lazyPage(() => import('./pages/shared/inventory/ItemMasterCreate'))
+const BarcodeScanner = lazyPage(() => import('./pages/shared/inventory/BarcodeScanner'))
 
 // ============================================================
 // NEW: PRODUCTION MODULE IMPORTS (Shared)
 // ============================================================
-import ProductionDashboard from './pages/shared/production/ProductionDashboard'
-import ProductionOrders from './pages/shared/production/ProductionOrders'
-import ProductionOrderDetail from './pages/shared/production/ProductionOrderDetail'
-import RoutingTemplates from './pages/shared/production/RoutingTemplates'
-import ShopFloorBoard from './pages/shared/production/ShopFloorBoard'
-import MyTasks from './pages/shared/production/MyTasks'
+const ProductionDashboard = lazyPage(() => import('./pages/shared/production/ProductionDashboard'))
+const ProductionOrders = lazyPage(() => import('./pages/shared/production/ProductionOrders'))
+const ProductionOrderDetail = lazyPage(() => import('./pages/shared/production/ProductionOrderDetail'))
+const RoutingTemplates = lazyPage(() => import('./pages/shared/production/RoutingTemplates'))
+const ShopFloorBoard = lazyPage(() => import('./pages/shared/production/ShopFloorBoard'))
+const MyTasks = lazyPage(() => import('./pages/shared/production/MyTasks'))
 
 // ============================================================
 // DOCUMENTS MODULE IMPORTS (Shared)
 // ============================================================
-import DocumentsLanding from './pages/shared/documents/DocumentsLanding'
-import DocumentFolderList from './pages/shared/documents/DocumentFolderList'
+const DocumentsLanding = lazyPage(() => import('./pages/shared/documents/DocumentsLanding'))
+const DocumentFolderList = lazyPage(() => import('./pages/shared/documents/DocumentFolderList'))
 
 // ============================================================
 // NEW: QC MODULE IMPORTS (Shared)
 // ============================================================
-import Inspections from './pages/shared/qc/Inspections'
-import InspectionDetail from './pages/shared/qc/InspectionDetail'
-import NCRList from './pages/shared/qc/NCRList'
-import NCRDetail from './pages/shared/qc/NCRDetail'
-import InspectionPlanList from './pages/shared/qc/InspectionPlanList'
-import InspectionPlanForm from './pages/shared/qc/InspectionPlanForm'
-import QCAnalytics from './pages/shared/qc/QCAnalytics'
+const Inspections = lazyPage(() => import('./pages/shared/qc/Inspections'))
+const InspectionDetail = lazyPage(() => import('./pages/shared/qc/InspectionDetail'))
+const NCRList = lazyPage(() => import('./pages/shared/qc/NCRList'))
+const NCRDetail = lazyPage(() => import('./pages/shared/qc/NCRDetail'))
+const InspectionPlanList = lazyPage(() => import('./pages/shared/qc/InspectionPlanList'))
+const InspectionPlanForm = lazyPage(() => import('./pages/shared/qc/InspectionPlanForm'))
+const QCAnalytics = lazyPage(() => import('./pages/shared/qc/QCAnalytics'))
 
 // ============================================================
 // NEW: FIELD SERVICE MODULE IMPORTS (Shared)
@@ -261,7 +274,7 @@ const router = createBrowserRouter([
       { path: 'quotations/:id', element: <QuotationDetail /> },
       { path: 'quotations/:id/external', element: <QuotationExternalDetail /> },
       { path: 'print-preview/:type/:id', element: <DocumentPreviewPage /> },
-      { path: 'quotation-data', element: <QuotationDataList /> },
+      { path: 'quotation-data', element: <ManagerQuotationDataList role="employee" /> },   // the full list (pages/employee/QuotationDataList.jsx was a detail-page copy that needed an id)
       { path: 'order-acknowledgements', element: <OAList /> },
       { path: 'order-acknowledgements/new', element: <OADetail /> },
       { path: 'order-acknowledgements/:id', element: <OADetail /> },
@@ -284,12 +297,13 @@ const router = createBrowserRouter([
 
       // ── Engineering (View Only) ──────────────────────────────────────
       { path: 'engineering/items', element: <Navigate to="list" replace /> },
+      { path: 'engineering/dashboard', element: <EngineeringDashboard role="employee" /> },
       { path: 'engineering/items/list', element: <EngineeringItemList role="employee" /> },
-      { path: 'engineering/items/new', element: <Navigate to="../list" replace /> },
+      { path: 'engineering/items/new', element: <Navigate to="../list" relative="path" replace /> },
       { path: 'engineering/items/:id', element: <EngineeringItemDetail role="employee" /> },
       { path: 'engineering/boms', element: <Navigate to="list" replace /> },
       { path: 'engineering/boms/list', element: <BOMList role="employee" /> },
-      { path: 'engineering/boms/new', element: <Navigate to="../list" replace /> },
+      { path: 'engineering/boms/new', element: <Navigate to="../list" relative="path" replace /> },
       { path: 'engineering/boms/:id', element: <BOMDetail role="employee" /> },
 
       // ── Logistics (Shared) ────────────────────────────────────────────
@@ -308,6 +322,7 @@ const router = createBrowserRouter([
       { path: 'logistics/order-logistics/:id', element: <OrderLogisticsDetail role="employee" /> },
 
       // ── Vendors (Shared) ──────────────────────────────────────────────
+      { path: 'vendors/dashboard', element: <VendorsDashboard role="employee" /> },
       { path: 'vendors', element: <Vendors role="employee" /> },
       { path: 'vendors/list', element: <VendorList role="employee" basePath="/employee/vendors" /> },
       { path: 'vendors/:id', element: <VendorDetail role="employee" /> },
@@ -316,6 +331,7 @@ const router = createBrowserRouter([
       { path: 'vendors/avl/:id', element: <AVLDetail role="employee" /> },
 
       // ── Purchase (Coming Soon) ────────────────────────────────────────
+      { path: 'purchase/dashboard', element: <PurchaseDashboard role="employee" /> },
       { path: 'purchase/indents', element: <IndentList role="employee" /> },
       { path: 'purchase/indents/new', element: <IndentCreate role="employee" /> },
       { path: 'purchase/indents/:id', element: <IndentDetail role="employee" /> },
@@ -333,6 +349,7 @@ const router = createBrowserRouter([
       { path: 'purchase/invoices/:id', element: <PurchaseInvoiceDetail role="employee" /> },
 
       // ── Inventory (Coming Soon) ───────────────────────────────────────
+      { path: 'inventory/dashboard', element: <InventoryDashboard role="employee" /> },
       { path: 'inventory/stock', element: <StockList role="employee" /> },
       { path: 'inventory/ledger', element: <StockLedger role="employee" /> },
       { path: 'inventory/issue-slips', element: <IssueSlips role="employee" /> },
@@ -390,6 +407,12 @@ const router = createBrowserRouter([
 
       // ── Finance & Accounts (Shared) ──────────────────────────────────
       ...financeRoutes('employee'),
+
+      // ── HR & People (V1) ─────────────────────────────────────────────
+      ...hrRoutes('employee'),
+
+      // ── My account: two-step sign-in, password ──────────────────────
+      { path: 'security', element: <SecuritySettings role="employee" /> },
     ],
   },
 
@@ -428,6 +451,7 @@ const router = createBrowserRouter([
       { path: 'proforma-invoice', element: <ManagerProformaInvoice /> },
       { path: 'proforma-invoices/:id', element: <ManagerProformaDetail /> },
       { path: 'permissions', element: <PermissionsManager /> },
+      { path: 'crm-link', element: <CrmLink /> },
       { path: 'reports/visit-reports', element: <ManagerVisitReportLanding /> },
       { path: 'reports/visit-reports/all', element: <ManagerVisitReportFullList /> },
       { path: 'reports/visit-reports/:id', element: <ManagerVisitReportDetail /> },
@@ -444,16 +468,19 @@ const router = createBrowserRouter([
 
       // ── PROJECTS (Manager Only) ──────────────────────────────────────
       // { path: 'projects', element: <Projects /> },
+      { path: 'projects/dashboard', element: <ProjectsDashboard /> },
       { path: 'projects/list', element: <ProjectList /> },
       { path: 'projects/new', element: <CreateProject /> },
       { path: 'projects/:id', element: <ProjectDetail /> },
 
       // ── MRP (Manager Only - Coming Soon) ──────────────────────────────
+      { path: 'mrp/dashboard', element: <MRPDashboard /> },
       { path: 'mrp/runs', element: <MRPRuns /> },
       { path: 'mrp/runs/:id', element: <MRPRunDetail /> },
 
       // ── Engineering (Full Access - Create/Approve) ────────────────────
       { path: 'engineering/items', element: <Navigate to="list" replace /> },
+      { path: 'engineering/dashboard', element: <EngineeringDashboard role="manager" /> },
       { path: 'engineering/items/list', element: <EngineeringItemList role="manager" /> },
       { path: 'engineering/items/new', element: <EngineeringItemCreate role="manager" /> },
       { path: 'engineering/items/:id', element: <EngineeringItemDetail role="manager" /> },
@@ -479,6 +506,7 @@ const router = createBrowserRouter([
       { path: 'logistics/order-logistics/:id', element: <OrderLogisticsDetail role="manager" /> },
 
       // ── Vendors (Shared) ──────────────────────────────────────────────
+      { path: 'vendors/dashboard', element: <VendorsDashboard role="manager" /> },
       { path: 'vendors', element: <Vendors role="manager" /> },
       { path: 'vendors/list', element: <VendorList role="manager" basePath="/manager/vendors" /> },
       { path: 'vendors/:id', element: <VendorDetail role="manager" /> },
@@ -487,6 +515,7 @@ const router = createBrowserRouter([
       { path: 'vendors/avl/:id', element: <AVLDetail role="manager" /> },
 
       // ── Purchase (Coming Soon) ────────────────────────────────────────
+      { path: 'purchase/dashboard', element: <PurchaseDashboard role="manager" /> },
       { path: 'purchase/indents', element: <IndentList role="manager" /> },
       { path: 'purchase/indents/new', element: <IndentCreate role="manager" /> },
       { path: 'purchase/indents/:id', element: <IndentDetail role="manager" /> },
@@ -504,6 +533,7 @@ const router = createBrowserRouter([
       { path: 'purchase/invoices/:id', element: <PurchaseInvoiceDetail role="manager" /> },
 
       // ── Inventory (Coming Soon) ───────────────────────────────────────
+      { path: 'inventory/dashboard', element: <InventoryDashboard role="manager" /> },
       { path: 'inventory/stock', element: <StockList role="manager" /> },
       { path: 'inventory/ledger', element: <StockLedger role="manager" /> },
       { path: 'inventory/issue-slips', element: <IssueSlips role="manager" /> },
@@ -571,14 +601,27 @@ const router = createBrowserRouter([
 
       // ── Finance & Accounts (Shared) ──────────────────────────────────
       ...financeRoutes('manager'),
+
+      // ── HR & People (V1) ─────────────────────────────────────────────
+      ...hrRoutes('manager'),
+
+      // ── My account: two-step sign-in, password, team's two-step status ──
+      { path: 'security', element: <SecuritySettings role="manager" /> },
     ],
   },
 
   // Root and catch-all routes
   { path: '/', element: <RootRedirect /> },
-  { path: '*', element: <Navigate to="/login" replace /> },
+  // An unknown address sends a signed-in person to their dashboard (it used to show the login page, which looked like a sign-out)
+  { path: '*', element: <RootRedirect /> },
 ])
 
+registerRoutes(router.routes)   // lets the sidebar preload a page's code on hover
+
 export default function AppRouter() {
-  return <RouterProvider router={router} />
+  return (
+    <Suspense fallback={<div style={{ padding: 24 }}><PageSkeleton /></div>}>
+      <RouterProvider router={router} />
+    </Suspense>
+  )
 }

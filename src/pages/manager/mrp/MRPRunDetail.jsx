@@ -3,6 +3,7 @@ import { useEffect, useState, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import api from '../../../api/axios'
 import banner from '../../../assets/dashboard-banner.png'
+import { Page } from '../../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -290,10 +291,8 @@ export default function MRPRunDetail({ role = 'manager' }) {
   const hasShortages = run.items_with_shortage > 0
 
   return (
-    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
+    <Page>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-        * { box-sizing: border-box; }
         @keyframes spin { to { transform: rotate(360deg); } }
         input:focus, select:focus, textarea:focus { outline:none; border-color:${ACCENT} !important; box-shadow:0 0 0 3px ${ACCENT}18 !important; }
         .btn-primary:hover { background:#1a3f5c !important; }
@@ -305,18 +304,17 @@ export default function MRPRunDetail({ role = 'manager' }) {
         .shortage-row:hover { background: #fee2e2 !important; }
         .ok-row { background: #f0fdf4 !important; }
         .ok-row:hover { background: #dcfce7 !important; }
-        thead th {
+        .fin-root thead th {
           background: ${PRIMARY}; color: #e2e8f0; font-size: 11px; font-weight: 600;
           text-transform: uppercase; letter-spacing: 0.04em; padding: 10px 14px;
           text-align: left; white-space: nowrap;
         }
-        thead th:first-child { border-radius: 8px 0 0 0; }
-        thead th:last-child { border-radius: 0 8px 0 0; }
-        tbody td { padding: 10px 14px; font-size: 13px; color: #374151; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
-        tbody tr:last-child td { border-bottom: none; }
+        .fin-root thead th:first-child { border-radius: 8px 0 0 0; }
+        .fin-root thead th:last-child { border-radius: 0 8px 0 0; }
+        .fin-root tbody td { padding: 10px 14px; font-size: 13px; color: #374151; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+        .fin-root tbody tr:last-child td { border-bottom: none; }
       `}</style>
 
-      <div style={{ maxWidth: 1320, margin: '0 auto', padding: '24px 20px 60px' }}>
 
         {/* ── BANNER ── */}
         <div style={{
@@ -618,7 +616,6 @@ export default function MRPRunDetail({ role = 'manager' }) {
             </div>
           )}
         </div>
-      </div>
 
       {/* ── CONVERT TO INDENT MODAL ── */}
       {showConvertModal && (
@@ -634,7 +631,7 @@ export default function MRPRunDetail({ role = 'manager' }) {
           isPending={isConverting}
         />
       )}
-    </div>
+    </Page>
   )
 }
 
