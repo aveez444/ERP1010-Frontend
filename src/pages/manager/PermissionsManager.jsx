@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import api from '../../api/axios'
-import { Page, PageBanner } from '../../components/erp/ErpUI'
+import banner from '../../assets/dashboard-banner.png'
 
 const PRIMARY = '#122C41'
 const ACCENT  = '#1e88e5'
@@ -116,7 +116,7 @@ export default function PermissionsManager() {
   const loadEmpPerms = useCallback((empId) => {
     if (!empId) return
     setLoadingPerms(true)
-    api.get(`/accounts/user-permissions/${empId}/`)
+    api.get(`/user-permissions/${empId}/`)
       .then(r => setEmpPerms(r.data || []))
       .catch(console.error)
       .finally(() => setLoadingPerms(false))
@@ -206,8 +206,10 @@ export default function PermissionsManager() {
   const apps = Object.keys(APP_COLORS)
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, color: '#1a1a2e', minHeight: '100vh' }}>
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
+        * { box-sizing: border-box; }
         @keyframes spin    { to { transform: rotate(360deg); } }
         @keyframes fadeUp  { from { opacity:0; transform:translateY(10px) } to { opacity:1; transform:translateY(0) } }
         @keyframes slideUp { from { opacity:0; transform:translateY(16px) } to { opacity:1; transform:translateY(0) } }
@@ -223,11 +225,26 @@ export default function PermissionsManager() {
       `}</style>
 
       {/* ── BANNER ── */}
-      <PageBanner
-        eyebrow="Manager Console"
-        title={<><Icon d={ic.shield} size={26} color='#fff' fill='rgba(255,255,255,.15)' /> Permission Manager</>}
-        subtitle="Assign or revoke CRM module access for your team members"
-        actions={<>
+      <div style={{
+        backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
+        backgroundSize: 'cover', backgroundPosition: 'center',
+        borderRadius: 16, padding: '28px 32px 32px', marginBottom: 28,
+        position: 'relative', overflow: 'hidden',
+      }}>
+        <div style={{ position:'absolute', right:-60, top:-60, width:280, height:280, borderRadius:'50%', background:'rgba(255,255,255,.03)', pointerEvents:'none' }} />
+        <div style={{ position:'absolute', right:110, top:20, width:140, height:140, borderRadius:'50%', background:'rgba(255,255,255,.04)', pointerEvents:'none' }} />
+        <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', position:'relative', zIndex:1 }}>
+          <div>
+            <p style={{ margin:'0 0 4px', color:'rgba(255,255,255,.5)', fontSize:11.5, fontWeight:700, letterSpacing:'.1em', textTransform:'uppercase' }}>Manager Console</p>
+            <h1 style={{ margin:0, fontSize:28, fontWeight:800, color:'#fff', letterSpacing:'-0.02em', display:'flex', alignItems:'center', gap:12 }}>
+              <Icon d={ic.shield} size={26} color='#fff' fill='rgba(255,255,255,.15)' />
+              Permission Manager
+            </h1>
+            <p style={{ margin:'6px 0 0', color:'rgba(255,255,255,.5)', fontSize:13 }}>
+              Assign or revoke CRM module access for your team members
+            </p>
+          </div>
+
           {selectedEmp && (
             <div style={{
               background: 'rgba(255,255,255,.1)', backdropFilter: 'blur(8px)',
@@ -244,8 +261,8 @@ export default function PermissionsManager() {
               </div>
             </div>
           )}
-        </>}
-      />
+        </div>
+      </div>
 
       {/* ── MAIN GRID ── */}
       <div style={{ display: 'grid', gridTemplateColumns: '300px 1fr', gap: 20 }}>
@@ -495,7 +512,7 @@ export default function PermissionsManager() {
 
       {/* ── TOAST ── */}
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
-    </Page>
+    </div>
   )
 }
 

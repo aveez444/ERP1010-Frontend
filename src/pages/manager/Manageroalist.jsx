@@ -1,9 +1,8 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { cachedGet } from '../../api/cachedGet'
+import api from '../../api/axios'
+import banner from '../../assets/dashboard-banner.png'
 import { printOAReport } from '../../components/PrintOAReport'
-import { SkeletonRows } from '../../components/PageSkeleton'
-import { Page, PageBanner } from '../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT  = '#1e88e5'
@@ -133,9 +132,9 @@ export default function ManagerOAList({ basePath = '/manager/order-acknowledgeme
     setLoading(true)
     try {
       const [pendingRes, draftRes, sentRes] = await Promise.all([
-        cachedGet('/orders/oa/?status=PENDING'),
-        cachedGet('/orders/oa/?status=DRAFT'),
-        cachedGet('/orders/oa/?status=CONVERTED'),
+        api.get('/orders/oa/?status=PENDING'),
+        api.get('/orders/oa/?status=DRAFT'),
+        api.get('/orders/oa/?status=CONVERTED'),
       ])
       setPendingOAs(pendingRes.data?.results || pendingRes.data || [])
       setDraftOAs(draftRes.data?.results || draftRes.data || [])
@@ -291,8 +290,10 @@ export default function ManagerOAList({ basePath = '/manager/order-acknowledgeme
   }
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT }}>
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        * { box-sizing: border-box; }
         @keyframes spin { to { transform: rotate(360deg) } }
         @keyframes fadeUp { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
         .row-hover:hover { background: #f0f5ff !important; cursor: pointer; }
@@ -301,10 +302,16 @@ export default function ManagerOAList({ basePath = '/manager/order-acknowledgeme
       `}</style>
 
       {/* BANNER */}
-      <PageBanner
-        title={<>Order Acknowledgement&nbsp; <span style={{ fontSize: 18, fontWeight: 400, opacity: .7 }}>({fmt(activeRows.length)} {bannerConfig.countLabel})</span></>}
-        subtitle={<>{bannerConfig.subtitle}</>}
-      />
+      <div style={{ backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`, backgroundSize: 'cover', backgroundPosition: 'center', borderRadius: 16, padding: '28px 32px', marginBottom: 16, position: 'relative', overflow: 'hidden' }}>
+        <div style={{ position: 'absolute', right: -60, top: -60, width: 260, height: 260, borderRadius: '50%', background: 'rgba(255,255,255,.03)', zIndex: 1 }} />
+        <div style={{ position: 'relative', zIndex: 2 }}>
+          <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700, color: '#fff', letterSpacing: '-0.02em' }}>
+            Order Acknowledgement&nbsp;
+            <span style={{ fontSize: 18, fontWeight: 400, opacity: .7 }}>({fmt(activeRows.length)} {bannerConfig.countLabel})</span>
+          </h1>
+          <p style={{ margin: '6px 0 0', color: 'rgba(255,255,255,.8)', fontSize: 13.5 }}>{bannerConfig.subtitle}</p>
+        </div>
+      </div>
 
       {/* TOOLBAR */}
       <div style={{ background: '#fff', borderRadius: 12, padding: '16px 20px', boxShadow: '0 1px 8px rgba(0,0,0,.06)', marginBottom: 14 }}>
@@ -338,7 +345,12 @@ export default function ManagerOAList({ basePath = '/manager/order-acknowledgeme
             </thead>
             <tbody>
               {loading ? (
-                <SkeletonRows cols={colHeaders.length} />
+                <tr><td colSpan={colHeaders.length} style={{ padding: 48, textAlign: 'center', color: '#9ca3af' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+                    <div style={{ width: 18, height: 18, border: '2px solid #e5e7eb', borderTopColor: PRIMARY, borderRadius: '50%', animation: 'spin .8s linear infinite' }} />
+                    Loading…
+                  </div>
+                </td></tr>
               ) : paginated.length === 0 ? (
                 <tr><td colSpan={colHeaders.length} style={{ padding: 48, textAlign: 'center', color: '#9ca3af', fontSize: 14 }}>
                   <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 6, color: '#374151' }}>{emptyMsg.title}</div>
@@ -368,7 +380,7 @@ export default function ManagerOAList({ basePath = '/manager/order-acknowledgeme
           </div>
         )}
       </div>
-    </Page>
+    </div>
   )
 }
 

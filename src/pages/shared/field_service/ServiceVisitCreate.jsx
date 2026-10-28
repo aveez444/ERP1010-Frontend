@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import api from '../../../api/axios'
-import { Page, PageBanner } from '../../../components/erp/ErpUI'
+import banner from '../../../assets/dashboard-banner.png'
 import {
   PRIMARY,
   BORDER,
@@ -201,13 +201,30 @@ export default function ServiceVisitCreate({ role = 'manager' }) {
   }
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, color: '#1e293b' }}>
       {/* Top Banner */}
-      <PageBanner
-        eyebrow="On-Site Field Verification"
-        title="Create Field Service Visit Log"
-        subtitle="Initialize on-site visit session, record check-in time, and document work performed for customer verification."
-      />
+      <div
+        style={{
+          borderRadius: 14,
+          padding: '24px 30px',
+          color: '#fff',
+          backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.92), rgba(18,44,65,0.78)), url(${banner})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          boxShadow: '0 4px 20px rgba(18,44,65,0.15)',
+          marginBottom: 20,
+        }}
+      >
+        <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#93c5fd', marginBottom: 4 }}>
+          On-Site Field Verification
+        </div>
+        <h1 style={{ fontSize: 24, fontWeight: 800, margin: 0 }}>
+          Create Field Service Visit Log
+        </h1>
+        <p style={{ margin: '4px 0 0', fontSize: 13, color: '#cbd5e1' }}>
+          Initialize on-site visit session, record check-in time, and document work performed for customer verification.
+        </p>
+      </div>
 
       <div style={{ background: '#fff', borderRadius: 14, border: `1px solid ${BORDER}`, padding: '24px 28px', maxWidth: 780, margin: '0 auto' }}>
         {/* Success Banner */}
@@ -588,6 +605,6 @@ export default function ServiceVisitCreate({ role = 'manager' }) {
           </div>
         </form>
       </div>
-    </Page>
+    </div>
   )
 }

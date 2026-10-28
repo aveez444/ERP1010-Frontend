@@ -2,9 +2,8 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
+import banner from '../../../assets/dashboard-banner.png'
 import InvoiceCreate from './InvoiceCreate'
-import { Page, PageBanner, StatCard, StatGrid } from '../../../components/erp/ErpUI'
-import { bannerBtn } from '../../../components/erp/erpTheme'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -76,6 +75,18 @@ const STAT_CARDS = [
   { label: 'Mismatched', key: 'mismatch' },
   { label: 'Approved', key: 'approved' },
 ]
+
+function StatCard({ label, value }) {
+  return (
+    <div style={{
+      background: '#fff', border: `1px solid ${BORDER}`, borderRadius: 12,
+      padding: '18px 20px', boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+    }}>
+      <p style={{ margin: 0, fontSize: 12, color: '#64748b', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.04em' }}>{label}</p>
+      <h2 style={{ margin: '6px 0 0', fontSize: 26, fontWeight: 700, color: PRIMARY, letterSpacing: '-0.5px' }}>{value ?? 0}</h2>
+    </div>
+  )
+}
 
 const card = {
   background: '#fff', border: `1px solid ${BORDER}`, borderRadius: 14,
@@ -167,7 +178,7 @@ export default function InvoiceList({ role = 'employee' }) {
   const hasFilters = search || matchStatusFilter || paymentStatusFilter
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
       <style>{`
         @keyframes spin { to { transform: rotate(360deg); } }
         .filter-input {
@@ -183,26 +194,69 @@ export default function InvoiceList({ role = 'employee' }) {
         .row-hover:hover { background: #f8fafc; cursor: pointer; }
       `}</style>
 
+      <div style={{ maxWidth: 1320, margin: '0 auto', padding: '24px 20px 60px' }}>
 
         {/* ── BANNER ── */}
-        <PageBanner
-          eyebrow="Procurement"
-          title="Vendor Invoices & 3-Way Match"
-          subtitle="Record invoices and reconcile 3-way matching with Purchase Orders and Goods Receipts (GRN)"
-          actions={<>
-            <button
+        <div style={{
+          backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          borderRadius: 16,
+          padding: '28px 32px 105px',
+          position: 'relative',
+          marginBottom: 72,
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'relative', zIndex: 2 }}>
+            <div>
+              <p style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1, color: 'rgba(255,255,255,.65)', margin: '0 0 6px', textTransform: 'uppercase' }}>
+                Procurement
+              </p>
+              <h1 style={{ color: '#fff', fontSize: 26, margin: 0, fontWeight: 700, letterSpacing: '-0.3px' }}>
+                Vendor Invoices & 3-Way Match
+              </h1>
+              <p style={{ color: 'rgba(255,255,255,.8)', fontSize: 14, margin: '6px 0 0' }}>
+                Record invoices and reconcile 3-way matching with Purchase Orders and Goods Receipts (GRN)
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button
                 onClick={() => setShowCreateModal(true)}
-                style={bannerBtn}
+                style={{
+                  background: '#fff',
+                  border: 'none',
+                  padding: '10px 22px',
+                  borderRadius: 9,
+                  fontWeight: 700,
+                  fontSize: 13.5,
+                  cursor: 'pointer',
+                  color: PRIMARY,
+                  fontFamily: FONT,
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                }}
               >
                 <Icon d={ic.plus} size={15} color={PRIMARY} /> Record Invoice
               </button>
-          </>}
-        />
-        <StatGrid>
+            </div>
+          </div>
+
+          {/* ── STAT CARDS ── */}
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(5, 1fr)',
+            gap: 14,
+            position: 'absolute',
+            bottom: -50,
+            left: 32,
+            right: 32,
+          }}>
             {STAT_CARDS.map(c => (
               <StatCard key={c.key} label={c.label} value={stats[c.key]} />
             ))}
-        </StatGrid>
+          </div>
+        </div>
 
       {/* ── MAIN CARD ── */}
       <div style={card}>
@@ -365,6 +419,7 @@ export default function InvoiceList({ role = 'employee' }) {
           </div>
         )}
       </div>
+    </div>
 
     {showCreateModal && (
       <InvoiceCreate
@@ -376,7 +431,7 @@ export default function InvoiceList({ role = 'employee' }) {
         }}
       />
     )}
-  </Page>
+  </div>
   )
 }
 

@@ -4,7 +4,6 @@ import { useNavigate, useParams } from 'react-router-dom'
 import api from '../../../api/axios'
 import EditInvoiceModal from '../../../components/EditInvoiceModal'  // ← Import the enhanced modal
 import { FinancePostingCard } from '../finance/FinanceLink'
-import { ModuleEyebrow, Page } from '../../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const BORDER  = '#e2e8f0'
@@ -515,7 +514,7 @@ export default function InvoiceDetail({ role = 'manager' }) {
   const grand       = parseFloat(invoice.grand_total ?? 0)
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh', paddingBottom: 48 }}>
       <style>{`
         @keyframes spin { to { transform: rotate(360deg); } }
         @keyframes fadeUp { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:translateY(0) } }
@@ -541,9 +540,9 @@ export default function InvoiceDetail({ role = 'manager' }) {
                 Sales Invoice
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-                <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: '#fff' }}>
+                <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: '#fff' }}>
                   {invoice.invoice_number || '(Draft)'}
-                </h1></div>
+                </h1>
                 <StatusBadge status={invoice.status} />
               </div>
               <div style={{ fontSize: 12.5, color: 'rgba(255,255,255,.6)', marginTop: 4 }}>
@@ -914,6 +913,6 @@ export default function InvoiceDetail({ role = 'manager' }) {
           onDone={() => { load(); showToast('E-invoice cancelled.') }}
         />
       )}
-    </Page>
+    </div>
   )
 }

@@ -2,7 +2,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
-import { ModuleEyebrow, Page } from '../../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -170,6 +169,8 @@ export default function ReservationCreate({ role = 'employee', onClose, onSucces
 
   const styles = (
     <style>{`
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+      * { box-sizing: border-box; }
       input:focus, select:focus, textarea:focus { outline:none; border-color:${ACCENT} !important; box-shadow:0 0 0 3px ${ACCENT}18 !important; }
       input, select, textarea { font-family:${FONT} !important; }
       .btn-primary:hover { background:#1a3f5c !important; }
@@ -397,7 +398,7 @@ export default function ReservationCreate({ role = 'employee', onClose, onSucces
   }
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
       {styles}
       <div style={{ maxWidth: 800, margin: '0 auto', padding: '24px 20px 60px' }}>
         {/* HEADER */}
@@ -410,7 +411,7 @@ export default function ReservationCreate({ role = 'employee', onClose, onSucces
             <Icon d={ic.arrowLeft} size={16} color="#6b7280" />
           </button>
           <div>
-            <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>New Stock Reservation</h1></div>
+            <h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>New Stock Reservation</h1>
             <p style={{ margin: '2px 0 0', fontSize: 13, color: '#6b7280' }}>
               Soft-lock stock for a project (requires store manager approval)
             </p>
@@ -419,6 +420,6 @@ export default function ReservationCreate({ role = 'employee', onClose, onSucces
 
         {formContent}
       </div>
-    </Page>
+    </div>
   );
 }

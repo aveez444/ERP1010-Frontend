@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import api from '../../api/axios'
+import banner from '../../assets/dashboard-banner.png'
 import Toast from '../../components/Toast'
 import { PRIMARY, BORDER, FONT, btnOutline, fmt } from '../../components/reports/reportConstants'
 import Icon from '../../components/reports/Icon'
@@ -10,7 +11,6 @@ import ReportResults from '../../components/reports/ReportResults'
 import SaveReportModal from '../../components/reports/SaveReportModal'
 import PrintReportModal from '../../components/reports/PrintReportModal'
 import { printReport, downloadPDF } from '../../components/reports/printReportUtils'
-import { Page, PageBanner } from '../../components/erp/ErpUI'
 
 export default function CustomReports({ role = 'employee' }) {
   const [registry, setRegistry] = useState(null)
@@ -314,8 +314,9 @@ export default function CustomReports({ role = 'employee' }) {
   const removeFilter = idx => setFilters(prev => prev.filter((_, i) => i !== idx))
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh', padding: '24px' }}>
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
         .cr-tab { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
         .cr-tab:hover { background: #f1f5f9 !important; }
         .cr-tab-active { background: ${PRIMARY} !important; color: #fff !important; box-shadow: 0 4px 12px rgba(18,44,65,0.3); }
@@ -334,10 +335,40 @@ export default function CustomReports({ role = 'employee' }) {
       )}
 
       {/* Modern Banner */}
-      <PageBanner
-        title="Custom Reports"
-        subtitle="Build powerful, reusable reports across Enquiries, Customers, Quotations and more"
-      />
+      <div style={{
+        backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`, backgroundSize: 'cover', backgroundPosition: 'center',
+        borderRadius: 20, padding: '32px 40px', position: 'relative', marginBottom: 28,
+        boxShadow: '0 10px 30px -10px rgba(18,44,65,0.3)'
+      }}>
+        <div style={{ position: 'relative', zIndex: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div>
+            <h1 style={{ 
+              color: '#fff', fontSize: 30, margin: '0 0 6px', fontWeight: 700, 
+              letterSpacing: '-0.6px' 
+            }}>
+              Custom Reports
+            </h1>
+            <p style={{ color: 'rgba(255,255,255,0.75)', margin: 0, fontSize: 15, maxWidth: 420 }}>
+              Build powerful, reusable reports across Enquiries, Customers, Quotations and more
+            </p>
+          </div>
+          <button
+            onClick={() => { 
+              setActiveReport(null); 
+              setSelectedColumns([]); 
+              setFilters([]); 
+              setResults(null); 
+              setActiveTab('builder') 
+            }}
+            style={{ 
+              ...btnOutline, background: 'rgba(255,255,255,0.15)', color: '#fff', 
+              border: '2px solid rgba(255,255,255,0.4)', padding: '12px 24px', fontSize: 14 
+            }}
+          >
+            <Icon name="plus" size={16} /> New Report
+          </button>
+        </div>
+      </div>
 
       {/* Main Layout - Modern split view */}
       <div style={{ display: 'grid', gridTemplateColumns: '272px 1fr', gap: 24 }}>
@@ -477,6 +508,6 @@ export default function CustomReports({ role = 'employee' }) {
           )}
         </div>
       </div>
-    </Page>
+    </div>
   )
 }

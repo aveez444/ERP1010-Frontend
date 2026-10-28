@@ -2,9 +2,9 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
+import banner from '../../../assets/dashboard-banner.png'
 import NewVendorModal from '../../../components/modals/NewVendorModal'
 import Toast from "../../../components/Toast"
-import { Page, PageBanner, StatCard, StatGrid } from '../../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const BORDER = '#e2e8f0'
@@ -151,6 +151,28 @@ const STAT_CARDS = [
   { label: 'Blacklisted', key: 'blacklisted' },
 ]
 
+function StatCard({ label, value }) {
+  return (
+    <div style={{
+      background: '#fff',
+      border: `1px solid ${BORDER}`,
+      borderRadius: 12,
+      padding: '20px 22px',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: 6,
+      boxShadow: '0 1px 4px rgba(0,0,0,0.06)'
+    }}>
+      <p style={{ margin: 0, fontSize: 13, color: '#64748b', fontWeight: 500 }}>
+        {label}
+      </p>
+      <h2 style={{ margin: 0, fontSize: 32, fontWeight: 700, color: PRIMARY, letterSpacing: '-0.5px' }}>
+        {typeof value === 'number' ? fmt(value) : value}
+      </h2>
+    </div>
+  )
+}
+
 export default function Vendors({ role = 'shared' }) {
   const navigate = useNavigate()
   const [vendors, setVendors] = useState([])
@@ -231,8 +253,10 @@ export default function Vendors({ role = 'shared' }) {
   }
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        * { box-sizing: border-box; }
         @keyframes spin { to { transform: rotate(360deg); } }
         
         .filter-input {
@@ -345,7 +369,7 @@ export default function Vendors({ role = 'shared' }) {
         }
         .tag-chip button:hover { color: #2563eb; }
 
-        .fin-root thead th {
+        thead th {
           background: ${PRIMARY};
           color: #e2e8f0;
           font-size: 12px;
@@ -357,17 +381,17 @@ export default function Vendors({ role = 'shared' }) {
           border-bottom: none;
           white-space: nowrap;
         }
-        .fin-root thead th:first-child { border-radius: 8px 0 0 0; }
-        .fin-root thead th:last-child { border-radius: 0 8px 0 0; }
+        thead th:first-child { border-radius: 8px 0 0 0; }
+        thead th:last-child { border-radius: 0 8px 0 0; }
 
-        .fin-root tbody td {
+        tbody td {
           padding: 13px 16px;
           font-size: 13px;
           color: #374151;
           border-bottom: 1px solid #f1f5f9;
           white-space: nowrap;
         }
-        .fin-root tbody tr:last-child td { border-bottom: none; }
+        tbody tr:last-child td { border-bottom: none; }
         
         .row-hover { transition: background 0.15s; }
         .row-hover:hover { background: #f8fafc; cursor: pointer; }
@@ -377,16 +401,71 @@ export default function Vendors({ role = 'shared' }) {
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
 
       {/* BANNER */}
-      <PageBanner
-        eyebrow="Procurement"
-        title="Vendor Management"
-        subtitle="Manage all your vendors, track approvals, and monitor performance"
-      />
-      <StatGrid>
+      <div style={{
+        backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        borderRadius: 16,
+        padding: '28px 32px 110px',
+        position: 'relative',
+        marginBottom: 72
+      }}>
+
+        <div style={{
+          display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+          position: 'relative', zIndex: 2
+        }}>
+          <div>
+            <p style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1, color: 'rgba(255,255,255,.6)', marginBottom: 6, textTransform: 'uppercase' }}>
+              Procurement
+            </p>
+            <h1 style={{ color: '#fff', fontSize: 26, margin: 0, fontWeight: 700, letterSpacing: '-0.3px' }}>
+              Vendor Management
+            </h1>
+            <p style={{ color: 'rgba(255,255,255,.8)', fontSize: 14, marginTop: 6 }}>
+              Manage all your vendors, track approvals, and monitor performance
+            </p>
+          </div>
+          <button
+            onClick={() => setModalOpen(true)}
+            style={{
+              background: '#fff',
+              border: 'none',
+              padding: '11px 22px',
+              borderRadius: 10,
+              fontWeight: 700,
+              fontSize: 14,
+              cursor: 'pointer',
+              color: PRIMARY,
+              fontFamily: FONT,
+              boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8
+            }}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            New Vendor
+          </button>
+        </div>
+
+        {/* STAT CARDS */}
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(4,1fr)',
+          gap: 16,
+          position: 'absolute',
+          bottom: -52,
+          left: 32,
+          right: 32
+        }}>
           {STAT_CARDS.map((card, i) => (
             <StatCard key={i} label={card.label} value={stats[card.key]} />
           ))}
-      </StatGrid>
+        </div>
+      </div>
 
       {/* MAIN TABLE CARD */}
       <div style={{
@@ -624,6 +703,6 @@ export default function Vendors({ role = 'shared' }) {
           }}
         />
       )}
-    </Page>
+    </div>
   )
 }

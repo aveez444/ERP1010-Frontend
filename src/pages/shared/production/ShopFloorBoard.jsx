@@ -18,8 +18,6 @@
 
 import { useEffect, useState, useCallback, useRef } from 'react'
 import api from '../../../api/axios'
-import { Page, PageBanner } from '../../../components/erp/ErpUI'
-import { bannerBtnGhost } from '../../../components/erp/erpTheme'
 
 const PRIMARY = '#122C41'
 const ACCENT  = '#1e88e5'
@@ -248,8 +246,10 @@ export default function ShopFloorBoard({ role = 'employee' }) {
   }
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        * { box-sizing: border-box; }
         @keyframes spin { to { transform: rotate(360deg); } }
         input:focus, select:focus, textarea:focus { outline:none; border-color:${ACCENT} !important; box-shadow:0 0 0 3px ${ACCENT}18 !important; }
         input, select, textarea { font-family:${FONT} !important; }
@@ -265,17 +265,18 @@ export default function ShopFloorBoard({ role = 'employee' }) {
         .op-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,.08); }
       `}</style>
 
+      <div style={{ maxWidth: 1320, margin: '0 auto', padding: '24px 20px 60px' }}>
 
         {/* ── HEADER ── */}
-        <PageBanner
-          title="Shop Floor Board"
-          subtitle="Pick a station, log today's work, flag anything stuck."
-          actions={<>
-            <button style={bannerBtnGhost} onClick={refresh} disabled={loadingOps}>
-            <Icon d={ic.refresh} size={14} color="#e2e8f0" /> Refresh
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
+          <div>
+            <h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>Shop Floor Board</h1>
+            <p style={{ margin: '4px 0 0', fontSize: 13, color: '#6b7280' }}>Pick a station, log today's work, flag anything stuck.</p>
+          </div>
+          <button className="btn-outline" style={btnOutline} onClick={refresh} disabled={loadingOps}>
+            <Icon d={ic.refresh} size={14} color="#6b7280" /> Refresh
           </button>
-          </>}
-        />
+        </div>
 
         {/* ── STATION TABS ── */}
         {loadingWC ? (
@@ -352,6 +353,7 @@ export default function ShopFloorBoard({ role = 'employee' }) {
             ))}
           </div>
         )}
+      </div>
 
       {logModalOp && (
         <LogProgressModal op={logModalOp} onClose={() => setLogModalOp(null)} onSubmit={payload => handleLogProgress(logModalOp, payload)} />
@@ -369,7 +371,7 @@ export default function ShopFloorBoard({ role = 'employee' }) {
       )}
 
       <Toast toast={toast} />
-    </Page>
+    </div>
   )
 }
 

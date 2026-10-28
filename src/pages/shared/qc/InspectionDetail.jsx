@@ -2,7 +2,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import api from '../../../api/axios'
-import { ModuleEyebrow, Page } from '../../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -395,7 +394,7 @@ export default function InspectionDetail({ role = 'employee' }) {
   const paramsList = Object.values(checklist)
 
   return (
-    <Page>
+    <div style={{ padding: '24px 30px', fontFamily: FONT, color: '#1e293b', minHeight: '100vh', background: '#f8fafc' }}>
       {/* ── BREADCRUMB & TOP NAV ── */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
         <button
@@ -568,9 +567,9 @@ export default function InspectionDetail({ role = 'employee' }) {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: `1px solid ${BORDER}`, paddingBottom: 16, marginBottom: 18 }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: PRIMARY }}>
+              <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: PRIMARY }}>
                 {order.qc_number}
-              </h1></div>
+              </h1>
               <StatusBadge status={order.status} map={STATUS_MAP} />
               {order.outcome && <StatusBadge status={order.outcome} map={OUTCOME_MAP} />}
             </div>
@@ -1463,6 +1462,6 @@ export default function InspectionDetail({ role = 'employee' }) {
           </div>
         </div>
       )}
-    </Page>
+    </div>
   )
 }

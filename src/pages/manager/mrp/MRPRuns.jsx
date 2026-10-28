@@ -2,9 +2,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
-import { Page, PageBanner, StatGrid } from '../../../components/erp/ErpUI'
-import { bannerBtn } from '../../../components/erp/erpTheme'
-import { StatCard as ErpStatCard } from '../../../components/erp/ErpUI'
+import banner from '../../../assets/dashboard-banner.png'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -71,7 +69,33 @@ const STAT_CARDS = [
 ]
 
 function StatCard({ label, value, subtext, highlight = false, alert = false }) {
-  return <ErpStatCard label={label} value={value} sub={subtext} tone={alert ? 'bad' : highlight ? 'warn' : undefined} />
+  return (
+    <div
+      style={{
+        background: '#fff',
+        border: `1px solid ${alert ? '#fecaca' : highlight ? '#fed7aa' : BORDER}`,
+        borderRadius: 12,
+        padding: '16px 20px',
+        boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+      }}
+    >
+      <div style={{ fontSize: 12, color: '#64748b', fontWeight: 500, marginBottom: 4 }}>{label}</div>
+      <div
+        style={{
+          fontSize: 24,
+          fontWeight: 700,
+          color: alert ? '#dc2626' : highlight ? '#ea580c' : PRIMARY,
+          lineHeight: 1.2,
+        }}
+      >
+        {value}
+      </div>
+      {subtext && <div style={{ fontSize: 11.5, color: '#94a3b8', marginTop: 3 }}>{subtext}</div>}
+    </div>
+  )
 }
 
 
@@ -229,8 +253,10 @@ export default function MRPRuns() {
   const hasFilters = search || projectFilter || statusFilter
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        * { box-sizing: border-box; }
         @keyframes spin { to { transform: rotate(360deg); } }
         input:focus, select:focus { outline:none; border-color:${ACCENT} !important; box-shadow:0 0 0 3px ${ACCENT}18 !important; }
         input, select { font-family:${FONT} !important; }
@@ -277,16 +303,16 @@ export default function MRPRuns() {
         .tag-chip button { background: none; border: none; cursor: pointer; color: #93c5fd; font-size: 14px; padding: 0; display: flex; align-items: center; }
         .tag-chip button:hover { color: #2563eb; }
 
-        .fin-root thead th {
+        thead th {
           background: ${PRIMARY}; color: #e2e8f0; font-size: 11px; font-weight: 600;
           text-transform: uppercase; letter-spacing: 0.04em; padding: 12px 16px;
           text-align: left; white-space: nowrap;
         }
-        .fin-root thead th:first-child { border-radius: 8px 0 0 0; }
-        .fin-root thead th:last-child { border-radius: 0 8px 0 0; }
+        thead th:first-child { border-radius: 8px 0 0 0; }
+        thead th:last-child { border-radius: 0 8px 0 0; }
 
-        .fin-root tbody td { padding: 12px 16px; font-size: 13px; color: #374151; border-bottom: 1px solid #f1f5f9; }
-        .fin-root tbody tr:last-child td { border-bottom: none; }
+        tbody td { padding: 12px 16px; font-size: 13px; color: #374151; border-bottom: 1px solid #f1f5f9; }
+        tbody tr:last-child td { border-bottom: none; }
         .row-hover { transition: background 0.15s; cursor: pointer; }
         .row-hover:hover { background: #f8fafc; }
 
@@ -294,27 +320,70 @@ export default function MRPRuns() {
         .shortage-ok { color: #16a34a; font-weight: 700; }
       `}</style>
 
+      <div style={{ maxWidth: 1320, margin: '0 auto', padding: '24px 20px 60px' }}>
 
         {/* ── BANNER ── */}
-        <PageBanner
-          eyebrow="Material Requirements Planning"
-          title="MRP Runs"
-          subtitle="Simulate gross-to-net material demand, detect BOM shortages, and generate automated purchase indents"
-          actions={<>
-            <button
+        <div style={{
+          backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          borderRadius: 16,
+          padding: '28px 32px 105px',
+          position: 'relative',
+          marginBottom: 72,
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'relative', zIndex: 2 }}>
+            <div>
+              <p style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1, color: 'rgba(255,255,255,.65)', margin: '0 0 6px', textTransform: 'uppercase' }}>
+                Material Requirements Planning
+              </p>
+              <h1 style={{ color: '#fff', fontSize: 26, margin: 0, fontWeight: 700, letterSpacing: '-0.3px' }}>
+                MRP Runs
+              </h1>
+              <p style={{ color: 'rgba(255,255,255,.8)', fontSize: 14, margin: '6px 0 0' }}>
+                Simulate gross-to-net material demand, detect BOM shortages, and generate automated purchase indents
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button
                 onClick={() => {
                   setShowRunModal(true)
                   if (projects.length > 0 && !selectedProjectId) {
                     setSelectedProjectId(projects[0].id)
                   }
                 }}
-                style={bannerBtn}
+                style={{
+                  background: '#fff',
+                  border: 'none',
+                  padding: '10px 20px',
+                  borderRadius: 9,
+                  fontWeight: 700,
+                  fontSize: 13.5,
+                  cursor: 'pointer',
+                  color: PRIMARY,
+                  fontFamily: FONT,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+                }}
               >
                 <Icon d={ic.plus} size={14} color={PRIMARY} /> Run MRP
               </button>
-          </>}
-        />
-        <StatGrid>
+            </div>
+          </div>
+
+          {/* Floating Stat Cards */}
+          <div style={{
+            position: 'absolute',
+            bottom: -50,
+            left: 32,
+            right: 32,
+            display: 'grid',
+            gridTemplateColumns: 'repeat(4, 1fr)',
+            gap: 16,
+            zIndex: 3,
+          }}>
             <StatCard label="Total Runs" value={stats.total} subtext="Historical MRP calculations" />
             <StatCard label="Completed" value={stats.completed} subtext="Successfully executed" />
             <StatCard
@@ -329,7 +398,8 @@ export default function MRPRuns() {
               subtext="Aborted or calculation errors"
               alert={stats.failed > 0}
             />
-        </StatGrid>
+          </div>
+        </div>
 
 
         {/* ── TABLE CARD ── */}
@@ -566,6 +636,7 @@ export default function MRPRuns() {
             </div>
           )}
         </div>
+      </div>
 
       {/* ── RUN MRP MODAL ── */}
       {showRunModal && (
@@ -676,6 +747,6 @@ export default function MRPRuns() {
           </div>
         </div>
       )}
-    </Page>
+    </div>
   )
 }

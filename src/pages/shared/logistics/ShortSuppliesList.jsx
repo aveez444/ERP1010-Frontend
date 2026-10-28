@@ -2,7 +2,6 @@
 import { useEffect, useState, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
-import { Page, PageBanner } from '../../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const BORDER  = '#e2e8f0'
@@ -111,15 +110,20 @@ export default function ShortSuppliesList({ role = 'manager' }) {
   }
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh', padding: '32px' }}>
       <div style={{ maxWidth: 1250, margin: '0 auto' }}>
         
         {/* Header */}
-        <PageBanner
-          title="Short Supply Tracking"
-          subtitle="Track delayed accessories, transmitters, and missing components across partial dispatches."
-          actions={<>
-            <button
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
+          <div>
+            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: PRIMARY }}>
+              Short Supply Tracking
+            </h1>
+            <p style={{ margin: '6px 0 0', color: '#64748b', fontSize: 13.5 }}>
+              Track delayed accessories, transmitters, and missing components across partial dispatches.
+            </p>
+          </div>
+          <button
             onClick={() => navigate(`/${role}/logistics/back-orders`)}
             style={{
               background: '#fff',
@@ -137,8 +141,7 @@ export default function ShortSuppliesList({ role = 'manager' }) {
           >
             ← View All Dispatches
           </button>
-          </>}
-        />
+        </div>
 
         {/* Metric Cards */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 24 }}>
@@ -508,6 +511,6 @@ export default function ShortSuppliesList({ role = 'manager' }) {
         )}
 
       </div>
-    </Page>
+    </div>
   )
 }

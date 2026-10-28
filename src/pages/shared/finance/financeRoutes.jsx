@@ -2,46 +2,43 @@
 // Route objects for the Finance pages, used by src/router.jsx for both /manager and /employee.
 // They sit under one layout route (FinanceShell) so Ctrl+K works on every Finance page and nowhere else.
 import { Navigate } from 'react-router-dom'
-import { lazyPage } from '../../../routing/lazyPage'
-const FinanceShell = lazyPage(() => import('./CommandPalette'), 'FinanceShell')   // downloads with the first Finance page
-const ErpLink = lazyPage(() => import('./ErpLink'))
-const AskBooks = lazyPage(() => import('./AskBooks'))
-const AuditPortal = lazyPage(() => import('./AuditPortal'))
-const BillCapture = lazyPage(() => import('./BillCapture'))
-const CashForecast = lazyPage(() => import('./CashForecast'))
-const Collections = lazyPage(() => import('./Collections'))
-const Guardian = lazyPage(() => import('./Guardian'))
-const ItcRisk = lazyPage(() => import('./ItcRisk'))
-const MonthClose = lazyPage(() => import('./MonthClose'))
-const Variance = lazyPage(() => import('./Variance'))
-const WorkingCapital = lazyPage(() => import('./WorkingCapital'))
-const BankFeeds = lazyPage(() => import('./BankFeeds'))
-const Consolidation = lazyPage(() => import('./Consolidation'))
-const Developer = lazyPage(() => import('./Developer'))
-const Inventory = lazyPage(() => import('./Inventory'))
-const MobileHome = lazyPage(() => import('./MobileHome'))
-const Payments = lazyPage(() => import('./Payments'))
-const ReportCentre = lazyPage(() => import('./ReportCentre'))
-const TagPnl = lazyPage(() => import('./TagPnl'))
-const BankReconciliation = lazyPage(() => import('./BankReconciliation'))
-const Budgets = lazyPage(() => import('./Budgets'))
-const ChartOfAccounts = lazyPage(() => import('./ChartOfAccounts'))
-const FinanceDashboard = lazyPage(() => import('./FinanceDashboard'))
-const FinanceSettings = lazyPage(() => import('./FinanceSettings'))
-const FixedAssets = lazyPage(() => import('./FixedAssets'))
-const BalanceSheet = lazyPage(() => import('./FinancialStatements'), 'BalanceSheet')
-const ProfitLoss = lazyPage(() => import('./FinancialStatements'), 'ProfitLoss')
-const LedgerStatement = lazyPage(() => import('./LedgerStatement'))
-const Outstanding = lazyPage(() => import('./Outstanding'))
-const RecurringEntries = lazyPage(() => import('./RecurringEntries'))
-const CashFlow = lazyPage(() => import('./StatutoryStatements'), 'CashFlow')
-const ScheduleIII = lazyPage(() => import('./StatutoryStatements'), 'ScheduleIII')
-const TaxGst = lazyPage(() => import('./TaxGst'))
-const TaxTds = lazyPage(() => import('./TaxTds'))
-const TrialBalance = lazyPage(() => import('./TrialBalance'))
-const VoucherDetail = lazyPage(() => import('./VoucherDetail'))
-const VoucherEntry = lazyPage(() => import('./VoucherEntry'))
-const VoucherList = lazyPage(() => import('./VoucherList'))
+import { FinanceShell } from './CommandPalette'
+import ErpLink from './ErpLink'
+import AskBooks from './AskBooks'
+import AuditPortal from './AuditPortal'
+import BillCapture from './BillCapture'
+import CashForecast from './CashForecast'
+import Collections from './Collections'
+import Guardian from './Guardian'
+import ItcRisk from './ItcRisk'
+import MonthClose from './MonthClose'
+import Variance from './Variance'
+import WorkingCapital from './WorkingCapital'
+import BankFeeds from './BankFeeds'
+import Consolidation from './Consolidation'
+import Developer from './Developer'
+import Inventory from './Inventory'
+import MobileHome from './MobileHome'
+import Payments from './Payments'
+import ReportCentre from './ReportCentre'
+import TagPnl from './TagPnl'
+import BankReconciliation from './BankReconciliation'
+import Budgets from './Budgets'
+import ChartOfAccounts from './ChartOfAccounts'
+import FinanceDashboard from './FinanceDashboard'
+import FinanceSettings from './FinanceSettings'
+import FixedAssets from './FixedAssets'
+import { BalanceSheet, ProfitLoss } from './FinancialStatements'
+import LedgerStatement from './LedgerStatement'
+import Outstanding from './Outstanding'
+import RecurringEntries from './RecurringEntries'
+import { CashFlow, ScheduleIII } from './StatutoryStatements'
+import TaxGst from './TaxGst'
+import TaxTds from './TaxTds'
+import TrialBalance from './TrialBalance'
+import VoucherDetail from './VoucherDetail'
+import VoucherEntry from './VoucherEntry'
+import VoucherList from './VoucherList'
 
 export default function financeRoutes(role) {
   return [{ element: <FinanceShell role={role} />, children: financeChildRoutes(role) }]

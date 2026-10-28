@@ -1,12 +1,26 @@
 // pages/shared/logistics/LogisticsDashboard.jsx
 
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import api from "../../../api/axios";
-import { ChartEmpty, DonutRing, GradientArea, GradientBars, Legend, SERIES, count } from "../../../components/charts";
+import {
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  PieChart,
+  Pie,
+  Cell,
+  BarChart,
+  Bar,
+  Legend,
+} from "recharts";
+import dashboardBanner from "../../../assets/dashboard-banner.png";
 import "../../../styles/dashboard.css";
-import { Page, PageBanner, StatCard as ErpStatCard, StatGrid } from '../../../components/erp/ErpUI'
-import { bannerBtnGhost } from '../../../components/erp/erpTheme'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helper Functions
@@ -37,20 +51,18 @@ function getOrdinalDate() {
 }
 
 function getStatusColor(status) {
-  // Chart-kit colours by meaning. The API may send codes (IN_TRANSIT) or labels (In Transit) — both work.
   const colors = {
-    PENDING: "#E8710A",
-    INVOICED: "#B455D6",
-    IN_TRANSIT: "#1565C0",
-    OUT_FOR_DELIVERY: "#0097A7",
-    DELIVERED: "#2E9E4A",
-    DELAYED: "#C2185B",
+    PENDING: "#F59E0B",
+    INVOICED: "#3B82F6",
+    IN_TRANSIT: "#8B5CF6",
+    OUT_FOR_DELIVERY: "#06B6D4",
+    DELIVERED: "#10B981",
+    DELAYED: "#EF4444",
     RETURNED: "#6B7280",
-    CANCELLED: "#9CA3AF",
-    COMPLETED: "#1B7A36",
+    CANCELLED: "#6B7280",
+    COMPLETED: "#059669",
   };
-  const key = String(status || "").trim().toUpperCase().replace(/[\s-]+/g, "_");
-  return colors[key] || "#64748B";
+  return colors[status] || "#64748B";
 }
 
 function getStatusBgColor(status) {
@@ -65,7 +77,7 @@ function getStatusBgColor(status) {
     CANCELLED: "#F3F4F6",
     COMPLETED: "#D1FAE5",
   };
-  return colors[String(status || "").trim().toUpperCase().replace(/[\s-]+/g, "_")] || "#F1F5F9";
+  return colors[status] || "#F1F5F9";
 }
 
 // Chart Colors
@@ -77,50 +89,122 @@ const PIE_COLORS = ["#1E3A8A", "#2563EB", "#3B82F6", "#60A5FA", "#93C5FD", "#BFD
 // ─────────────────────────────────────────────────────────────────────────────
 
 function StatCard({ label, value, subtext, trend, trendUp, color }) {
-  const tone = { "#EF4444": "bad", "#F59E0B": "warn", "#10B981": "good", "#3B82F6": "info" }[color];
   return (
-    <ErpStatCard label={label} value={value} tone={tone} sub={<>
-      {trend !== undefined && trend !== null && (
-        <span style={{ color: trendUp ? "#10B981" : "#EF4444", fontWeight: 600, marginRight: 6 }}>
-          {trendUp ? "▲" : "▼"} {Math.abs(trend)}%
-        </span>
-      )}
-      {subtext}
-    </>} />
+    <div className="stat-card" style={{ border: "1px solid #E2E8F0", boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1)" }}>
+      <div className="stat-title" style={{ fontWeight: 600, color: "#64748B" }}>{label}</div>
+      <div className="stat-value" style={{ color: color || "#0F172A", margin: "8px 0", fontSize: "32px", fontWeight: 800 }}>
+        {value}
+      </div>
+      <div className="stat-sub" style={{ color: "#94A3B8", display: "flex", alignItems: "center", gap: 6 }}>
+        {trend !== undefined && trend !== null && (
+          <span style={{ color: trendUp ? "#10B981" : "#EF4444", fontWeight: 600 }}>
+            {trendUp ? "▲" : "▼"} {Math.abs(trend)}%
+          </span>
+        )}
+        {subtext}
+      </div>
+    </div>
   );
 }
 
 function StatusDonutChart({ data }) {
-  if (!data || data.length === 0) return <ChartEmpty height={190} text="No back orders yet" />;
-  // Status colours carry meaning (delivered = green, delayed = red …), so they stay.
+  if (!data || data.length === 0) {
+    return <div style={{ textAlign: "center", color: "#94A3B8", padding: "40px" }}>No data available</div>;
+  }
+
+  const total = data.reduce((sum, d) => sum + d.count, 0);
+
   return (
-    <DonutRing size={190} thickness={30} valueFormat={count}
-      items={data.map((d) => ({ label: d.status, value: d.count, color: getStatusColor(d.status) }))}
-      centerSub="Back orders" />
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 30 }}>
+      <div style={{ position: "relative" }}>
+        <PieChart width={180} height={180}>
+          <Pie
+            data={data}
+            cx={90}
+            cy={90}
+            innerRadius={55}
+            outerRadius={80}
+            paddingAngle={3}
+            dataKey="count"
+            strokeWidth={0}
+          >
+            {data.map((entry, index) => (
+              <Cell key={`cell-${index}`} fill={getStatusColor(entry.status)} />
+            ))}
+          </Pie>
+        </PieChart>
+        <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", textAlign: "center" }}>
+          <div style={{ fontSize: 24, fontWeight: 800, color: "#0F172A" }}>{total}</div>
+          <div style={{ fontSize: 10, color: "#94A3B8", fontWeight: 600 }}>Total</div>
+        </div>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        {data.slice(0, 5).map((entry, i) => (
+          <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 12 }}>
+            <span style={{ width: 10, height: 10, borderRadius: "50%", background: getStatusColor(entry.status) }} />
+            <span style={{ color: "#475569", fontWeight: 500, minWidth: 80 }}>{entry.status}</span>
+            <span style={{ fontWeight: 700, color: "#1E293B" }}>{entry.count}</span>
+            <span style={{ color: "#94A3B8", fontSize: 11 }}>({Math.round((entry.count / total) * 100)}%)</span>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
 function WeeklyTrendChart({ data }) {
-  if (!data || data.length === 0) return <ChartEmpty height={280} text="No dispatch data available" />;
+  if (!data || data.length === 0) {
+    return <div style={{ textAlign: "center", color: "#94A3B8", padding: "40px" }}>No dispatch data available</div>;
+  }
+
   return (
-    <GradientArea data={data} xKey="day" height={280} yFormat={(v) => formatQuantity(v)} valueFormat={(v) => formatQuantity(v)}
-      labelFormat={(label, payload) => (payload?.[0]?.payload?.date ? `${label} (${payload[0].payload.date})` : label)}
-      series={[{ key: "quantity", label: "Units dispatched", color: SERIES[3] }]} />
+    <ResponsiveContainer width="100%" height={280}>
+      <AreaChart data={data}>
+        <defs>
+          <linearGradient id="dispatchGradient" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="5%" stopColor="#2563EB" stopOpacity={0.3} />
+            <stop offset="95%" stopColor="#2563EB" stopOpacity={0} />
+          </linearGradient>
+        </defs>
+        <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
+        <XAxis dataKey="day" tick={{ fontSize: 11, fill: "#64748B", fontWeight: 500 }} axisLine={false} tickLine={false} dy={10} />
+        <YAxis tickFormatter={(v) => formatQuantity(v)} tick={{ fontSize: 11, fill: "#64748B" }} axisLine={false} tickLine={false} width={45} />
+        <Tooltip
+          formatter={(value) => [formatQuantity(value), "Units Dispatched"]}
+          labelFormatter={(label, payload) => {
+            if (payload && payload[0] && payload[0].payload) {
+              return `${payload[0].payload.day} (${payload[0].payload.date})`;
+            }
+            return label;
+          }}
+          contentStyle={{ borderRadius: 12, border: "none", boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1)", fontSize: 12 }}
+        />
+        <Area type="monotone" dataKey="quantity" stroke="#2563EB" strokeWidth={3} fill="url(#dispatchGradient)" dot={{ r: 4, fill: "#2563EB", strokeWidth: 0 }} activeDot={{ r: 6, strokeWidth: 0 }} />
+      </AreaChart>
+    </ResponsiveContainer>
   );
 }
 
 function CategoryBarChart({ data }) {
   if (!data) return null;
+
   const chartData = [
     { name: "Domestic", count: data.domestic?.count || 0, quantity: data.domestic?.quantity || 0 },
     { name: "International", count: data.international?.count || 0, quantity: data.international?.quantity || 0 },
   ];
-  const series = [{ key: "quantity", label: "Quantity (units)", color: SERIES[3] }, { key: "count", label: "Number of shipments", color: SERIES[0] }];
+
   return (
-    <div>
-      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 4 }}><Legend items={series.map((x) => ({ label: x.label, color: x.color }))} /></div>
-      <GradientBars data={chartData} xKey="name" horizontal height={190} series={series} valueFormat={(v) => formatQuantity(v)} />
-    </div>
+    <ResponsiveContainer width="100%" height={200}>
+      <BarChart data={chartData} layout="vertical" margin={{ left: 20, right: 20 }}>
+        <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" horizontal={true} vertical={false} />
+        <XAxis type="number" tick={{ fontSize: 11, fill: "#64748B" }} tickFormatter={(v) => formatQuantity(v)} />
+        <YAxis type="category" dataKey="name" tick={{ fontSize: 13, fontWeight: 600, fill: "#334155" }} width={100} />
+        <Tooltip formatter={(value) => formatQuantity(value)} contentStyle={{ border: "none", borderRadius: 8 }} />
+        <Legend iconType="circle" />
+        <Bar dataKey="quantity" name="Quantity (units)" fill="#3B82F6" radius={[0, 8, 8, 0]} />
+        <Bar dataKey="count" name="Number of Shipments" fill="#10B981" radius={[0, 8, 8, 0]} />
+      </BarChart>
+    </ResponsiveContainer>
   );
 }
 
@@ -285,7 +369,6 @@ function RecentBackordersTable({ data, onViewBackOrder }) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export default function LogisticsDashboard({ role: propRole }) {
-  const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [role, setRole] = useState(propRole || "employee");
@@ -309,7 +392,7 @@ export default function LogisticsDashboard({ role: propRole }) {
 
   const handleViewBackOrder = (id) => {
     // Navigate to backorder detail page
-    navigate(`/${role}/logistics/back-orders/${id}`);
+    window.location.href = `/${role}/logistics/back-orders/${id}`;
   };
 
   const {
@@ -331,28 +414,64 @@ export default function LogisticsDashboard({ role: propRole }) {
 
   if (loading) {
     return (
-      <Page>
-        <PageBanner title="Logistics Dashboard" />
-        <StatGrid>
+      <div className="dashboard-wrapper">
+        <div className="dashboard-banner" style={{ backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${dashboardBanner})` }}>
+          <div className="dashboard-title">Logistics Dashboard</div>
+        </div>
+        <div className="stats-row">
           {[...Array(4)].map((_, i) => (
-            <div key={i} className="stat-card skeleton" style={{ height: 96 }} />
+            <div key={i} className="stat-card skeleton" style={{ height: 110 }} />
           ))}
-        </StatGrid>
-      </Page>
+        </div>
+      </div>
     );
   }
 
   return (
-    <Page>
+    <div className="dashboard-wrapper" style={{ backgroundColor: "#F8FAFC", paddingBottom: "40px" }}>
       {/* ─── BANNER ─── */}
-      <PageBanner
-        title="Logistics Dashboard"
-        subtitle={`${formatDateRange()} • ${role === "manager" ? "Manager View" : "My Shipments"}`}
-        actions={<button style={bannerBtnGhost} onClick={() => navigate(`/${role}/logistics/back-orders`)}>View All BackOrders →</button>}
-      />
+      <div
+        className="dashboard-banner"
+        style={{
+          backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${dashboardBanner})`,
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          padding: "0 40px",
+          height: "180px",
+          borderRadius: "16px"
+        }}
+      >
+        <div>
+          <div className="dashboard-title" style={{ fontSize: "32px", textShadow: "0 2px 4px rgba(0,0,0,0.2)" }}>
+            Logistics Dashboard
+          </div>
+          <div style={{ color: "white", opacity: 0.9, marginTop: 4 }}>
+            {formatDateRange()} • {role === "manager" ? "Manager View" : "My Shipments"}
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 12 }}>
+          <button
+            onClick={() => window.location.href = `/${role}/logistics/back-orders`}
+            style={{
+              background: "rgba(255,255,255,0.15)",
+              border: "1px solid rgba(255,255,255,0.3)",
+              color: "white",
+              padding: "10px 20px",
+              borderRadius: 10,
+              cursor: "pointer",
+              fontWeight: 600,
+              fontSize: 13,
+              backdropFilter: "blur(4px)"
+            }}
+          >
+            View All BackOrders →
+          </button>
+        </div>
+      </div>
 
       {/* ─── STAT CARDS ─── */}
-      <StatGrid>
+      <div className="stats-row" style={{ marginTop: "-40px", position: "relative", zIndex: 5 }}>
         <StatCard
           label="Pending Dispatch"
           value={summary_cards?.pending_dispatch ?? 0}
@@ -377,14 +496,14 @@ export default function LogisticsDashboard({ role: propRole }) {
           subtext={`${summary_cards?.completed_this_month ?? 0} completed this month`}
           color="#10B981"
         />
-      </StatGrid>
+      </div>
 
       {/* ─── ROW 1: Status Distribution + Weekly Trend ─── */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1.5fr", gap: 18 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1.5fr", gap: 26, marginTop: 40 }}>
         {/* Status Distribution Card */}
-        <div style={{ background: "white", padding: 24, borderRadius: 14, border: "1px solid #E2E8F0", boxShadow: "0 1px 6px rgba(0,0,0,0.05)" }}>
+        <div style={{ background: "white", padding: 24, borderRadius: 16, border: "1px solid #E2E8F0" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-            <span style={{ fontSize: 15, fontWeight: 700, color: "#122C41" }}>Shipment Status</span>
+            <span style={{ fontSize: 18, fontWeight: 800, color: "#0F172A" }}>Shipment Status</span>
             <span style={{ fontSize: 12, fontWeight: 600, color: "#475569", background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 6, padding: "4px 10px" }}>
               All Statuses ▾
             </span>
@@ -393,9 +512,9 @@ export default function LogisticsDashboard({ role: propRole }) {
         </div>
 
         {/* Weekly Trend Card */}
-        <div style={{ background: "white", padding: 24, borderRadius: 14, border: "1px solid #E2E8F0", boxShadow: "0 1px 6px rgba(0,0,0,0.05)" }}>
+        <div style={{ background: "white", padding: 24, borderRadius: 16, border: "1px solid #E2E8F0" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-            <span style={{ fontSize: 15, fontWeight: 700, color: "#122C41" }}>Weekly Dispatch Trend</span>
+            <span style={{ fontSize: 18, fontWeight: 800, color: "#0F172A" }}>Weekly Dispatch Trend</span>
             <span style={{ fontSize: 12, fontWeight: 600, color: "#475569", background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 6, padding: "4px 10px" }}>
               Last 7 days ▾
             </span>
@@ -407,9 +526,9 @@ export default function LogisticsDashboard({ role: propRole }) {
       {/* ─── ROW 2: Category Breakdown + Top Transporters ─── */}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 26, marginTop: 26 }}>
         {/* Category Breakdown Card */}
-        <div style={{ background: "white", padding: 24, borderRadius: 14, border: "1px solid #E2E8F0", boxShadow: "0 1px 6px rgba(0,0,0,0.05)" }}>
+        <div style={{ background: "white", padding: 24, borderRadius: 16, border: "1px solid #E2E8F0" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-            <span style={{ fontSize: 15, fontWeight: 700, color: "#122C41" }}>Domestic vs International</span>
+            <span style={{ fontSize: 18, fontWeight: 800, color: "#0F172A" }}>Domestic vs International</span>
             <span style={{ fontSize: 12, fontWeight: 600, color: "#475569", background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 6, padding: "4px 10px" }}>
               Current Year ▾
             </span>
@@ -430,9 +549,9 @@ export default function LogisticsDashboard({ role: propRole }) {
         </div>
 
         {/* Top Transporters Card */}
-        <div style={{ background: "white", padding: 24, borderRadius: 14, border: "1px solid #E2E8F0", boxShadow: "0 1px 6px rgba(0,0,0,0.05)" }}>
+        <div style={{ background: "white", padding: 24, borderRadius: 16, border: "1px solid #E2E8F0" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-            <span style={{ fontSize: 15, fontWeight: 700, color: "#122C41" }}>Top Transporters</span>
+            <span style={{ fontSize: 18, fontWeight: 800, color: "#0F172A" }}>Top Transporters</span>
             <span style={{ fontSize: 12, fontWeight: 600, color: "#475569", background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 6, padding: "4px 10px" }}>
               On-Time Performance ▾
             </span>
@@ -443,7 +562,7 @@ export default function LogisticsDashboard({ role: propRole }) {
 
       {/* ─── ROW 3: Overdue Alerts ─── */}
       {overdue_alerts && overdue_alerts.length > 0 && (
-        <div style={{ marginTop: 26, background: "white", padding: 24, borderRadius: 14, border: "1px solid #E2E8F0", boxShadow: "0 1px 6px rgba(0,0,0,0.05)" }}>
+        <div style={{ marginTop: 26, background: "white", padding: 24, borderRadius: 16, border: "1px solid #E2E8F0" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
             <span style={{ fontSize: 18, fontWeight: 800, color: "#EF4444", display: "flex", alignItems: "center", gap: 8 }}>
               ⚠️ Overdue Alerts
@@ -460,11 +579,11 @@ export default function LogisticsDashboard({ role: propRole }) {
       )}
 
       {/* ─── ROW 4: Recent BackOrders ─── */}
-      <div style={{ marginTop: 26, background: "white", padding: 24, borderRadius: 14, border: "1px solid #E2E8F0", boxShadow: "0 1px 6px rgba(0,0,0,0.05)" }}>
+      <div style={{ marginTop: 26, background: "white", padding: 24, borderRadius: 16, border: "1px solid #E2E8F0" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-          <span style={{ fontSize: 15, fontWeight: 700, color: "#122C41" }}>Recent BackOrders</span>
+          <span style={{ fontSize: 18, fontWeight: 800, color: "#0F172A" }}>Recent BackOrders</span>
           <button
-            onClick={() => navigate(`/${role}/logistics/back-orders`)}
+            onClick={() => window.location.href = `/${role}/logistics/back-orders`}
             style={{
               fontSize: 13,
  fontWeight: 600,
@@ -482,6 +601,6 @@ export default function LogisticsDashboard({ role: propRole }) {
         </div>
         <RecentBackordersTable data={recent_backorders} onViewBackOrder={handleViewBackOrder} />
       </div>
-    </Page>
+    </div>
   );
 }

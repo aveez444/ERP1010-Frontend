@@ -3,7 +3,6 @@ import { useEffect, useState, useCallback, useRef } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import api from '../../../api/axios'
 import { INDIAN_STATES } from '../../../constants/indianStates'
-import { ModuleEyebrow, Page } from '../../../components/erp/ErpUI'
 
 const PRIMARY = "#122C41"
 const BORDER = "#e2e8f0"
@@ -1093,7 +1092,7 @@ export default function CreateInvoice({ role = "manager" }) {
   )
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, background: "#f8fafc", minHeight: "100vh" }}>
       {/* Header */}
       <div style={{ background: PRIMARY, padding: "22px 32px", boxShadow: "0 2px 8px rgba(0,0,0,.12)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -1101,9 +1100,9 @@ export default function CreateInvoice({ role = "manager" }) {
             <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: 1.2, color: "rgba(255,255,255,.5)", textTransform: "uppercase", marginBottom: 5 }}>
               Logistics — Outbound Fulfilment
             </div>
-            <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ color: "#fff", fontSize: 22, margin: 0, fontWeight: 700 }}>
+            <h1 style={{ color: "#fff", fontSize: 22, margin: 0, fontWeight: 700 }}>
               {id ? "Edit Invoice" : "Create Invoice from Dispatch"}
-            </h1></div>
+            </h1>
             {(order?.order_number || invoice?.order_number) && (
               <div style={{ color: "rgba(255,255,255,.65)", marginTop: 6, fontSize: 13 }}>
                 Order: {order?.order_number || invoice?.order_number}
@@ -1192,6 +1191,6 @@ export default function CreateInvoice({ role = "manager" }) {
       </div>
 
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-    </Page>
+    </div>
   )
 }

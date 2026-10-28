@@ -14,7 +14,6 @@ import {
   SERVICE_QUOTATION_CLIENT_STATUS,
 } from './fieldServiceConstants'
 import CreateServiceQuoteModal from './CreateServiceQuoteModal'
-import { ModuleEyebrow, Page } from '../../../components/erp/ErpUI'
 
 export default function ServiceEnquiryDetail({ role = 'manager' }) {
   const { id } = useParams()
@@ -59,7 +58,7 @@ export default function ServiceEnquiryDetail({ role = 'manager' }) {
   const originCfg = SERVICE_ENQUIRY_ORIGIN[enquiry.origin] || { label: enquiry.origin, bg: '#f1f5f9', color: '#475569' }
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, color: '#1e293b', paddingBottom: 40 }}>
       <style>{`
         .btn-outline {
           border: 1.5px solid ${BORDER};
@@ -200,9 +199,9 @@ export default function ServiceEnquiryDetail({ role = 'manager' }) {
                   <path d="M19 12H5M12 19l-7-7 7-7" />
                 </svg>
               </button>
-              <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ fontSize: 24, fontWeight: 800, margin: 0, color: PRIMARY }}>
+              <h1 style={{ fontSize: 24, fontWeight: 800, margin: 0, color: PRIMARY }}>
                 {enquiry.enquiry_number}
-              </h1></div>
+              </h1>
             </div>
             <div style={{ fontSize: 16, fontWeight: 600, color: '#334155' }}>
               {enquiry.subject}
@@ -478,6 +477,6 @@ export default function ServiceEnquiryDetail({ role = 'manager' }) {
           role={role}
         />
       )}
-    </Page>
+    </div>
   )
 }

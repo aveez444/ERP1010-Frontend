@@ -13,7 +13,6 @@ import {
   PipelineByStage,
 } from "./ManagerDashboardPanels";
 import ManagerDashboardProducts from "./ManagerDashboardProducts";
-import { CompanyMomChart, RepMomChart, RepLeaderBoard } from "./ManagerRepCharts";
 import NewEnquiryModal from "../../components/modals/NewEnquiryModal";
 import Toast from "../../components/Toast";
 import dashboardBanner from "../../assets/dashboard-banner.png";
@@ -207,23 +206,14 @@ export default function ManagerDashboard() {
         </div>
       )}
 
-      {/* ─── COMPANY SALES, MONTH ON MONTH ─── */}
-      <CompanyMomChart data={data?.company_trend} loading={loading} onOpen={() => navigate("/manager/orders")} />
-
-      {/* ─── MONTH-ON-MONTH SALES BY REP + LEADER BOARD ─── */}
-      <div className="md-rep-grid">
-        <RepMomChart data={data?.rep_trend} loading={loading} onOpen={() => navigate("/manager/orders")} />
-        <RepLeaderBoard data={data?.employee_performance} loading={loading} periodLabel={data?.period} />
-      </div>
-
-      {/* ─── SALES FUNNEL ─── */}
-      <div className="ed-panel">
+      {/* ─── SIGNATURE: PIPELINE FLOW ─── */}
+      <div className="ed-panel ed-panel-dark">
         <div className="ed-panel-header">
-          <span className="ed-panel-title">Sales Funnel</span>
+          <span className="ed-panel-title">Team Pipeline Flow</span>
           <span className="ed-panel-sub">Tenant-wide conversion, this period</span>
         </div>
         {loading ? (
-          <div className="ed-chart-skeleton" style={{ height: 180 }} />
+          <div className="ed-chart-skeleton" style={{ height: 140, background: "rgba(255,255,255,0.06)" }} />
         ) : (
           <DashboardFunnel funnel={data?.funnel} />
         )}

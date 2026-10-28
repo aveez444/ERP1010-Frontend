@@ -212,18 +212,9 @@ function NotificationDropdown({ onClose, onNavigate }) {
    MAIN NAVBAR
 ══════════════════════════════════════════════════════════════ */
 export default function Navbar() {
-  const { user, logout } = useAuth()
+  const { user }    = useAuth()
   const navigate    = useNavigate()
   const bellRef     = useRef(null)
-  const menuRef     = useRef(null)
-  const [menuOpen, setMenuOpen] = useState(false)
-
-  useEffect(() => {
-    if (!menuOpen) return undefined
-    const close = e => { if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false) }
-    document.addEventListener('mousedown', close)
-    return () => document.removeEventListener('mousedown', close)
-  }, [menuOpen])
 
   const [showDropdown, setShowDropdown] = useState(false)
   const [unreadCount, setUnreadCount]   = useState(0)
@@ -292,17 +283,6 @@ export default function Navbar() {
       display: 'flex', alignItems: 'center', justifyContent: 'flex-end',
       padding: '0 24px', gap: 16, flexShrink: 0,
     }}>
-      {/* Ctrl+K: Finance and HR pages open their own palette (vouchers, people…), every other page the ERP-wide one */}
-      <button type="button" onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }))}
-        aria-label="Jump to a page (Ctrl+K)"
-        style={{ marginRight: 'auto', display: 'flex', alignItems: 'center', gap: 10, border: '1px solid #e2e8f0', background: '#f8fafc',
-          color: '#64748b', borderRadius: 9, padding: '8px 12px', fontSize: 13, cursor: 'pointer', minWidth: 260, fontFamily: "'Inter', 'Segoe UI', sans-serif" }}>
-        <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-        <span style={{ flex: 1, textAlign: 'left' }}>Jump to a page…</span>
-        <kbd style={{ fontSize: 10.5, fontWeight: 600, border: '1px solid #e2e8f0', borderBottomWidth: 2, borderRadius: 4, padding: '1px 6px', background: '#fff', color: '#475569' }}>Ctrl K</kbd>
-      </button>
       <style>{`
         @keyframes spin { to { transform: rotate(360deg) } }
         @keyframes bellShake {
@@ -368,10 +348,8 @@ export default function Navbar() {
         )}
       </div>
 
-      {/* User avatar + info — opens the account menu (Security & sign-in, Log out) */}
-      <div ref={menuRef} style={{ position: 'relative' }}>
-      <button type="button" onClick={() => setMenuOpen(o => !o)} aria-haspopup="menu" aria-expanded={menuOpen}
-        style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'none', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'left' }}>
+      {/* User avatar + info */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <div style={{
           width: 38, height: 38, borderRadius: '50%',
           background: `linear-gradient(135deg, ${PRIMARY}, #2d3748)`,
@@ -389,23 +367,6 @@ export default function Navbar() {
             ID: {user?.tenant_id?.toString().slice(0, 8).toUpperCase() || 'EMP001'}
           </span>
         </div>
-      </button>
-      {menuOpen && (
-        <div role="menu" style={{ position: 'absolute', right: 0, top: 48, width: 220, background: '#fff', border: '1px solid #e2e8f0', borderRadius: 10,
-          boxShadow: '0 12px 32px rgba(15,23,42,.16)', zIndex: 1200, overflow: 'hidden', fontFamily: "'Inter', 'Segoe UI', sans-serif" }}>
-          {[
-            ['Security & sign-in', () => navigate(`/${user?.role === 'manager' ? 'manager' : 'employee'}/security`)],
-            ['Log out', async () => { await logout(); navigate('/login') }],
-          ].map(([label, go]) => (
-            <button key={label} type="button" role="menuitem" onClick={() => { setMenuOpen(false); go() }}
-              style={{ display: 'block', width: '100%', textAlign: 'left', padding: '11px 14px', border: 'none', background: '#fff', cursor: 'pointer',
-                fontSize: 13.5, color: label === 'Log out' ? '#dc2626' : '#122C41', borderBottom: '1px solid #f1f5f9' }}
-              onMouseEnter={e => { e.currentTarget.style.background = '#f8fafc' }} onMouseLeave={e => { e.currentTarget.style.background = '#fff' }}>
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
       </div>
     </header>
   )

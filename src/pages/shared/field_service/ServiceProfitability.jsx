@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
-import { Page, PageBanner } from '../../../components/erp/ErpUI'
+import banner from '../../../assets/dashboard-banner.png'
 import {
   PRIMARY,
   BORDER,
@@ -60,13 +60,30 @@ export default function ServiceProfitability({ role = 'manager' }) {
   })
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, color: '#1e293b' }}>
       {/* Banner */}
-      <PageBanner
-        eyebrow="Financial Intelligence & Margin Audit"
-        title="Service Profitability & Costing Engine"
-        subtitle="Evaluate committed contract revenue against actual engineer man-day cost, site travel expenses, and consumed spares. Red-flags negative margins."
-      />
+      <div
+        style={{
+          borderRadius: 14,
+          padding: '24px 30px',
+          color: '#fff',
+          backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.92), rgba(18,44,65,0.78)), url(${banner})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          boxShadow: '0 4px 20px rgba(18,44,65,0.15)',
+          marginBottom: 20,
+        }}
+      >
+        <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#93c5fd', marginBottom: 4 }}>
+          Financial Intelligence & Margin Audit
+        </div>
+        <h1 style={{ fontSize: 24, fontWeight: 800, margin: 0 }}>
+          Service Profitability & Costing Engine
+        </h1>
+        <p style={{ margin: '4px 0 0', fontSize: 13, color: '#cbd5e1' }}>
+          Evaluate committed contract revenue against actual engineer man-day cost, site travel expenses, and consumed spares. Red-flags negative margins.
+        </p>
+      </div>
 
       {/* Aggregate KPI Strip */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 24 }}>
@@ -260,6 +277,6 @@ export default function ServiceProfitability({ role = 'manager' }) {
           </div>
         )}
       </div>
-    </Page>
+    </div>
   )
 }

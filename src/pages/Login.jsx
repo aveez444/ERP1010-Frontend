@@ -9,17 +9,13 @@ import bannerImg from '../assets/dashboard-banner.png'
 const LOGO_HEIGHT = '120px'
 
 export default function Login() {
-  const { login, verifyTwoFactor, resendTwoFactor } = useAuth()
+  const { login } = useAuth()
   const navigate = useNavigate()
 
   const [form, setForm] = useState({ company_code: '', username: '', password: '' })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  // Two-step sign-in: after a right password, people who switched it on enter a code (Security page)
-  const [twoFactor, setTwoFactor] = useState(null)
-  const [code, setCode] = useState('')
-  const [info, setInfo] = useState('')
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value })
@@ -31,43 +27,14 @@ export default function Login() {
     setLoading(true)
     setError('')
     try {
-      const result = await login(form.company_code, form.username, form.password)
-      if (result?.twoFactor) {
-        setTwoFactor(result.twoFactor)
-        setCode('')
-        setInfo(result.twoFactor.method === 'email'
-          ? `We e-mailed a 6-digit code to ${result.twoFactor.email_hint}.`
-          : 'Open your authenticator app and enter the 6-digit code for ApoCorp ERP.')
-        return
-      }
-      goHome(result)
+      const role = await login(form.company_code, form.username, form.password)
+      if (role === 'manager') navigate('/manager/dashboard')
+      else navigate('/employee/dashboard')
     } catch (err) {
       setError(err?.response?.data?.error || 'Invalid credentials. Please verify your details.')
     } finally {
       setLoading(false)
     }
-  }
-
-  const goHome = role => navigate(role === 'manager' ? '/manager/dashboard' : '/employee/dashboard')
-
-  const handleVerify = async (e) => {
-    e.preventDefault()
-    setLoading(true)
-    setError('')
-    try {
-      goHome(await verifyTwoFactor(twoFactor, code.trim()))
-    } catch (err) {
-      const msg = err?.response?.data?.error || 'That code did not work. Please try again.'
-      setError(msg)
-      if (/password again/i.test(msg)) { setTwoFactor(null); setForm(f => ({ ...f, password: '' })) }
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleResend = async () => {
-    setError('')
-    try { setInfo((await resendTwoFactor(twoFactor)).message) } catch (err) { setError(err?.response?.data?.error || 'Could not send a new code.') }
   }
 
   return (
@@ -255,39 +222,6 @@ export default function Login() {
           flexDirection: 'column',
           gap: '26px'
         }}>
-          {twoFactor ? (
-            <form onSubmit={handleVerify} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-              <div>
-                <h2 style={{ fontSize: '26px', fontWeight: 800, color: '#0f172a', margin: '0 0 6px 0', letterSpacing: '-0.02em' }}>Two-step verification</h2>
-                <p style={{ fontSize: '13.5px', color: '#64748b', margin: 0, lineHeight: '1.5' }}>{info}</p>
-              </div>
-              {error && (
-                <div role="alert" style={{ backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', padding: '12px 14px', color: '#dc2626', fontSize: '13px' }}>{error}</div>
-              )}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                <label htmlFor="otp" style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>Verification code</label>
-                <input id="otp" autoFocus value={code} onChange={e => { setCode(e.target.value); setError('') }} inputMode="text" autoComplete="one-time-code"
-                  placeholder="123456" maxLength={12} required
-                  style={{ width: '100%', height: '48px', padding: '0 14px', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '20px', letterSpacing: '6px',
-                    textAlign: 'center', color: '#0f172a', boxSizing: 'border-box', outline: 'none', fontVariantNumeric: 'tabular-nums' }} />
-                <span style={{ fontSize: '12px', color: '#94a3b8' }}>Lost your phone? Type one of your backup codes instead (like abcd-2345).</span>
-              </div>
-              <button type="submit" disabled={loading || !code.trim()}
-                style={{ width: '100%', height: '46px', backgroundColor: loading ? '#64748b' : '#122C41', color: '#fff', border: 'none', borderRadius: '8px',
-                  fontSize: '15px', fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer', opacity: code.trim() ? 1 : 0.7 }}>
-                {loading ? 'Checking…' : 'Verify and sign in'}
-              </button>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
-                <button type="button" onClick={() => { setTwoFactor(null); setError(''); setForm(f => ({ ...f, password: '' })) }}
-                  style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', padding: 0 }}>← Back</button>
-                {twoFactor.method === 'email' && (
-                  <button type="button" onClick={handleResend} style={{ background: 'none', border: 'none', color: '#1e88e5', fontWeight: 600, cursor: 'pointer', padding: 0 }}>
-                    Send a new code
-                  </button>
-                )}
-              </div>
-            </form>
-          ) : (<>
           {/* Header */}
           <div>
             <h2 style={{
@@ -535,7 +469,6 @@ export default function Login() {
               </Link>
             </div>
           </form>
-          </>)}
         </div>
 
         {/* Bottom Spacer */}

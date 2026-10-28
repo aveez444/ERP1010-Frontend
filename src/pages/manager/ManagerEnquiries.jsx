@@ -1,13 +1,12 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../api/axios'
-import { useServerList, useDebounced, fetchAllRows } from '../../api/useServerList'
 import NewEnquiryModal from '../../components/modals/NewEnquiryModal'
 import Toast from '../../components/Toast'
+import banner from '../../assets/dashboard-banner.png'
 import { printEnquiryReport } from '../../components/PrintEnquiryReport'
 import { exportToPDF } from '../../components/ExportToPDF'
-import { SkeletonRows } from '../../components/PageSkeleton'
-import { Page, PageBanner, StatCard as ErpStatCard, StatGrid } from '../../components/erp/ErpUI'
+import { useAuth } from '../../auth/AuthContext'
 
 const PRIMARY = '#122C41'
 const BORDER  = '#e2e8f0'
@@ -98,7 +97,36 @@ const STAT_ICONS = {
 }
 
 function StatCard({ label, value, trend, trendLabel, highlight }) {
-  return <ErpStatCard label={label} value={typeof value === 'number' ? fmt(value) : value} tone={highlight ? 'bad' : undefined} sub={trendLabel ? <span style={{ color: trend === 'up' ? '#16a34a' : '#dc2626', fontWeight: 600 }}>{trend === 'up' ? '↑' : '↓'} {trendLabel}</span> : undefined} icon={STAT_ICONS[label] && <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={STAT_ICONS[label]} /></svg>} />
+  const iconPath = STAT_ICONS[label]
+  return (
+    <div style={{
+      background: '#fff',
+      border: highlight ? '1.5px solid #fca5a5' : `1px solid ${BORDER}`,
+      borderRadius: 12, padding: '16px 20px',
+      display: 'flex', flexDirection: 'column',
+      boxShadow: '0 1px 4px rgba(0,0,0,0.06)',
+    }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+        <span style={{ fontSize: 12.5, fontWeight: 600, color: '#6b7280' }}>{label}</span>
+        <div style={{ width: 32, height: 32, borderRadius: 8, background: `#1e88e515`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          {iconPath && (
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1e88e5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d={iconPath} />
+            </svg>
+          )}
+        </div>
+      </div>
+      <div style={{ fontSize: 28, fontWeight: 700, color: highlight ? '#dc2626' : PRIMARY, letterSpacing: '-0.02em', lineHeight: 1 }}>
+        {value ?? '—'}
+      </div>
+      {trendLabel && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 8, fontSize: 11.5, fontWeight: 600, color: trend === 'up' ? '#16a34a' : '#dc2626' }}>
+          <span style={{ fontSize: 11 }}>{trend === 'up' ? '↑' : '↓'}</span>
+          {trendLabel}
+        </div>
+      )}
+    </div>
+  )
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -133,9 +161,12 @@ function Spinner() {
 // ─── Main component ───────────────────────────────────────────────────────────
 export default function ManagerEnquiries() {
   const navigate = useNavigate()
+  const { user } = useAuth()
 
+  const [enquiries,     setEnquiries]     = useState([])
   const [empMap,        setEmpMap]        = useState({})
   const [stats,         setStats]         = useState(null)
+  const [loading,       setLoading]       = useState(true)
   const [showModal,     setShowModal]     = useState(false)
   const [toast,         setToast]         = useState(null)
   const [search,        setSearch]        = useState('')
@@ -145,6 +176,7 @@ export default function ManagerEnquiries() {
   const [createdByFilter, setCreatedByFilter] = useState('') // New filter for created by
   const [showFilters,   setShowFilters]   = useState(false)
 
+  const [currentUserId, setCurrentUserId] = useState(null)
   const [filterAll,     setFilterAll]     = useState(false)
   const [isOpen,        setIsOpen]        = useState(false)
 
@@ -160,12 +192,15 @@ export default function ManagerEnquiries() {
   }, [isOpen])
 
   const fetchAll = useCallback(() => {
+    setLoading(true)
     Promise.all([
+      api.get('/enquiries/'),
       api.get('/enquiries/stats/'),
       api.get('/accounts/tenant/employees/').catch(() => ({ data: [] })),
       api.get('/accounts/users/?role=all').catch(() => ({ data: [] })),
     ])
-      .then(([statsRes, empRes, usersRes]) => {
+      .then(([enqRes, statsRes, empRes, usersRes]) => {
+        setEnquiries(enqRes.data?.results || enqRes.data || [])
         setStats(statsRes.data)
         const empList = empRes.data?.results || empRes.data || []
         const map = {}
@@ -183,9 +218,16 @@ export default function ManagerEnquiries() {
           }
         })
         setEmpMap(map)
+
+        // Find current logged-in user ID
+        const currentUserObj = allUsers.find(u => u.username === user?.username)
+        if (currentUserObj) {
+          setCurrentUserId(currentUserObj.id)
+        }
       })
       .catch(console.error)
-  }, [])
+      .finally(() => setLoading(false))
+  }, [user])
 
   useEffect(() => { fetchAll() }, [fetchAll])
 
@@ -217,30 +259,39 @@ export default function ManagerEnquiries() {
     return '—'
   }
 
-  // Only the 10 newest matching enquiries come from the server; the match total comes back as `count`
-  const filters = {
-    search: useDebounced(search.trim()),
-    location: useDebounced(locationFilter.trim()),
-    enquiry_date: dateFilter,
-    status: statusFilter,
-    created_by: createdByFilter,
-    scope: filterAll ? '' : 'regional',   // "My Enquiries" = enquiries where I am the regional manager
-  }
-  const { rows: filtered, count: matchCount, loading: listLoading, reload: reloadList } =
-    useServerList('/enquiries/', filters, { page: 1, pageSize: 10 })
-  const allMatching = () => fetchAllRows('/enquiries/', filters)
+  // Get unique list of creators for dropdown
+  const creatorsList = useMemo(() => {
+    const creators = new Set()
+    enquiries.forEach(enquiry => {
+      const creatorName = getCreatedByName(enquiry)
+      if (creatorName !== '—') {
+        creators.add(creatorName)
+      }
+    })
+    return Array.from(creators).sort()
+  }, [enquiries, empMap])
 
-  // "Created By" dropdown: [{ id, name }] from the server
-  const [creatorsList, setCreatorsList] = useState([])
-  useEffect(() => {
-    api.get('/enquiries/filter_options/')
-      .then(r => setCreatorsList(r.data?.created_by || []))
-      .catch(() => {})
-  }, [])
-  const creatorName = creatorsList.find(c => String(c.id) === String(createdByFilter))?.name || createdByFilter
+  const filtered = enquiries
+    .filter(e => {
+      const q   = search.toLowerCase()
+      const cs  = e.customer_detail || e.customer_snapshot || {}
+      const loc = locationFilter.toLowerCase()
+      const matchSearch   = !search        || (e.enquiry_number || '').toLowerCase().includes(q) || (cs.company_name || '').toLowerCase().includes(q)
+      const matchLocation = !locationFilter|| (cs.city || '').toLowerCase().includes(loc) || (cs.state || '').toLowerCase().includes(loc) || (cs.country || '').toLowerCase().includes(loc)
+      const matchDate     = !dateFilter    || e.enquiry_date === dateFilter
+      const matchStatus   = !statusFilter  || e.status === statusFilter
+      const matchCreatedBy = !createdByFilter || getCreatedByName(e) === createdByFilter
+      const matchRegionalManager = filterAll || (currentUserId !== null && e.regional_manager === currentUserId)
+      return matchSearch && matchLocation && matchDate && matchStatus && matchCreatedBy && matchRegionalManager
+    })
+    .sort((a, b) => {
+      if (!a.created_at && !b.created_at) return 0
+      if (!a.created_at) return 1
+      if (!b.created_at) return -1
+      return new Date(b.created_at) - new Date(a.created_at)
+    })
 
-  const handleExport = async () => {
-    const filtered = await allMatching()
+  const handleExport = () => {
     const headers = ['Enquiry #','Date','Target Date','Entity Name','Status','Sales Rep','Assigned To','Created By','Regional Manager','Value','Source','Days','Priority','Phone','Type','Location']
     const rows = filtered.map(e => {
       const cs = e.customer_detail || e.customer_snapshot || {}
@@ -264,13 +315,13 @@ export default function ManagerEnquiries() {
   }
 
     // Simplified print handler
-  const handlePrint = async () => {
-    printEnquiryReport(await allMatching(), stats)
+  const handlePrint = () => {
+    printEnquiryReport(filtered, stats)
   }
 
   // PDF download handler
-  const handlePDFDownload = async () => {
-    exportToPDF(await allMatching(), stats)
+  const handlePDFDownload = () => {
+    exportToPDF(filtered, stats)
   }
 
   const statCards = [
@@ -287,8 +338,9 @@ export default function ManagerEnquiries() {
   ]
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
         @keyframes spin { to { transform: rotate(360deg) } }
 
         .enq-row { transition: background 0.15s; cursor: pointer; }
@@ -342,23 +394,23 @@ export default function ManagerEnquiries() {
           background: ${PRIMARY} !important; color: #fff !important; border-color: ${PRIMARY} !important;
         }
 
-        .fin-root thead th {
+        thead th {
           background: ${PRIMARY}; color: #e2e8f0;
           font-size: 12px; font-weight: 600;
           text-transform: uppercase; letter-spacing: 0.04em;
           padding: 13px 14px; text-align: left;
           white-space: nowrap; border-right: 1px solid rgba(255,255,255,0.07);
         }
-        .fin-root thead th:first-child { border-radius: 8px 0 0 0; }
-        .fin-root thead th:last-child  { border-radius: 0 8px 0 0; border-right: none; }
+        thead th:first-child { border-radius: 8px 0 0 0; }
+        thead th:last-child  { border-radius: 0 8px 0 0; border-right: none; }
 
-        .fin-root tbody td {
+        tbody td {
           padding: 12px 14px; font-size: 13px; color: #374151;
           border-bottom: 1px solid #f1f5f9; white-space: nowrap;
           border-right: 1px solid #f5f7fa;
         }
-        .fin-root tbody td:last-child  { border-right: none; }
-        .fin-root tbody tr:last-child td { border-bottom: none; }
+        tbody td:last-child  { border-right: none; }
+        tbody tr:last-child td { border-bottom: none; }
         
         .filter-select {
           border: 1.5px solid ${BORDER};
@@ -383,13 +435,43 @@ export default function ManagerEnquiries() {
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
 
       {/* ── BANNER ── */}
-      <PageBanner
-        title={<>Enquiries ({fmt(stats?.total || matchCount)})</>}
-        subtitle="Overview of all enquiries across your team"
-      />
-      <StatGrid>
+      <div style={{
+        backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
+        backgroundSize: 'cover', backgroundPosition: 'center',
+        borderRadius: 16, padding: '28px 32px 110px',
+        position: 'relative', marginBottom: 72,
+      }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'relative', zIndex: 2 }}>
+          <div>
+            <h1 style={{ color: '#fff', fontSize: 26, margin: '0 0 4px', fontWeight: 700, letterSpacing: '-0.3px' }}>
+              Enquiries ({fmt(stats?.total || enquiries.length)})
+            </h1>
+            <p style={{ color: 'rgba(255,255,255,0.55)', margin: 0, fontSize: 13 }}>
+              Overview of all enquiries across your team
+            </p>
+          </div>
+          <button
+            onClick={() => setShowModal(true)}
+            style={{
+              background: '#fff', border: 'none',
+              padding: '11px 22px', borderRadius: 10,
+              fontWeight: 700, fontSize: 14, cursor: 'pointer',
+              color: PRIMARY, fontFamily: FONT,
+              boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+            }}
+          >
+            + New Enquiry
+          </button>
+        </div>
+
+        {/* STAT CARDS */}
+        <div style={{
+          display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 16,
+          position: 'absolute', bottom: -52, left: 32, right: 32,
+        }}>
           {statCards.map((s, i) => <StatCard key={i} {...s} />)}
-      </StatGrid>
+        </div>
+      </div>
 
       {/* ── TABLE CARD ── */}
       <div style={{
@@ -565,7 +647,7 @@ export default function ManagerEnquiries() {
               >
                 <option value="">All Users</option>
                 {creatorsList.map(creator => (
-                  <option key={creator.id} value={creator.id}>{creator.name}</option>
+                  <option key={creator} value={creator}>{creator}</option>
                 ))}
               </select>
             </div>
@@ -600,7 +682,7 @@ export default function ManagerEnquiries() {
                 padding: '4px 12px', borderRadius: 20,
                 fontSize: 12, fontWeight: 500, border: `1px solid #bfdbfe`,
               }}>
-                Created By: {creatorName}
+                Created By: {createdByFilter}
                 <button onClick={() => setCreatedByFilter('')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#93c5fd', fontSize: 14, lineHeight: 1, padding: 0 }}>×</button>
               </span>
             )}
@@ -609,7 +691,7 @@ export default function ManagerEnquiries() {
 
         {/* Results count */}
         <div style={{ marginBottom: 12, fontSize: 13, color: '#64748b' }}>
-          Showing {matchCount} of {stats?.total ?? matchCount} enquiries
+          Showing {filtered.length} of {enquiries.length} enquiries
         </div>
 
         {/* Table */}
@@ -625,8 +707,15 @@ export default function ManagerEnquiries() {
               </tr>
             </thead>
             <tbody>
-              {listLoading ? (
-                <SkeletonRows cols={16} />
+              {loading ? (
+                <tr>
+                  <td colSpan={16} style={{ padding: 48, textAlign: 'center', color: '#94a3b8' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                      <Spinner /> Loading...
+                    </div>
+                    <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+                  </td>
+                </tr>
               ) : filtered.length === 0 ? (
                 <tr>
                   <td colSpan={16} style={{ padding: 48, textAlign: 'center', color: '#94a3b8', fontSize: 13 }}>
@@ -638,7 +727,7 @@ export default function ManagerEnquiries() {
                   </td>
                 </tr>
               ) : (
-                filtered.map(enq => {
+                filtered.slice(0, 10).map(enq => {
                   const cs   = enq.customer_detail || enq.customer_snapshot || {}
                   const loc  = [cs.city, cs.state, cs.country].filter(Boolean).join(', ')
                   const days = daysSince(enq.last_activity_at)
@@ -693,7 +782,7 @@ export default function ManagerEnquiries() {
         </div>
       </div>
 
-      <NewEnquiryModal open={showModal} onClose={() => setShowModal(false)} onSuccess={msg => { setShowModal(false); setToast(msg); fetchAll(); reloadList() }} />
-    </Page>
+      <NewEnquiryModal open={showModal} onClose={() => setShowModal(false)} onSuccess={msg => { setShowModal(false); setToast(msg); fetchAll() }} />
+    </div>
   )
 }

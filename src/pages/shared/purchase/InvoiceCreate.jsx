@@ -2,7 +2,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
-import { ModuleEyebrow, Page } from '../../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -465,7 +464,7 @@ export default function InvoiceCreate({ role = 'employee', onClose = null, onSuc
   }
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh', padding: '24px 28px' }}>
       <div style={{ maxWidth: 900, margin: '0 auto' }}>
         {/* Back and Title */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 20 }}>
@@ -477,7 +476,7 @@ export default function InvoiceCreate({ role = 'employee', onClose = null, onSuc
             <Icon d={ic.arrowLeft} size={15} /> Back
           </button>
           <div>
-            <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: PRIMARY }}>Record Vendor Invoice</h1></div>
+            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: PRIMARY }}>Record Vendor Invoice</h1>
             <p style={{ margin: '2px 0 0', fontSize: 13, color: '#64748b' }}>
               Enter billed amounts and match with PO and GRN for 3-way reconciliation
             </p>
@@ -486,7 +485,7 @@ export default function InvoiceCreate({ role = 'employee', onClose = null, onSuc
 
         {formContent}
       </div>
-    </Page>
+    </div>
   )
 }
 

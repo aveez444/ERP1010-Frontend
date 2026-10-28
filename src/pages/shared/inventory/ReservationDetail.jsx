@@ -2,7 +2,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import api from '../../../api/axios'
-import { ModuleEyebrow, Page } from '../../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -243,8 +242,10 @@ export default function ReservationDetail({ role = 'employee' }) {
   const canCancel = reservation.status !== 'CANCELLED' && (isManager || role === 'employee')
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        * { box-sizing: border-box; }
         @keyframes spin { to { transform: rotate(360deg); } }
         input:focus, select:focus, textarea:focus { outline:none; border-color:${ACCENT} !important; box-shadow:0 0 0 3px ${ACCENT}18 !important; }
         .btn-primary:hover { background:#1a3f5c !important; }
@@ -253,21 +254,22 @@ export default function ReservationDetail({ role = 'employee' }) {
         .btn-danger:hover { background:#b91c1c !important; }
         .btn-warning:hover { background:#d97706 !important; }
 
-        .fin-root thead th {
+        thead th {
           background: ${PRIMARY}; color: #e2e8f0; font-size: 11px; font-weight: 600;
           text-transform: uppercase; letter-spacing: 0.04em; padding: 10px 14px;
           text-align: left; white-space: nowrap;
         }
-        .fin-root thead th:first-child { border-radius: 8px 0 0 0; }
-        .fin-root thead th:last-child { border-radius: 0 8px 0 0; }
+        thead th:first-child { border-radius: 8px 0 0 0; }
+        thead th:last-child { border-radius: 0 8px 0 0; }
 
-        .fin-root tbody td { padding: 10px 14px; font-size: 13px; color: #374151; border-bottom: 1px solid #f1f5f9; }
-        .fin-root tbody tr:last-child td { border-bottom: none; }
+        tbody td { padding: 10px 14px; font-size: 13px; color: #374151; border-bottom: 1px solid #f1f5f9; }
+        tbody tr:last-child td { border-bottom: none; }
         .conflict-warning { background: #fef2f2; }
         .conflict-ok { background: #f0fdf4; }
         .stock-value { font-weight: 700; }
       `}</style>
 
+      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '24px 20px 60px' }}>
 
         {/* ── HEADER ── */}
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 18 }}>
@@ -281,9 +283,9 @@ export default function ReservationDetail({ role = 'employee' }) {
             </button>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>
+                <h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>
                   Reservation {reservation.project_number}
-                </h1></div>
+                </h1>
                 <StatusBadge status={reservation.status} />
               </div>
               <p style={{ margin: '4px 0 0', fontSize: 13, color: '#6b7280' }}>
@@ -559,6 +561,7 @@ export default function ReservationDetail({ role = 'employee' }) {
             </p>
           </div>
         )}
-    </Page>
+      </div>
+    </div>
   )
 }

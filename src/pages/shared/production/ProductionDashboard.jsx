@@ -21,9 +21,6 @@
 import { useEffect, useState, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
-import { ChartCard, ChartEmpty, DonutRing, GradientBars, ProgressCards, SERIES } from '../../../components/charts'
-import { Page, PageBanner, StatCard, StatGrid } from '../../../components/erp/ErpUI'
-import { bannerBtnGhost } from '../../../components/erp/erpTheme'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -62,7 +59,6 @@ const STATUS_COLORS = {
     COMPLETED: { bg: '#e6fff5', color: '#0a9e6e', dot: '#0fc878' },
 }
 const STATUS_LABELS = { PLANNING: 'Planning', RELEASED: 'Released', IN_PROGRESS: 'In Progress', COMPLETED: 'Completed' }
-const STATUS_CHART_COLORS = { PLANNING: SERIES[3], RELEASED: SERIES[1], IN_PROGRESS: SERIES[2], COMPLETED: SERIES[0] }
 
 function StatusBadge({ status, small }) {
     const s = STATUS_COLORS[status] || { bg: '#f1f5f9', color: '#475569', dot: '#94a3b8' }
@@ -183,37 +179,43 @@ export default function ProductionDashboard({ role = 'manager' }) {
         const in7d = now + 7 * 86400000
         return fats.filter(f => !f.actual_date && f.scheduled_date && new Date(f.scheduled_date).getTime() <= in7d)
     }, [fats])
+    const maxWcOps = Math.max(1, ...wcLoad.map(w => w.operations_in_progress))
 
     const basePath = role === 'employee' ? '/employee' : '/manager'
 
     return (
-        <Page>
+        <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
             <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        * { box-sizing: border-box; }
         @keyframes spin { to { transform: rotate(360deg); } }
         select:focus { outline:none; border-color:${ACCENT} !important; box-shadow:0 0 0 3px ${ACCENT}18 !important; }
         .btn-outline:hover { background:#f1f5f9 !important; }
-        .fin-root tbody tr.row-hover:hover { background:#f8fafc; cursor:pointer; }
-        .fin-root thead th { background:${PRIMARY}; color:#e2e8f0; font-size:11.5px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; padding:11px 14px; text-align:left; white-space:nowrap; }
-        .fin-root thead th:first-child { border-radius:8px 0 0 0; }
-        .fin-root thead th:last-child { border-radius:0 8px 0 0; }
-        .fin-root tbody td { padding:11px 14px; font-size:13px; color:#374151; border-bottom:1px solid #f1f5f9; }
-        .fin-root tbody tr:last-child td { border-bottom:none; }
+        tbody tr.row-hover:hover { background:#f8fafc; cursor:pointer; }
+        thead th { background:${PRIMARY}; color:#e2e8f0; font-size:11.5px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; padding:11px 14px; text-align:left; white-space:nowrap; }
+        thead th:first-child { border-radius:8px 0 0 0; }
+        thead th:last-child { border-radius:0 8px 0 0; }
+        tbody td { padding:11px 14px; font-size:13px; color:#374151; border-bottom:1px solid #f1f5f9; }
+        tbody tr:last-child td { border-bottom:none; }
       `}</style>
 
+            <div style={{ maxWidth: 1320, margin: '0 auto', padding: '24px 20px 60px' }}>
                 {/* ── HEADER ── */}
-                <PageBanner
-                    title="Production Control Center"
-                    subtitle="Plant-wide status, bottlenecks, and load."
-                    actions={<>
-                        <select value={projectId} onChange={e => setProjectId(e.target.value)} style={{ ...modalInput, width: 'auto', minWidth: 220 }} aria-label="Project">
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18, flexWrap: 'wrap', gap: 12 }}>
+                    <div>
+                        <h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>Production Control Center</h1>
+                        <p style={{ margin: '4px 0 0', fontSize: 13, color: '#6b7280' }}>Plant-wide status, bottlenecks, and load.</p>
+                    </div>
+                    <div style={{ display: 'flex', gap: 10 }}>
+                        <select value={projectId} onChange={e => setProjectId(e.target.value)} style={modalInput}>
                             <option value="">All Projects</option>
                             {projects.map(p => <option key={p.id} value={p.id}>{p.project_number} — {p.name}</option>)}
                         </select>
-                        <button style={bannerBtnGhost} onClick={load} disabled={loading}>
-                            <Icon d={ic.refresh} size={14} color="#fff" /> Refresh
+                        <button className="btn-outline" style={btnOutline} onClick={load} disabled={loading}>
+                            <Icon d={ic.refresh} size={14} color="#6b7280" /> Refresh
                         </button>
-                    </>}
-                />
+                    </div>
+                </div>
 
                 {loading ? <TabLoading label="Loading dashboard..." /> : error ? (
                     <div style={{ ...card, color: '#dc2626', display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -222,12 +224,12 @@ export default function ProductionDashboard({ role = 'manager' }) {
                 ) : (
                     <>
                         {/* ── KPI STRIP ── */}
-                        <StatGrid>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 18 }}>
                             <KpiCard icon={ic.layers} label="Active Orders" value={fmt(activeOrders.length)} color={ACCENT} />
                             <KpiCard icon={ic.alertTriangle} label="Open Holds" value={fmt(holds.length)} color="#dc2626" />
                             <KpiCard icon={ic.trendingUp} label="Avg. Progress" value={`${avgProgress}%`} color="#0a9e6e" />
                             <KpiCard icon={ic.calendar} label="Upcoming FATs (7d)" value={fmt(upcomingFats.length)} color="#c8860a" />
-                        </StatGrid>
+                        </div>
 
                         <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 1fr', gap: 16, marginBottom: 18 }}>
                             {/* ── WORK CENTER LOAD ── */}
@@ -236,9 +238,19 @@ export default function ProductionDashboard({ role = 'manager' }) {
                                     <Icon d={ic.grid} size={16} color={PRIMARY} /> Work Center Load
                                 </h3>
                                 {wcLoad.length === 0 ? <EmptyHint text="No operations in progress anywhere right now." /> : (
-                                    <GradientBars horizontal colorBy="category" height={Math.max(150, wcLoad.length * 44)} categoryWidth={140}
-                                        data={wcLoad.map((w, i) => ({ name: w.work_center__name, ops: w.operations_in_progress, color: SERIES[(i + 3) % SERIES.length] }))}
-                                        xKey="name" series={[{ key: 'ops', label: 'Operations in progress' }]} />
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                                        {wcLoad.map(w => (
+                                            <div key={w.work_center__code}>
+                                                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, marginBottom: 4 }}>
+                                                    <span style={{ fontWeight: 600, color: '#374151' }}>{w.work_center__name}</span>
+                                                    <span style={{ color: '#6b7280' }}>{w.operations_in_progress} in progress</span>
+                                                </div>
+                                                <div style={{ height: 8, background: '#f1f5f9', borderRadius: 99, overflow: 'hidden' }}>
+                                                    <div style={{ height: '100%', width: `${(w.operations_in_progress / maxWcOps) * 100}%`, background: ACCENT, borderRadius: 99 }} />
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
                                 )}
                             </div>
 
@@ -258,35 +270,6 @@ export default function ProductionDashboard({ role = 'manager' }) {
                                     </div>
                                 )}
                             </div>
-                        </div>
-
-                        {/* ── CHARTS: status mix, order progress, holds by reason ── */}
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 16, marginBottom: 18 }}>
-                            <ChartCard title="Orders by status" subtitle={projectId ? 'Selected project' : 'All projects'}
-                                onOpen={() => navigate(`${basePath}/production/orders`)} openLabel="Open production orders">
-                                {orders.length === 0 ? <ChartEmpty height={190} text="No production orders yet" /> : (
-                                    <DonutRing size={190} thickness={30} centerSub="orders"
-                                        items={Object.keys(STATUS_LABELS).map(k => ({ label: STATUS_LABELS[k], value: orders.filter(o => o.status === k).length, color: STATUS_CHART_COLORS[k] }))} />
-                                )}
-                            </ChartCard>
-                            <ChartCard title="Order progress" subtitle="Active orders, earliest planned end first">
-                                <ProgressCards maxHeight={260} empty="No active orders"
-                                    onRowClick={r => navigate(`${basePath}/production/orders?search=${r.key}`)}
-                                    rows={[...activeOrders].sort((a, b) => String(a.planned_end || '9999').localeCompare(String(b.planned_end || '9999'))).slice(0, 8).map(o => ({
-                                        key: o.production_order_number, name: `${o.production_order_number} · ${o.item_name || ''}`,
-                                        badge: o.planned_end ? `due ${fmtDate(o.planned_end)}` : STATUS_LABELS[o.status],
-                                        value: Number(o.progress_pct) || 0, max: 100, valueText: `${Number(o.progress_pct) || 0}%`, maxText: '100%',
-                                    }))} />
-                            </ChartCard>
-                            <ChartCard title="Holds by reason" subtitle="Open holds blocking operations">
-                                {holds.length === 0 ? <ChartEmpty height={190} text="No open holds — nothing is blocked" /> : (() => {
-                                    const by = {}
-                                    holds.forEach(h => { const k = (h.reason || 'OTHER').replaceAll('_', ' '); by[k] = (by[k] || 0) + 1 })
-                                    const rows = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([reason, n]) => ({ reason, n }))
-                                    return <GradientBars horizontal height={Math.max(150, rows.length * 42)} categoryWidth={130} data={rows} xKey="reason"
-                                        series={[{ key: 'n', label: 'Open holds', color: '#C2185B' }]} />
-                                })()}
-                            </ChartCard>
                         </div>
 
                         {/* ── OPEN HOLDS & BOTTLENECKS ── */}
@@ -345,10 +328,21 @@ export default function ProductionDashboard({ role = 'manager' }) {
                         )}
                     </>
                 )}
-        </Page>
+            </div>
+        </div>
     )
 }
 
 function KpiCard({ icon, label, value, color }) {
-    return <StatCard label={label} value={value} icon={<Icon d={icon} size={16} color={color} />} tone={color === '#dc2626' && value !== '0' ? 'bad' : undefined} />
+    return (
+        <div style={card}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+                <div style={{ width: 34, height: 34, borderRadius: 9, background: `${color}18`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Icon d={icon} size={16} color={color} />
+                </div>
+                <span style={{ fontSize: 12, color: '#6b7280', fontWeight: 500 }}>{label}</span>
+            </div>
+            <h2 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: PRIMARY }}>{value}</h2>
+        </div>
+    )
 }

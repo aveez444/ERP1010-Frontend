@@ -185,13 +185,13 @@ export default function Dashboard() {
       )}
 
       {/* ─── SIGNATURE: PIPELINE FLOW ─── */}
-      <div className="ed-panel">
+      <div className="ed-panel ed-panel-dark">
         <div className="ed-panel-header">
-          <span className="ed-panel-title">Sales Funnel</span>
+          <span className="ed-panel-title">Pipeline Flow</span>
           <span className="ed-panel-sub">This period's conversion, stage by stage</span>
         </div>
         {loading ? (
-          <div className="ed-chart-skeleton" style={{ height: 180 }} />
+          <div className="ed-chart-skeleton" style={{ height: 140, background: "rgba(255,255,255,0.06)" }} />
         ) : (
           <DashboardFunnel funnel={data?.funnel} />
         )}

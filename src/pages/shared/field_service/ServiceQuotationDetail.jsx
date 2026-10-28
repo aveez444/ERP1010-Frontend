@@ -2,7 +2,6 @@
 import React, { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
-import { ModuleEyebrow, Page } from '../../../components/erp/ErpUI'
 import {
   PRIMARY,
   BORDER,
@@ -298,7 +297,7 @@ export default function ServiceQuotationDetail({ role = 'manager' }) {
   const modalTax = (modalSubtotal * (parseFloat(lineForm.tax_percent) || 18)) / 100
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, color: '#1e293b', paddingBottom: 40 }}>
       {/* Header Document Card */}
       <div style={{ background: '#fff', borderRadius: 14, border: `1px solid ${BORDER}`, padding: '24px 28px', marginBottom: 20 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 16 }}>
@@ -354,9 +353,9 @@ export default function ServiceQuotationDetail({ role = 'manager' }) {
                   <path d="M19 12H5M12 19l-7-7 7-7" />
                 </svg>
               </button>
-              <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ fontSize: 26, fontWeight: 800, margin: 0, color: PRIMARY }}>
+              <h1 style={{ fontSize: 26, fontWeight: 800, margin: 0, color: PRIMARY }}>
                 {quotation.quotation_number}
-              </h1></div>
+              </h1>
             </div>
             <div style={{ fontSize: 15, fontWeight: 600, color: '#334155' }}>
               Customer: <strong>{quotation.customer_name}</strong>
@@ -979,6 +978,6 @@ export default function ServiceQuotationDetail({ role = 'manager' }) {
           </div>
         </div>
       )}
-    </Page>
+    </div>
   )
 }

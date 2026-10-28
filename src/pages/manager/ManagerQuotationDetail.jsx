@@ -3,11 +3,10 @@ import { useParams, useNavigate } from 'react-router-dom'
 import api from '../../api/axios'
 import Toast from '../../components/Toast'
 import EditQuoteModal from '../../components/modals/EditQuoteModal'
-import { ModuleEyebrow, Page } from '../../components/erp/ErpUI'
 
 // ── Styles (scoped by .qd) ────────────────────────────────────────────────────
 const CSS = `
-.qd{font-family:'Inter','Segoe UI',sans-serif;color:#232323}
+.qd{font-family:Lato,sans-serif;color:#232323}
 .qd *{box-sizing:border-box}
 .qd-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;align-items:start}
 .qd-main{display:flex;flex-direction:column;gap:18px;min-width:0}
@@ -468,7 +467,7 @@ export default function ManagerQuotationDetail() {
     finally { setSavingPriority(false) }
   }
 
-  if (loading) return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 300, color: '#9ca3af', fontFamily: "'Inter', 'Segoe UI', sans-serif" }}>Loading...</div>
+  if (loading) return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 300, color: '#9ca3af', fontFamily: 'Lato, sans-serif' }}>Loading...</div>
   if (!quotation) return null
 
   const q = quotation
@@ -528,12 +527,12 @@ export default function ManagerQuotationDetail() {
   const assignmentChanged = selectedEmployee !== (q.assigned_to != null ? String(q.assigned_to) : '')
 
   return (
-    <Page>
+    <div className="qd">
       <style>{CSS}</style>
       <header className="qd-head">
         <div style={{ minWidth: 0 }}>
           <div className="qd-titlerow">
-            <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 className="qd-title">{q.quotation_number}</h1></div>
+            <h1 className="qd-title">{q.quotation_number}</h1>
             <StatusBadge status={isExternal ? q.client_status : q.review_status} external={isExternal} />
             <span className="qd-badge" style={{ background: '#fff', color: currentPriority.color, borderColor: currentPriority.color + '55' }}>
               <Flag color={currentPriority.color} size={13} />{currentPriority.label} priority
@@ -868,6 +867,6 @@ export default function ManagerQuotationDetail() {
       )}
 
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
-    </Page>
+    </div>
   )
 }

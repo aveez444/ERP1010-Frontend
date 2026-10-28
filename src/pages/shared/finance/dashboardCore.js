@@ -3,12 +3,7 @@
 import { fmtAmt } from './financeCore'
 
 /* Chart colours — validated with the dataviz palette checker (CVD-safe adjacent pairs). */
-// Roles (names kept from the first version): blue = money in / income, orange = money out / expense, aqua = net line.
-// ERP chart-kit colours: green and purple pass the colour-blind check side by side; the net line is neutral navy.
-export const SERIES = { blue: '#2E9E4A', orange: '#B455D6', aqua: '#0B3B5C' }
-/* Gradient fills defined once per page by <ChartGradients /> (DashStyles renders it). */
-export const GRAD = { in: 'url(#fin-g-in)', out: 'url(#fin-g-out)', net: 'url(#fin-g-net)', areaIn: 'url(#fin-a-in)', areaNet: 'url(#fin-a-net)' }
-export const GRAD_COLOR = { 'url(#fin-g-in)': '#2E9E4A', 'url(#fin-g-out)': '#B455D6', 'url(#fin-g-net)': '#0B3B5C', 'url(#fin-a-in)': '#2E9E4A', 'url(#fin-a-net)': '#0B3B5C' }
+export const SERIES = { blue: '#2a78d6', orange: '#eb6834', aqua: '#1baf7a' }
 /* Ordinal ramp for ageing buckets (not due → 90+ days): one hue, light → dark. */
 export const AGE_RAMP = ['#86b6ef', '#5598e7', '#2a78d6', '#1c5cab', '#104281']
 /* Sequential ramp for the activity heatmap (0 = empty cell). */

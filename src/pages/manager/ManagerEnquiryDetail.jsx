@@ -5,9 +5,8 @@ import Toast from '../../components/Toast'
 import CreateQuoteModal from '../../components/modals/CreateQuoteModal'
 import DelayReasonModal, { getTodayStr, isEnquiryOverdue } from '../../components/modals/DelayReasonModal'
 import { printEnquiryDetail } from '../../components/PrintEnquiryDetail'
-import { Page } from '../../components/erp/ErpUI'
 
-const FONT = "'Inter', 'Segoe UI', sans-serif"
+const FONT = 'Lato, sans-serif'
 const PRIMARY = '#122C41'
 
 const Icon = ({ d, size = 16, color = 'currentColor', fill = 'none' }) => (
@@ -489,8 +488,7 @@ export default function ManagerEnquiryDetail() {
 const fullAddress = addr.address_line || '—'
 
   return (
-    <Page>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <div style={{ fontFamily: FONT, padding: '24px 0', display: 'flex', flexDirection: 'column', gap: 20 }}>
       <style>{`@keyframes spin{to{transform:rotate(360deg)}} button:hover{opacity:0.88}`}</style>
 
       {/* ── Header ── */}
@@ -1158,7 +1156,6 @@ const fullAddress = addr.address_line || '—'
       )}
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
     </div>
-    </Page>
   )
 }
 

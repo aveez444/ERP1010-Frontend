@@ -1,9 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import api from '../../api/axios'
-import { cachedGet } from '../../api/cachedGet'
-import { SkeletonRows } from '../../components/PageSkeleton'
-import { ModuleEyebrow, Page } from '../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT  = '#1e88e5'
@@ -137,7 +134,7 @@ export default function CustomerList({ basePath = '/employee/customers' }) {
       if (debouncedLocation) params.location = debouncedLocation
       if (debouncedTier) params.tier = debouncedTier
       
-      const res = await cachedGet('/customers/search/', { params })
+      const res = await api.get('/customers/search/', { params })
       setCustomers(res.data.results || [])
       setTotal(res.data.total)
       setTotalPages(res.data.pages)
@@ -214,8 +211,10 @@ export default function CustomerList({ basePath = '/employee/customers' }) {
   }
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, color: '#111827' }}>
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        * { box-sizing: border-box; }
         @keyframes fadeIn  { from{opacity:0} to{opacity:1} }
         @keyframes slideUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:none} }
         @keyframes spin    { to{transform:rotate(360deg)} }
@@ -235,10 +234,10 @@ export default function CustomerList({ basePath = '/employee/customers' }) {
           >
             <Icon d={ic.arrowLeft} size={16} color="#6b7280" />
           </button>
-          <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin:0, fontSize:20, fontWeight:700, color:PRIMARY }}>
+          <h1 style={{ margin:0, fontSize:20, fontWeight:700, color:PRIMARY }}>
             Customer Data&nbsp;
             <span style={{ fontWeight:500, fontSize:15, color:'#9ca3af' }}>({fmt(total)})</span>
-          </h1></div>
+          </h1>
         </div>
         <div style={{ display:'flex', gap:10 }}>
         
@@ -330,7 +329,12 @@ export default function CustomerList({ basePath = '/employee/customers' }) {
             </thead>
             <tbody>
               {loading ? (
-                <SkeletonRows cols={9} />
+                <tr><td colSpan={9} style={{ padding:48, textAlign:'center', color:'#9ca3af' }}>
+                  <div style={{ display:'flex', alignItems:'center', justifyContent:'center', gap:10 }}>
+                    <div style={{ width:18, height:18, border:'2px solid #e5e7eb', borderTopColor:PRIMARY, borderRadius:'50%', animation:'spin .8s linear infinite' }} />
+                    Loading…
+                  </div>
+                </td></tr>
               ) : customers.length === 0 ? (
                 <tr><td colSpan={9} style={{ padding:48, textAlign:'center', color:'#9ca3af', fontSize:14 }}>
                   {total === 0 ? 'No customers found.' : 'No customers match your filters.'}
@@ -411,7 +415,7 @@ export default function CustomerList({ basePath = '/employee/customers' }) {
         customerName={lockModal.customer?.company_name}
         loading={lockModal.loading}
       />
-    </Page>
+    </div>
   )
 }
 

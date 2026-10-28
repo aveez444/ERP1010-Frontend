@@ -15,8 +15,6 @@
 
 import { useEffect, useState, useCallback, useMemo } from 'react'
 import api from '../../../api/axios'
-import { Page, PageBanner } from '../../../components/erp/ErpUI'
-import { bannerBtn, bannerBtnGhost } from '../../../components/erp/erpTheme'
 
 const PRIMARY = '#122C41'
 const ACCENT  = '#1e88e5'
@@ -201,8 +199,10 @@ export default function RoutingTemplates() {
   }
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        * { box-sizing: border-box; }
         @keyframes spin { to { transform: rotate(360deg); } }
         input:focus, select:focus, textarea:focus { outline:none; border-color:${ACCENT} !important; box-shadow:0 0 0 3px ${ACCENT}18 !important; }
         input, select, textarea { font-family:${FONT} !important; }
@@ -213,20 +213,23 @@ export default function RoutingTemplates() {
         .tpl-row { transition: background .12s; cursor:pointer; }
         .tpl-row:hover { background:#f8fafc; }
         .tpl-row.active { background:#eef2ff; }
-        .fin-root thead th { background:${PRIMARY}; color:#e2e8f0; font-size:11.5px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; padding:10px 12px; text-align:left; white-space:nowrap; }
-        .fin-root tbody td { padding:10px 12px; font-size:13px; color:#374151; border-bottom:1px solid #f1f5f9; }
-        .fin-root tbody tr:last-child td { border-bottom:none; }
+        thead th { background:${PRIMARY}; color:#e2e8f0; font-size:11.5px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; padding:10px 12px; text-align:left; white-space:nowrap; }
+        tbody td { padding:10px 12px; font-size:13px; color:#374151; border-bottom:1px solid #f1f5f9; }
+        tbody tr:last-child td { border-bottom:none; }
       `}</style>
 
-        <PageBanner
-          title="Routing Templates"
-          subtitle="Standard operation sequences, by item or item category."
-          actions={<>
-            <button style={bannerBtnGhost} onClick={loadTemplates}><Icon d={ic.refresh} size={14} color="#e2e8f0" /> Refresh</button>
-            <button style={bannerBtnGhost} onClick={() => setWorkCentersModalOpen(true)}><Icon d={ic.layers} size={14} color="#e2e8f0" /> Work Centers</button>
-            <button style={bannerBtn} onClick={() => setCreateOpen(true)}><Icon d={ic.plus} size={14} color="#fff" /> New Template</button>
-          </>}
-        />
+      <div style={{ maxWidth: 1320, margin: '0 auto', padding: '24px 20px 60px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
+          <div>
+            <h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>Routing Templates</h1>
+            <p style={{ margin: '4px 0 0', fontSize: 13, color: '#6b7280' }}>Standard operation sequences, by item or item category.</p>
+          </div>
+          <div style={{ display: 'flex', gap: 10 }}>
+            <button className="btn-outline" style={btnOutline} onClick={loadTemplates}><Icon d={ic.refresh} size={14} color="#6b7280" /> Refresh</button>
+            <button className="btn-outline" style={btnOutline} onClick={() => setWorkCentersModalOpen(true)}><Icon d={ic.layers} size={14} color="#6b7280" /> Work Centers</button>
+            <button className="btn-primary" style={btnPrimary} onClick={() => setCreateOpen(true)}><Icon d={ic.plus} size={14} color="#fff" /> New Template</button>
+          </div>
+        </div>
 
         {loading ? <TabLoading label="Loading templates..." /> : error ? (
           <div style={{ ...card, padding: 20, color: '#dc2626', display: 'flex', alignItems: 'center', gap: 10 }}><Icon d={ic.alertCircle} size={18} color="#dc2626" /> {error}</div>
@@ -310,6 +313,7 @@ export default function RoutingTemplates() {
             )}
           </div>
         )}
+      </div>
 
       {createOpen && (
         <CreateTemplateModal onClose={() => setCreateOpen(false)} onCreated={(tpl) => { setCreateOpen(false); loadTemplates(); setSelectedId(tpl.id) }} />
@@ -332,7 +336,7 @@ export default function RoutingTemplates() {
           onSaved={() => { setStepModal(null); loadTemplates() }}
         />
       )}
-    </Page>
+    </div>
   )
 }
 

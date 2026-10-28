@@ -4,10 +4,6 @@ import { useAuth } from '../../auth/AuthContext'
 import apoCorpLogo from '../../assets/apoCorp-logo.png'
 import { buildFinanceNav } from '../../pages/shared/finance/financeNav'
 import { loadAccess } from '../../pages/shared/finance/financeCore'
-import { buildHrNav } from '../../pages/shared/hr/hrNav'
-import { hrNavState, loadHrMe } from '../../pages/shared/hr/hrSession'
-import { preloadPath } from '../../routing/preload'
-import ErpCommandPalette from '../erp/ErpCommandPalette'
 
 /* ─────────────────────────────────────────────
    SVG ICONS
@@ -75,12 +71,6 @@ const Icons = {
   reports: (
     <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
       <path d="M18 20V10M12 20V4M6 20v-6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  ),
-  crmLink: (
-    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
     </svg>
   ),
   permissions: (
@@ -216,7 +206,7 @@ const Icons = {
    Nav items themselves can also have `children` (sub-dropdown).
 ───────────────────────────────────────────── */
 
-const buildNavModules = (role, hrMe) => {
+const buildNavModules = (role) => {
   const r = role === 'manager' ? 'manager' : 'employee'
 
   const salesAndMarketing = {
@@ -231,7 +221,6 @@ const buildNavModules = (role, hrMe) => {
       { label: 'Orders', path: `/${r}/orders`, icon: Icons.orders },
       { label: 'Proforma Invoice', path: `/${r}/proforma-invoice`, extraPaths: [`/${r}/proforma-invoices`], icon: Icons.proforma },
       ...(role === 'manager' ? [{ label: 'Permissions', path: `/${r}/permissions`, icon: Icons.permissions }] : []),
-      ...(role === 'manager' ? [{ label: 'CRM Link', path: `/${r}/crm-link`, icon: Icons.crmLink }] : []),
       {
         label: 'Reports',
         icon: Icons.reports,
@@ -260,9 +249,14 @@ const buildNavModules = (role, hrMe) => {
       { label: 'Short Supplies', path: `/${r}/logistics/short-supplies`, icon: Icons.backOrder },
       { label: 'Order Tracking', path: `/${r}/logistics/order-tracking`, icon: Icons.orderTracking },
       { label: 'Order Logistics', path: `/${r}/logistics/order-logistics`, icon: Icons.orderLogistics },
-      // "Logistics Reports" used to point at a page that does not exist (it sent people to the login screen);
-      // the report builder has the Logistics fields, so the module links there.
-      { label: 'Reports', path: `/${r}/reports/custom`, icon: Icons.reports },
+      {
+        label: 'Reports',
+        icon: Icons.reports,
+        children: [
+          { label: 'Reports', path: `/${r}/reports/custom` },
+          { label: 'Logistics Reports', path: `/${r}/logistics/reports/logistics` },
+        ],
+      },
     ],
   }
 
@@ -270,8 +264,7 @@ const buildNavModules = (role, hrMe) => {
     moduleLabel: 'Vendors',
     modulePath: `/${r}/vendors`,
     items: [
-      { label: 'Dashboard', path: `/${r}/vendors/dashboard`, icon: Icons.dashboard },
-      { label: 'Vendor Directory', path: `/${r}/vendors`, icon: Icons.vendors, exact: true },
+      { label: 'Vendor Directory', path: `/${r}/vendors`, icon: Icons.vendors },
       { label: 'Approved Vendor List (AVL)', path: `/${r}/vendors/avl`, icon: Icons.vendors },
     ],
   }
@@ -283,7 +276,6 @@ const buildNavModules = (role, hrMe) => {
     modulePath: `/${r}/engineering`,
     items: isManager
       ? [
-          { label: 'Dashboard', path: `/${r}/engineering/dashboard`, icon: Icons.dashboard },
           // Items section - dropdown for Manager
           {
             label: 'Items',
@@ -305,7 +297,6 @@ const buildNavModules = (role, hrMe) => {
         ]
       : [
           // View-only direct links for Employee
-          { label: 'Dashboard', path: `/${r}/engineering/dashboard`, icon: Icons.dashboard },
           { label: 'Items', path: `/${r}/engineering/items/list`, icon: Icons.engineering },
           { label: 'BOMs', path: `/${r}/engineering/boms/list`, icon: Icons.bom },
         ],
@@ -316,7 +307,6 @@ const buildNavModules = (role, hrMe) => {
     moduleLabel: 'Projects',
     modulePath: `/${r}/projects`,
     items: [
-      { label: 'Dashboard', path: `/${r}/projects/dashboard`, icon: Icons.dashboard },
       { label: 'Project List', path: `/${r}/projects/list`, icon: Icons.projects },
     ],
   }
@@ -326,7 +316,6 @@ const buildNavModules = (role, hrMe) => {
     moduleLabel: 'MRP',
     modulePath: `/${r}/mrp`,
     items: [
-      { label: 'Dashboard', path: `/${r}/mrp/dashboard`, icon: Icons.dashboard },
       { label: 'MRP Runs', path: `/${r}/mrp/runs`, icon: Icons.mrp },
     ],
   }
@@ -336,56 +325,20 @@ const buildNavModules = (role, hrMe) => {
     moduleLabel: 'Purchase',
     modulePath: `/${r}/purchase`,
     items: [
-      { label: 'Dashboard', path: `/${r}/purchase/dashboard`, icon: Icons.dashboard },
-      {
-        label: 'Indents',
-        icon: Icons.purchase,
-        children: [
-          { label: 'Indent List', path: `/${r}/purchase/indents` },
-          { label: 'Create Indent', path: `/${r}/purchase/indents/new` },
-        ],
-      },
-      {
-        label: 'RFQs',
-        icon: Icons.purchase,
-        children: [
-          { label: 'RFQ List', path: `/${r}/purchase/rfqs` },
-          { label: 'Create RFQ', path: `/${r}/purchase/rfqs/new` },
-        ],
-      },
-      {
-        label: 'Purchase Orders',
-        icon: Icons.purchase,
-        children: [
-          { label: 'PO List', path: `/${r}/purchase/purchase-orders` },
-          { label: 'Create PO', path: `/${r}/purchase/purchase-orders/new` },
-        ],
-      },
-      {
-        label: 'GRNs',
-        icon: Icons.purchase,
-        children: [
-          { label: 'GRN List', path: `/${r}/purchase/grns` },
-          { label: 'Create GRN', path: `/${r}/purchase/grns/new` },
-        ],
-      },
-      {
-        label: 'Invoices',
-        icon: Icons.purchase,
-        children: [
-          { label: 'Invoice List', path: `/${r}/purchase/invoices` },
-          { label: 'Record Invoice', path: `/${r}/purchase/invoices/new` },
-        ],
-      },
+      { label: 'Indents', path: `/${r}/purchase/indents`, icon: Icons.purchase },
+      { label: 'RFQs', path: `/${r}/purchase/rfqs`, icon: Icons.purchase },
+      { label: 'Purchase Orders', path: `/${r}/purchase/purchase-orders`, icon: Icons.purchase },
+      { label: 'GRNs', path: `/${r}/purchase/grns`, icon: Icons.purchase },
+      { label: 'Invoices', path: `/${r}/purchase/invoices`, icon: Icons.purchase },
     ],
   }
+
 
   // ── INVENTORY MODULE ──
   const inventory = {
     moduleLabel: 'Inventory',
     modulePath: `/${r}/inventory`,
     items: [
-      { label: 'Dashboard', path: `/${r}/inventory/dashboard`, icon: Icons.dashboard },
       { label: 'Stock List', path: `/${r}/inventory/stock`, icon: Icons.inventory },
       { label: 'Stock Ledger', path: `/${r}/inventory/ledger`, icon: Icons.inventory },
       { label: 'Warehouses', path: `/${r}/inventory/warehouses`, icon: Icons.inventory },
@@ -500,17 +453,12 @@ const buildNavModules = (role, hrMe) => {
 
   const finance = buildFinanceNav(r)
 
-  // ── HR & PEOPLE (V1) — menu filtered by the person's HR role, like Finance ──
-  const hrItems = hrMe ? buildHrNav(hrNavState(hrMe, r)) : []
-  const hrPeople = { moduleLabel: 'HR & People', modulePath: `/${r}/hr`, items: hrItems }
-
   // Build the modules array based on role
   const modules = [
     salesAndMarketing,
     logistics,
     customerSupport,
     finance,
-    hrPeople,
     vendors,
     engineering,
     purchase,
@@ -522,8 +470,8 @@ const buildNavModules = (role, hrMe) => {
 
   // Manager-only modules
   if (role === 'manager') {
-    modules.splice(6, 0, projects) // after Vendors (HR & People sits before Vendors)
-    modules.splice(7, 0, mrp) // after Projects
+    modules.splice(5, 0, projects) // Insert after engineering
+    modules.splice(6, 0, mrp) // Insert after projects
   }
 
   return modules
@@ -579,17 +527,7 @@ export default function Sidebar({ role = 'employee' }) {
     return () => { alive = false }
   }, [])
 
-  // HR & People: every ERP login has at least self-service HR; the menu waits for the HR role
-  const [hrMe, setHrMe] = useState(null)
-  useEffect(() => {
-    let alive = true
-    loadHrMe().then(me => { if (alive) setHrMe(me) }).catch(() => {})
-    return () => { alive = false }
-  }, [])
-
-  const navModules = buildNavModules(role, hrMe)
-    .filter(m => hasFinance || m.moduleLabel !== 'Finance & Accounts')
-    .filter(m => m.items.length > 0)
+  const navModules = buildNavModules(role).filter(m => hasFinance || m.moduleLabel !== 'Finance & Accounts')
 
   const isPathMatch = (currentPath, targetPath) => {
     if (!targetPath) return false
@@ -628,7 +566,7 @@ export default function Sidebar({ role = 'employee' }) {
         return { [activeModule.moduleLabel]: true }
       })
     }
-  }, [location.pathname, hrMe])   // hrMe: the HR menu arrives a moment after the first render
+  }, [location.pathname])
 
   // Auto-expand groups based on current route
   useEffect(() => {
@@ -650,7 +588,7 @@ export default function Sidebar({ role = 'employee' }) {
     if (changed) {
       setOpenGroups(newOpenGroups)
     }
-  }, [location.pathname, hrMe])   // hrMe: the HR menu arrives a moment after the first render
+  }, [location.pathname])
 
   const handleLogout = async () => {
     await logout()
@@ -729,7 +667,6 @@ export default function Sidebar({ role = 'employee' }) {
                   <NavLink
                     key={child.path}
                     to={child.path}
-                    end={item.children.some(o => o !== child && o.path.startsWith(child.path + '/'))}
                     style={({ isActive }) => ({
                       display: 'flex', alignItems: 'center', gap: 8,
                       padding: '7px 10px 7px 36px',
@@ -740,8 +677,7 @@ export default function Sidebar({ role = 'employee' }) {
                       background: isActive ? 'rgba(147,197,253,0.10)' : 'transparent',
                       transition: 'all 0.15s', position: 'relative',
                     })}
-                    onMouseEnter={e => { preloadPath(child.path); e.currentTarget.style.color = 'rgba(255,255,255,0.75)'; e.currentTarget.style.background = 'rgba(255,255,255,0.05)' }}
-                    onFocus={() => preloadPath(child.path)}
+                    onMouseEnter={e => { e.currentTarget.style.color = 'rgba(255,255,255,0.75)'; e.currentTarget.style.background = 'rgba(255,255,255,0.05)' }}
                     onMouseLeave={e => {
                       const active = location.pathname.startsWith(child.path)
                       e.currentTarget.style.color = active ? '#93c5fd' : 'rgba(255,255,255,0.40)'
@@ -764,7 +700,6 @@ export default function Sidebar({ role = 'employee' }) {
       <NavLink
         key={item.label}
         to={item.path}
-        end={!!item.exact}
         title={collapsed ? item.label : undefined}
         style={({ isActive }) => ({
           display: 'flex', alignItems: 'center', gap: 10,
@@ -777,8 +712,7 @@ export default function Sidebar({ role = 'employee' }) {
           transition: 'all 0.15s', fontSize: '0.82rem',
           fontWeight: isActive ? 600 : 400,
         })}
-        onFocus={() => preloadPath(item.path)}
-        onMouseEnter={e => { preloadPath(item.path); if (!e.currentTarget.getAttribute('aria-current')) { e.currentTarget.style.color = 'rgba(255,255,255,0.75)'; e.currentTarget.style.background = 'rgba(255,255,255,0.05)' } }}
+        onMouseEnter={e => { if (!e.currentTarget.getAttribute('aria-current')) { e.currentTarget.style.color = 'rgba(255,255,255,0.75)'; e.currentTarget.style.background = 'rgba(255,255,255,0.05)' } }}
         onMouseLeave={e => { if (!e.currentTarget.getAttribute('aria-current')) { e.currentTarget.style.color = 'rgba(255,255,255,0.45)'; e.currentTarget.style.background = 'transparent' } }}
       >
         {({ isActive }) => (
@@ -810,9 +744,6 @@ export default function Sidebar({ role = 'employee' }) {
       flexShrink: 0,
       borderRight: '1px solid rgba(255,255,255,0.05)',
     }}>
-
-      {/* Ctrl+K anywhere in the ERP: jump to any page of this menu */}
-      <ErpCommandPalette modules={navModules} />
 
       {/* Logo */}
       <div style={{
@@ -901,28 +832,8 @@ export default function Sidebar({ role = 'employee' }) {
         })}
       </nav>
 
-      {/* Security (two-step sign-in, password) + Logout */}
+      {/* Logout */}
       <div style={{ padding: '8px 8px 16px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-        <NavLink
-          to={`/${role === 'manager' ? 'manager' : 'employee'}/security`}
-          title={collapsed ? 'Security & sign-in' : undefined}
-          onMouseEnter={() => preloadPath(`/${role === 'manager' ? 'manager' : 'employee'}/security`)}
-          style={({ isActive }) => ({
-            display: 'flex', alignItems: 'center', gap: 10,
-            padding: collapsed ? '10px 0' : '9px 10px',
-            justifyContent: collapsed ? 'center' : 'flex-start',
-            borderRadius: 8, textDecoration: 'none', marginBottom: 2,
-            color: isActive ? '#fff' : 'rgba(255,255,255,0.35)',
-            background: isActive ? 'rgba(255,255,255,0.09)' : 'transparent',
-            fontSize: '0.82rem', transition: 'all 0.15s',
-          })}
-        >
-          <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8} style={{ flexShrink: 0 }}>
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M9 12l2 2 4-4" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          {!collapsed && <span>Security &amp; sign-in</span>}
-        </NavLink>
         <button
           onClick={handleLogout}
           title={collapsed ? 'Logout' : undefined}

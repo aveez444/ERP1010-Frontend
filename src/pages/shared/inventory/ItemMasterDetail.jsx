@@ -2,7 +2,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import api from '../../../api/axios'
-import { ModuleEyebrow, Page } from '../../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -207,8 +206,10 @@ export default function ItemMasterDetail({ role = 'employee' }) {
   }
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        * { box-sizing: border-box; }
         input:focus, select:focus, textarea:focus { outline:none; border-color:${ACCENT} !important; box-shadow:0 0 0 3px ${ACCENT}18 !important; }
         input, select, textarea { font-family:${FONT} !important; }
         .btn-primary:hover { background:#1a3f5c !important; }
@@ -216,6 +217,7 @@ export default function ItemMasterDetail({ role = 'employee' }) {
         .btn-success:hover { background:#15803d !important; }
       `}</style>
 
+      <div style={{ maxWidth: 1100, margin: '0 auto', padding: '24px 20px 60px' }}>
 
         {/* ── HEADER ── */}
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 18 }}>
@@ -229,9 +231,9 @@ export default function ItemMasterDetail({ role = 'employee' }) {
             </button>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>
+                <h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>
                   {item.item_code}
-                </h1></div>
+                </h1>
                 <StatusBadge active={item.is_active} />
                 <TypeBadge type={item.item_type} />
               </div>
@@ -447,6 +449,7 @@ export default function ItemMasterDetail({ role = 'employee' }) {
             </div>
           </div>
         )}
-    </Page>
+      </div>
+    </div>
   )
 }

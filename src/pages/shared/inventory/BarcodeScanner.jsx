@@ -2,8 +2,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
-import { Page, PageBanner } from '../../../components/erp/ErpUI'
-import { bannerBtn } from '../../../components/erp/erpTheme'
+import banner from '../../../assets/dashboard-banner.png'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -271,7 +270,7 @@ export default function BarcodeScanner({ role = 'employee' }) {
   }
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
       <style>{`
         input:focus, select:focus {
           border-color: ${PRIMARY} !important;
@@ -284,22 +283,55 @@ export default function BarcodeScanner({ role = 'employee' }) {
         }
       `}</style>
 
+      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '24px 20px 80px' }}>
         {/* ── BANNER ── */}
-        <PageBanner
-          eyebrow="Warehouse Operations"
-          title="Barcode Scanner & Labels"
-          subtitle="Scan barcodes to locate items & bins, generate printable thermal labels, and track inventory audits"
-          actions={<>
-            {activeTab === 'generate' && genResult && (
+        <div style={{
+          backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          borderRadius: 16,
+          padding: '28px 32px',
+          position: 'relative',
+          marginBottom: 24,
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'relative', zIndex: 2 }}>
+            <div>
+              <p style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1, color: 'rgba(255,255,255,.65)', margin: '0 0 6px', textTransform: 'uppercase' }}>
+                Warehouse Operations
+              </p>
+              <h1 style={{ color: '#fff', fontSize: 26, margin: 0, fontWeight: 700, letterSpacing: '-0.3px' }}>
+                Barcode Scanner & Labels
+              </h1>
+              <p style={{ color: 'rgba(255,255,255,.8)', fontSize: 14, margin: '6px 0 0' }}>
+                Scan barcodes to locate items & bins, generate printable thermal labels, and track inventory audits
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: 10 }}>
+              {activeTab === 'generate' && genResult && (
                 <button
                   onClick={handlePrint}
-                  style={bannerBtn}
+                  style={{
+                    background: '#fff',
+                    border: 'none',
+                    padding: '10px 22px',
+                    borderRadius: 9,
+                    fontWeight: 700,
+                    fontSize: 13.5,
+                    cursor: 'pointer',
+                    color: PRIMARY,
+                    fontFamily: FONT,
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                  }}
                 >
                   <Icon d={ic.print} size={15} color={PRIMARY} /> Print Labels
                 </button>
               )}
-          </>}
-        />
+            </div>
+          </div>
+        </div>
 
         {/* Navigation Tabs */}
         <div style={{ display: 'flex', gap: 8, borderBottom: `1.5px solid ${BORDER}`, marginBottom: 24 }}>
@@ -724,6 +756,7 @@ export default function BarcodeScanner({ role = 'employee' }) {
             )}
           </div>
         )}
-    </Page>
+      </div>
+    </div>
   )
 }

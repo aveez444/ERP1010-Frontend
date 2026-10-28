@@ -3,7 +3,6 @@ import { useEffect, useState, useCallback, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
 import Toast from "../../../components/Toast"
-import { ModuleEyebrow, Page } from '../../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -428,8 +427,9 @@ export default function VendorDetail({ role = 'shared' }) {
   const ratingValue = typeof vendor.rating === 'number' ? vendor.rating : parseFloat(vendor.rating) || 0
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh', paddingBottom: 60 }}>
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
         @keyframes spin { to { transform: rotate(360deg); } }
         @keyframes fadeUp { from { opacity:0; transform:translateY(10px) } to { opacity:1; transform:translateY(0) } }
       `}</style>
@@ -447,9 +447,9 @@ export default function VendorDetail({ role = 'shared' }) {
           </button>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: PRIMARY }}>
+              <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: PRIMARY }}>
                 {vendor.name}
-              </h1></div>
+              </h1>
               <span style={{ fontFamily: 'monospace', fontWeight: 700, fontSize: 13, background: '#eff6ff', color: PRIMARY, padding: '3px 8px', borderRadius: 6 }}>
                 {vendor.vendor_code}
               </span>
@@ -988,7 +988,7 @@ export default function VendorDetail({ role = 'shared' }) {
           </form>
         </ModalShell>
       )}
-    </Page>
+    </div>
   )
 }
 

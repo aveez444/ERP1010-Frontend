@@ -1,14 +1,9 @@
 import { useEffect, useState, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../api/axios'
-import { useServerList, useDebounced, usePageReset, fetchAllRows } from '../../api/useServerList'
-import ListPager from '../../components/ListPager'
 import Toast from '../../components/Toast'
+import banner from '../../assets/dashboard-banner.png'
 import { printQuotationReport } from '../../components/PrintQuotationReport'
-import { SkeletonRows } from '../../components/PageSkeleton'
-import { Page, PageBanner, StatGrid } from '../../components/erp/ErpUI'
-import { bannerBtn } from '../../components/erp/erpTheme'
-import { StatCard as ErpStatCard } from '../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const BORDER  = '#e2e8f0'
@@ -111,13 +106,40 @@ const STAT_ICONS = {
 }
 
 function StatCard({ label, value, highlight }) {
-  return <ErpStatCard label={label} value={value} tone={highlight ? 'bad' : undefined} icon={STAT_ICONS[label] && <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={STAT_ICONS[label]} /></svg>} />
+  const iconPath = STAT_ICONS[label]
+  return (
+    <div 
+    className="stat-card"
+    style={{
+      background: '#fff',
+      border: highlight ? '1.5px solid #fca5a5' : `1px solid ${BORDER}`,
+      borderRadius: 12, padding: '20px 22px',
+      display: 'flex', flexDirection: 'column', gap: 8,
+      boxShadow: '0 4px 20px rgba(0,0,0,.09)',
+        transition: 'transform .2s, box-shadow .2s',
+        cursor: 'pointer',
+    }}>
+      <p style={{ margin: 0, fontSize: 13, color: '#64748b', fontWeight: 500, display: 'flex', alignItems: 'center', gap: 7 }}>
+        {iconPath && (
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d={iconPath} />
+          </svg>
+        )}
+        {label}
+      </p>
+      <h2 style={{ margin: 0, fontSize: 32, fontWeight: 700, color: highlight ? '#dc2626' : PRIMARY, letterSpacing: '-0.5px' }}>
+        {value}
+      </h2>
+    </div>
+  )
 }
 
 // ─── Main ─────────────────────────────────────────────────────────────────────
 export default function Quotations() {
   const navigate = useNavigate()
+  const [quotations,     setQuotations]     = useState([])
   const [stats,          setStats]          = useState({ under_review: 0, approved: 0, rejected: 0, accepted: 0, negotiation: 0 })
+  const [loading,        setLoading]        = useState(true)
   const [isExternal,     setIsExternal]     = useState(false)
   const [toast,          setToast]          = useState(null)
   const [search,         setSearch]         = useState('')
@@ -128,34 +150,58 @@ export default function Quotations() {
   const [statusFilter,   setStatusFilter]   = useState('')
 
   const fetchData = useCallback(() => {
-    api.get('/quotations/dashboard_stats/')
-      .then(sRes => setStats(sRes.data || {}))
+    setLoading(true)
+    Promise.all([
+      api.get('/quotations/'),
+      api.get('/quotations/dashboard_stats/'),
+    ])
+      .then(([qRes, sRes]) => {
+        setQuotations(qRes.data?.results || qRes.data || [])
+        setStats(sRes.data || {})
+      })
       .catch(console.error)
+      .finally(() => setLoading(false))
   }, [])
 
   useEffect(() => { fetchData() }, [fetchData])
 
-  // The server filters by tab + filters, sorts (newest first) and pages; we only receive the rows on screen
-  const PAGE_SIZE = 25
-  const filters = {
-    visibility: isExternal ? 'EXTERNAL' : 'INTERNAL',
-    search: useDebounced(search.trim()),
-    location: useDebounced(locationFilter.trim()),
-    contact: useDebounced(contactFilter.trim()),
-    created_date: dateFilter,
-    [isExternal ? 'client_status' : 'review_status']: statusFilter,
-  }
-  const [page, setPage] = usePageReset(JSON.stringify(filters))
-  const { rows: filtered, count, loading: listLoading, fetching } =
-    useServerList('/quotations/', filters, { page, pageSize: PAGE_SIZE })
-  const allMatching = () => fetchAllRows('/quotations/', filters)
+  const byVisibility = quotations.filter(q =>
+    isExternal ? q.visibility === 'EXTERNAL' : q.visibility === 'INTERNAL'
+  )
 
-  const handlePrint = async () => {
-    printQuotationReport(await allMatching(), stats, isExternal)
+  const filtered = byVisibility
+    .filter(q => {
+      const customer    = cd(q)
+      const companyName = customer.company_name?.toLowerCase() || ''
+      const qNum        = q.quotation_number?.toLowerCase() || ''
+      const city        = customer.city?.toLowerCase() || ''
+      const state       = customer.state?.toLowerCase() || ''
+      const country     = customer.country?.toLowerCase() || ''
+      const poc         = customer.pocs?.find(p => p.is_primary) || customer.pocs?.[0] || {}
+      const phone       = poc.phone || customer.telephone_primary || ''
+
+      const matchSearch  = !search        || companyName.includes(search.toLowerCase()) || qNum.includes(search.toLowerCase())
+      const matchLoc     = !locationFilter|| city.includes(locationFilter.toLowerCase()) || state.includes(locationFilter.toLowerCase()) || country.includes(locationFilter.toLowerCase())
+      const matchContact = !contactFilter || phone.includes(contactFilter)
+      const matchDate    = !dateFilter    || q.created_at?.startsWith(dateFilter)
+      const matchStatus  = !statusFilter  || (isExternal ? q.client_status === statusFilter : q.review_status === statusFilter)
+      return matchSearch && matchLoc && matchContact && matchDate && matchStatus
+    })
+    // Add sorting by created_at descending (newest first)
+    .sort((a, b) => {
+      if (!a.created_at && !b.created_at) return 0
+      if (!a.created_at) return 1
+      if (!b.created_at) return -1
+      return new Date(b.created_at) - new Date(a.created_at)
+    })
+
+
+  const handlePrint = () => {
+    // Use the filtered quotations data and stats
+    printQuotationReport(filtered, stats, isExternal)
   }
 
-  const handleExport = async () => {
-    const filtered = await allMatching()
+  const handleExport = () => {
     const headers = ['Quotation No.', 'Date', 'Entity Name', 'Contact', 'Location', 'Amount', 'Remark', 'Status']
     const rows = filtered.map(q => {
       const customer = cd(q)
@@ -187,6 +233,13 @@ export default function Quotations() {
     let accepted = 0
     let rejected = 0
 
+    quotations.forEach(q => {
+      if (q.review_status === 'APPROVED') approved++
+      if (q.client_status === 'SENT') quoted++
+      if (q.client_status === 'UNDER_NEGOTIATION') negotiation++
+      if (q.client_status === 'ACCEPTED') accepted++
+      if (q.review_status === 'REJECTED' || q.client_status === 'REJECTED_BY_CLIENT') rejected++
+    })
 
     return {
       approved: stats.approved ?? approved,
@@ -195,7 +248,7 @@ export default function Quotations() {
       accepted: stats.accepted ?? accepted,
       rejected: stats.rejected ?? rejected,
     }
-  }, [stats])
+  }, [quotations, stats])
 
   const statCards = [
     { label: 'Team Approved Quotes', value: calculatedStats.approved, highlight: false },
@@ -209,8 +262,9 @@ export default function Quotations() {
   const isExternalCols = isExternal
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
         @keyframes spin { to { transform: rotate(360deg) } }
 
         .q-row { transition: background 0.15s; cursor: pointer; }
@@ -264,23 +318,23 @@ export default function Quotations() {
           background: ${PRIMARY} !important; color: #fff !important; border-color: ${PRIMARY} !important;
         }
 
-        .fin-root thead th {
+        thead th {
           background: ${PRIMARY}; color: #e2e8f0;
           font-size: 12px; font-weight: 600;
           text-transform: uppercase; letter-spacing: 0.04em;
           padding: 13px 16px; text-align: left;
           white-space: nowrap; border-right: 1px solid rgba(255,255,255,0.07);
         }
-        .fin-root thead th:first-child { border-radius: 8px 0 0 0; }
-        .fin-root thead th:last-child  { border-radius: 0 8px 0 0; border-right: none; }
+        thead th:first-child { border-radius: 8px 0 0 0; }
+        thead th:last-child  { border-radius: 0 8px 0 0; border-right: none; }
 
-        .fin-root tbody td {
+        tbody td {
           padding: 13px 16px; font-size: 13px; color: #374151;
           border-bottom: 1px solid #f1f5f9; white-space: nowrap;
           border-right: 1px solid #f5f7fa;
         }
-        .fin-root tbody td:last-child { border-right: none; }
-        .fin-root tbody tr:last-child td { border-bottom: none; }
+        tbody td:last-child { border-right: none; }
+        tbody tr:last-child td { border-bottom: none; }
 
         .toggle-track {
           width: 40px; height: 22px; border-radius: 11px;
@@ -306,20 +360,38 @@ export default function Quotations() {
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
 
       {/* ── BANNER ── */}
-      <PageBanner
-        title={<>Quotation ({count})</>}
-        actions={<>
+      <div style={{
+        backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
+        backgroundSize: 'cover', backgroundPosition: 'center',
+        borderRadius: 16, padding: '28px 32px 110px',
+        position: 'relative', marginBottom: 72,
+      }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'relative', zIndex: 2 }}>
+          <h1 style={{ color: '#fff', fontSize: 26, margin: 0, fontWeight: 700, letterSpacing: '-0.3px' }}>
+            Quotation ({filtered.length})
+          </h1>
           <button
             onClick={() => navigate('/employee/enquiries')}
-            style={bannerBtn}
+            style={{
+              background: '#fff', border: 'none',
+              padding: '11px 22px', borderRadius: 10,
+              fontWeight: 700, fontSize: 14, cursor: 'pointer',
+              color: PRIMARY, fontFamily: FONT,
+              boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+            }}
           >
             Create Quotation
           </button>
-        </>}
-      />
-      <StatGrid>
+        </div>
+
+        {/* STAT CARDS — 5 columns */}
+        <div style={{
+          display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 14,
+          position: 'absolute', bottom: -52, left: 32, right: 32,
+        }}>
           {statCards.map((s, i) => <StatCard key={i} {...s} />)}
-      </StatGrid>
+        </div>
+      </div>
 
       {/* ── TABLE CARD ── */}
       <div style={{
@@ -470,8 +542,15 @@ export default function Quotations() {
               </tr>
             </thead>
             <tbody>
-              {listLoading ? (
-                <SkeletonRows cols={9} />
+              {loading ? (
+                <tr>
+                  <td colSpan={9} style={{ padding: 48, textAlign: 'center', color: '#94a3b8' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                      <div style={{ width: 16, height: 16, border: '2px solid #e5e7eb', borderTopColor: PRIMARY, borderRadius: '50%', animation: 'spin .8s linear infinite' }} />
+                      Loading…
+                    </div>
+                  </td>
+                </tr>
               ) : filtered.length === 0 ? (
                 <tr>
                   <td colSpan={9} style={{ padding: 48, textAlign: 'center', color: '#94a3b8', fontSize: 13 }}>
@@ -508,12 +587,11 @@ export default function Quotations() {
             </tbody>
           </table>
         </div>
-        <ListPager page={page} pageSize={PAGE_SIZE} count={count} onPage={setPage} fetching={fetching} />
 
         {/* Bottom Right Navigation Footer */}
         <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', padding: '12px 18px', background: '#fafbfc', borderTop: '1px solid #e2e8f0' }}>
           <button
-            onClick={() => navigate(`/employee/quotation-data${isExternal ? '?tab=external' : ''}`)}
+            onClick={() => navigate(`/employee/quotation-data${isExternalTab ? '?tab=external' : ''}`)}
             style={{
               background: 'none',
               border: 'none',
@@ -531,6 +609,6 @@ export default function Quotations() {
           </button>
         </div>
       </div>
-    </Page>
+    </div>
   )
 }

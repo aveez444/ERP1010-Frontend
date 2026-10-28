@@ -1,11 +1,10 @@
 // pages/shared/finance/CommandPalette.jsx — Ctrl+K on any Finance page: jump to a page, start a voucher, find a voucher or ledger, or ask the books.
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Outlet, useNavigate } from 'react-router-dom'
 import { financeApi } from './financeApi'
 import { VOUCHER_TYPES, fmtAmt, fmtDate } from './financeCore'
 import { buildFinanceNav } from './financeNav'
-import PageSkeleton from '../../../components/PageSkeleton'
 
 const INK = '#0f172a'
 const MUTED = '#64748b'
@@ -23,9 +22,7 @@ function flatten(nav) {
 export function FinanceShell({ role }) {
   return (
     <>
-      <Suspense fallback={<PageSkeleton />}>
-        <Outlet />
-      </Suspense>
+      <Outlet />
       <CommandPalette role={role} />
     </>
   )

@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import api from '../../api/axios'
-import { ModuleEyebrow } from '../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT  = '#1e88e5'
@@ -405,6 +404,8 @@ export default function CustomerDetail({ basePath = '/employee/customers' }) {
   return (
     <>
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        * { box-sizing:border-box; }
         @keyframes fadeIn  { from{opacity:0} to{opacity:1} }
         @keyframes slideUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:none} }
         @keyframes spin    { to{transform:rotate(360deg)} }
@@ -420,7 +421,7 @@ export default function CustomerDetail({ basePath = '/employee/customers' }) {
             <button onClick={() => navigate(-1)} style={{ width:34, height:34, borderRadius:8, border:'1.5px solid #e5e7eb', background:'#fff', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}>
               <Icon d={ic.arrowLeft} size={16} color="#6b7280" />
             </button>
-            <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin:0, fontSize:22, fontWeight:700, color:PRIMARY }}>Customer Detail</h1></div>
+            <h1 style={{ margin:0, fontSize:22, fontWeight:700, color:PRIMARY }}>Customer Detail</h1>
           </div>
           <button onClick={() => setEditOpen(true)} style={{ display:'flex', alignItems:'center', gap:7, padding:'9px 18px', borderRadius:9, border:`1.5px solid ${PRIMARY}`, background:'#fff', color:PRIMARY, fontSize:13.5, fontWeight:600, cursor:'pointer', fontFamily:FONT }}>
             {/* <Icon d={ic.edit} size={14} color={PRIMARY} /> Edit Details */}

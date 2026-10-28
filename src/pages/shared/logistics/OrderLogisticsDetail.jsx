@@ -2,7 +2,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import api from '../../../api/axios'
-import { ModuleEyebrow, Page } from '../../../components/erp/ErpUI'
 
 const PRIMARY = "#122C41"
 const ACCENT = "#1a7fd4"
@@ -364,7 +363,7 @@ export default function OrderLogisticsDetail({ role = 'employee' }) {
   const currency = order.currency || 'INR'
   
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, background: "#f8fafc", minHeight: "100vh" }}>
       <style>{`
         @keyframes spin { to { transform: rotate(360deg); } }
         @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
@@ -394,9 +393,9 @@ export default function OrderLogisticsDetail({ role = 'employee' }) {
           
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 16 }}>
             <div>
-              <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: "#fff" }}>
+              <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: "#fff" }}>
                 {order.number}
-              </h1></div>
+              </h1>
               <p style={{ margin: "4px 0 0", color: "rgba(255,255,255,0.7)", fontSize: 14 }}>
                 {customer.name} • OA: {oa.number || '—'} • PO: {oa.billing_address?.po_number || '—'}
               </p>
@@ -727,6 +726,6 @@ export default function OrderLogisticsDetail({ role = 'employee' }) {
           </div>
         )}
       </div>
-    </Page>
+    </div>
   )
 }

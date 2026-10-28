@@ -4,7 +4,6 @@ import api from '../../api/axios'
 import AddProductsModal from '../../components/modals/AddProductsModal'
 import { printOADetail } from '../../components/PrintOADetail'
 import OAPDFPanel from '../../components/OAPDFPanel'
-import { ModuleEyebrow, Page } from '../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT  = '#1e88e5'
@@ -1370,8 +1369,10 @@ useEffect(() => {
   const isConverted = oaStatus === 'CONVERTED'
 
   return (
-    <Page>
+    <div style={{ fontFamily:FONT, width:'100%', minHeight:'100vh', background:'#f8f9fb', padding:'0 0 48px' }}>
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        * { box-sizing:border-box; }
         @keyframes spin { to{transform:rotate(360deg)} }
         input:focus,select:focus,textarea:focus { outline:none; border-color:${PRIMARY}!important; box-shadow:0 0 0 3px rgba(18,44,65,0.08)!important; }
         input,select,textarea { font-family:${FONT}!important; }
@@ -1393,7 +1394,7 @@ useEffect(() => {
           <button onClick={() => navigate(-1)} style={{ width:34, height:34, borderRadius:8, border:'1.5px solid #e2e8f0', background:'#fff', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}>
             <Icon d={ic.arrowLeft} size={15} color="#64748b" />
           </button>
-          <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin:0, fontSize:18, fontWeight:700, color:PRIMARY, letterSpacing:'-0.2px' }}>Order Acknowledgment</h1></div>
+          <h1 style={{ margin:0, fontSize:18, fontWeight:700, color:PRIMARY, letterSpacing:'-0.2px' }}>Order Acknowledgment</h1>
           {oaStatus && (
             <span style={{
               padding:'3px 10px', borderRadius:99, fontSize:11.5, fontWeight:700,
@@ -2174,7 +2175,7 @@ Actuals to the Customer.
         )}
 
       </div>
-    </Page>
+    </div>
   )
 }
 

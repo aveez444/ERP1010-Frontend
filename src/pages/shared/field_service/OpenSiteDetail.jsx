@@ -2,7 +2,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
-import { ModuleEyebrow, Page } from '../../../components/erp/ErpUI'
 import {
   PRIMARY,
   BORDER,
@@ -310,7 +309,7 @@ export default function OpenSiteDetail({ role = 'manager' }) {
   const regionConfig = REGION_COLORS[site.region] || { bg: '#f1f5f9', color: '#475569', label: site.region }
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh', padding: '24px 32px 60px', color: '#1e293b' }}>
       <style>{`
         .btn-outline {
           border: 1.5px solid ${BORDER};
@@ -467,7 +466,7 @@ export default function OpenSiteDetail({ role = 'manager' }) {
                     <path d="M19 12H5M12 19l-7-7 7-7" />
                   </svg>
                 </button>
-                <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{
+                <h1 style={{
                   fontSize: 26,
                   fontWeight: 800,
                   margin: 0,
@@ -476,7 +475,7 @@ export default function OpenSiteDetail({ role = 'manager' }) {
                   letterSpacing: '-0.02em',
                 }}>
                   {site.site_number}
-                </h1></div>
+                </h1>
 
                 {/* Status Badge */}
                 <span style={{
@@ -1916,6 +1915,6 @@ export default function OpenSiteDetail({ role = 'manager' }) {
         </div>
       )}
 
-    </Page>
+    </div>
   )
 }

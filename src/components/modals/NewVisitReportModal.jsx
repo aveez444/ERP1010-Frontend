@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react'
 import api from '../../api/axios'
 
-const FONT    = "'Inter', 'Segoe UI', sans-serif"
+const FONT    = 'Lato, sans-serif'
 const PRIMARY = '#122C41'
 const BORDER  = '#d1d5db'
 const LABEL   = '#6b7280'
@@ -149,7 +149,8 @@ export default function NewVisitReportModal({ open, onClose, onSuccess }) {
   return (
     <>
       <style>{`
-                * { box-sizing: border-box; }
+        @import url('https://fonts.googleapis.com/css2?family=Lato:wght@400;600;700&display=swap');
+        * { box-sizing: border-box; }
         .vr-modal-input:focus { border-color: ${ACCENT} !important; }
         .vr-modal-input:focus + .vr-field-label { color: ${ACCENT} !important; }
         .vr-modal-overlay { animation: vrFadeIn .15s ease; }

@@ -14,7 +14,6 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import api from '../../../api/axios'
-import { ModuleEyebrow, Page } from '../../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT  = '#1e88e5'
@@ -107,14 +106,16 @@ export default function MyTasks() {
   const remainingQty = (t) => Math.max(0, Number(t.planned_qty) - Number(t.completed_qty))
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        * { box-sizing: border-box; }
         @keyframes spin { to { transform: rotate(360deg); } }
       `}</style>
 
       <div style={{ maxWidth: 720, margin: '0 auto', padding: '24px 20px 60px' }}>
         <div style={{ marginBottom: 18 }}>
-          <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>My Tasks</h1></div>
+          <h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>My Tasks</h1>
           <p style={{ margin: '4px 0 0', fontSize: 13, color: '#6b7280' }}>Open work at your assigned work center, in order.</p>
         </div>
 
@@ -204,6 +205,6 @@ export default function MyTasks() {
           </div>
         )}
       </div>
-    </Page>
+    </div>
   )
 }

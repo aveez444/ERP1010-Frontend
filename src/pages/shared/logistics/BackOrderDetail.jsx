@@ -2,7 +2,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import api from '../../../api/axios'
-import { ModuleEyebrow, Page } from '../../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT  = '#1e88e5'
@@ -269,8 +268,10 @@ export default function BackOrderDetail({ role = 'manager' }) {
   }
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, color: TEXT }}>
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        * { box-sizing: border-box; }
         @keyframes spin { to { transform: rotate(360deg); } }
         @keyframes fadeUp { from { opacity:0; transform:translateY(10px) } to { opacity:1; transform:translateY(0) } }
       `}</style>
@@ -298,7 +299,7 @@ export default function BackOrderDetail({ role = 'manager' }) {
             <Icon d={ic.arrowLeft} color="#6b7280" />
           </button>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: PRIMARY }}>{bo.back_order_number}</h1></div>
+            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: PRIMARY }}>{bo.back_order_number}</h1>
             <StatusBadge status={bo.status} map={BO_STATUS} />
             <StatusBadge status={bo.invoice_status} map={INVOICE_STATUS} />
           </div>
@@ -746,6 +747,6 @@ export default function BackOrderDetail({ role = 'manager' }) {
           saving={cancelling}
         />
       )}
-    </Page>
+    </div>
   )
 }

@@ -2,9 +2,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
-import { Page, PageBanner, StatGrid } from '../../../components/erp/ErpUI'
-import { bannerBtn } from '../../../components/erp/erpTheme'
-import { StatCard as ErpStatCard } from '../../../components/erp/ErpUI'
+import banner from '../../../assets/dashboard-banner.png'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -45,7 +43,39 @@ const DISPOSITION_MAP = {
 }
 
 function StatCard({ label, value, icon, color = PRIMARY }) {
-  return <ErpStatCard label={label} value={value} tone={color === '#dc2626' ? 'bad' : undefined} icon={icon && <Icon d={icon} size={16} color={color} />} />
+  return (
+    <div
+      style={{
+        background: '#fff',
+        border: `1px solid ${BORDER}`,
+        borderRadius: 12,
+        padding: '18px 20px',
+        boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+      }}
+    >
+      <div>
+        <p style={{ margin: 0, fontSize: 12, color: '#64748b', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.04em' }}>{label}</p>
+        <h2 style={{ margin: '6px 0 0', fontSize: 26, fontWeight: 700, color: color === '#dc2626' ? '#dc2626' : PRIMARY, letterSpacing: '-0.5px' }}>{value}</h2>
+      </div>
+      <div
+        style={{
+          width: 42,
+          height: 42,
+          borderRadius: 10,
+          background: `${color}14`,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexShrink: 0,
+        }}
+      >
+        <Icon d={icon} size={20} color={color} />
+      </div>
+    </div>
+  )
 }
 
 export default function NCRList({ role = 'employee' }) {
@@ -122,28 +152,71 @@ export default function NCRList({ role = 'employee' }) {
   const hasActiveFilters = Boolean(statusFilter || dispFilter || search || dateFrom || dateTo)
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
+      <div style={{ maxWidth: 1320, margin: '0 auto', padding: '24px 20px 60px' }}>
 
         {/* ── BANNER ── */}
-        <PageBanner
-          eyebrow="Quality Control & CAPA"
-          title="Non-Conformance Reports (NCR)"
-          subtitle="Tracking defect issues, root cause analysis, CAPA, and manager disposition resolutions"
-          actions={<>
-            <button
+        <div style={{
+          backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          borderRadius: 16,
+          padding: '28px 32px 105px',
+          position: 'relative',
+          marginBottom: 72,
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'relative', zIndex: 2 }}>
+            <div>
+              <p style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1, color: 'rgba(255,255,255,.65)', margin: '0 0 6px', textTransform: 'uppercase' }}>
+                Quality Control & CAPA
+              </p>
+              <h1 style={{ color: '#fff', fontSize: 26, margin: 0, fontWeight: 700, letterSpacing: '-0.3px' }}>
+                Non-Conformance Reports (NCR)
+              </h1>
+              <p style={{ color: 'rgba(255,255,255,.8)', fontSize: 14, margin: '6px 0 0' }}>
+                Tracking defect issues, root cause analysis, CAPA, and manager disposition resolutions
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button
                 onClick={() => navigate(`/${role}/qc/inspections`)}
-                style={bannerBtn}
+                style={{
+                  background: '#fff',
+                  border: 'none',
+                  padding: '10px 22px',
+                  borderRadius: 9,
+                  fontWeight: 700,
+                  fontSize: 13.5,
+                  cursor: 'pointer',
+                  color: PRIMARY,
+                  fontFamily: FONT,
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                }}
               >
                 <Icon d={ic.checkCircle} size={15} color={PRIMARY} /> QC Inspections
               </button>
-          </>}
-        />
-        <StatGrid>
+            </div>
+          </div>
+
+          {/* ── STAT CARDS ── */}
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(4, 1fr)',
+            gap: 16,
+            position: 'absolute',
+            bottom: -50,
+            left: 32,
+            right: 32,
+          }}>
             <StatCard label="Total NCRs" value={totalCount} icon={ic.alertCircle} color={PRIMARY} />
             <StatCard label="Active Open" value={openCount} icon={ic.alertTriangle} color="#dc2626" />
             <StatCard label="Under Review" value={underReviewCount} icon={ic.clock} color="#f0a500" />
             <StatCard label="Resolved / Closed" value={closedCount} icon={ic.checkCircle} color="#0fc878" />
-        </StatGrid>
+          </div>
+        </div>
 
       {/* ── FILTERS BAR ── */}
       <div
@@ -445,6 +518,7 @@ export default function NCRList({ role = 'employee' }) {
           </div>
         )}
       </div>
-  </Page>
+    </div>
+  </div>
   )
 }

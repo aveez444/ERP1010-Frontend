@@ -2,7 +2,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import api from '../../../api/axios'
-import { ModuleEyebrow, Page } from '../../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -225,23 +224,26 @@ export default function BOMDetail({ role = 'employee' }) {
   )
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        * { box-sizing: border-box; }
         @keyframes spin { to { transform: rotate(360deg); } }
         input:focus, select:focus, textarea:focus { outline:none; border-color:${ACCENT} !important; box-shadow:0 0 0 3px ${ACCENT}18 !important; }
         .btn-primary:hover { background:#1a3f5c !important; }
         .btn-outline:hover { background:#f1f5f9 !important; }
         .row-hover { transition: background 0.15s; }
         .row-hover:hover { background: #f8fafc; }
-        .fin-root thead th { background:${PRIMARY}; color:#e2e8f0; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; padding:10px 14px; text-align:left; }
-        .fin-root thead th:first-child { border-radius:8px 0 0 0; }
-        .fin-root thead th:last-child { border-radius:0 8px 0 0; }
-        .fin-root tbody td { padding:10px 14px; font-size:13px; color:#374151; border-bottom:1px solid #f1f5f9; }
-        .fin-root tbody tr:last-child td { border-bottom:none; }
+        thead th { background:${PRIMARY}; color:#e2e8f0; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; padding:10px 14px; text-align:left; }
+        thead th:first-child { border-radius:8px 0 0 0; }
+        thead th:last-child { border-radius:0 8px 0 0; }
+        tbody td { padding:10px 14px; font-size:13px; color:#374151; border-bottom:1px solid #f1f5f9; }
+        tbody tr:last-child td { border-bottom:none; }
         .tree-row { transition: all .15s; }
         .tree-row:hover { background:#f8fafc; }
       `}</style>
 
+      <div style={{ maxWidth: 1320, margin: '0 auto', padding: '24px 20px 60px' }}>
 
         {/* HEADER */}
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 18 }}>
@@ -255,9 +257,9 @@ export default function BOMDetail({ role = 'employee' }) {
             </button>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>
+                <h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>
                   {bom.bom_number}
-                </h1></div>
+                </h1>
                 <StatusBadge status={bom.status} />
                 {bom.is_active && <span style={{ fontSize: 11, color: '#16a34a', fontWeight: 600 }}>● ACTIVE</span>}
               </div>
@@ -425,6 +427,7 @@ export default function BOMDetail({ role = 'employee' }) {
             )}
           </div>
         )}
+      </div>
 
       {/* MODALS */}
       {lineModalOpen && (
@@ -470,7 +473,7 @@ export default function BOMDetail({ role = 'employee' }) {
           onCreated={() => { setShowRevisionModal(false); loadBom() }}
         />
       )}
-    </Page>
+    </div>
   )
 }
 

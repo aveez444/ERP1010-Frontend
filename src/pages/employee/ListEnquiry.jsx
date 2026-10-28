@@ -1,12 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useServerList, useDebounced, fetchAllRows } from '../../api/useServerList'
+import api from '../../api/axios'
 import NewEnquiryModal from '../../components/modals/NewEnquiryModal'
 import Toast from '../../components/Toast'
 import { printEnquiryReport } from '../../components/PrintEnquiryReport'
 import { exportToPDF } from '../../components/ExportToPDF'
-import { SkeletonRows } from '../../components/PageSkeleton'
-import { Page, PageBanner } from '../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT  = '#1e88e5'
@@ -63,6 +61,8 @@ const PAGE_SIZE = 15
 
 export default function ListEnquiry({ basePath = '/employee/enquiries' }) {
   const navigate = useNavigate()
+  const [enquiries, setEnquiries] = useState([])
+  const [loading, setLoading]     = useState(true)
   const [search, setSearch]       = useState('')
   const [location, setLocation]   = useState('')
   const [date, setDate]           = useState('')
@@ -71,15 +71,15 @@ export default function ListEnquiry({ basePath = '/employee/enquiries' }) {
   const [modalOpen, setModalOpen] = useState(false)
   const [toast, setToast]         = useState(null)
 
-  // The server filters, sorts (newest first) and pages; we only receive the rows on screen
-  const filters = {
-    search: useDebounced(search.trim()),
-    location: useDebounced(location.trim()),
-    enquiry_date: date,
-    status: activeFilters,
-  }
-  const { rows: paginated, count, loading, fetching, reload: fetchEnquiries } =
-    useServerList('/enquiries/', filters, { page, pageSize: PAGE_SIZE })
+  const fetchEnquiries = useCallback(() => {
+    setLoading(true)
+    api.get('/enquiries/')
+      .then(r => setEnquiries(r.data?.results || r.data || []))
+      .catch(console.error)
+      .finally(() => setLoading(false))
+  }, [])
+
+  useEffect(() => { fetchEnquiries() }, [fetchEnquiries])
 
   const toggleFilter = (status) => {
     setActiveFilters(prev =>
@@ -88,12 +88,29 @@ export default function ListEnquiry({ basePath = '/employee/enquiries' }) {
     setPage(1)
   }
 
-  const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE))
-  // Print / export use every matching row, fetched only when the button is pressed
-  const allMatching = () => fetchAllRows('/enquiries/', filters)
+  const filtered = enquiries
+    .filter(e => {
+      const name = e.customer_detail?.company_name?.toLowerCase() || ''
+      const num = e.enquiry_number?.toLowerCase() || ''
+      const loc = [e.customer_detail?.city, e.customer_detail?.state, e.customer_detail?.country].filter(Boolean).join(' ').toLowerCase()
+      const matchSearch = !search || name.includes(search.toLowerCase()) || num.includes(search.toLowerCase())
+      const matchLocation = !location || loc.includes(location.toLowerCase())
+      const matchDate = !date || e.enquiry_date === date
+      const matchStatus = activeFilters.length === 0 || activeFilters.includes(e.status)
+      return matchSearch && matchLocation && matchDate && matchStatus
+    })
+    // Sort by created_at descending (newest first)
+    .sort((a, b) => {
+      if (!a.created_at && !b.created_at) return 0
+      if (!a.created_at) return 1
+      if (!b.created_at) return -1
+      return new Date(b.created_at) - new Date(a.created_at)
+    })
 
-  const handleExport = async () => {
-    const filtered = await allMatching()
+  const totalPages = Math.ceil(filtered.length / PAGE_SIZE)
+  const paginated  = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+
+  const handleExport = () => {
     const headers = ['Enquiry Number','Date','Target Date','Entity Name','Prospective Value','Sales Rep','Phone','Enq. Type','Location','Status']
     const rows = filtered.map(e => [
       e.enquiry_number, e.enquiry_date, e.target_submission_date,
@@ -111,17 +128,19 @@ export default function ListEnquiry({ basePath = '/employee/enquiries' }) {
     a.download = 'enquiries.csv'; a.click()
   }
 
-  const handlePrint = async () => {
-  printEnquiryReport(await allMatching(), null) // Pass null for stats since ListEnquiry doesn't have stats
+  const handlePrint = () => {
+  printEnquiryReport(filtered, null) // Pass null for stats since ListEnquiry doesn't have stats
 }
 
-const handlePDFDownload = async () => {
-  exportToPDF(await allMatching(), null) // Pass null for stats since ListEnquiry doesn't have stats
+const handlePDFDownload = () => {
+  exportToPDF(filtered, null) // Pass null for stats since ListEnquiry doesn't have stats
 }
 
   return (
-    <Page>
+    <div style={{ fontFamily:FONT, color:'#1a1a2e', minHeight:'100vh' }}>
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        * { box-sizing: border-box; }
         @keyframes spin { to { transform: rotate(360deg); } }
         @keyframes fadeUp { from { opacity:0; transform:translateY(10px) } to { opacity:1; transform:translateY(0) } }
         .row-hover:hover { background: #f0f5ff !important; cursor: pointer; }
@@ -135,17 +154,20 @@ const handlePDFDownload = async () => {
 
       {/* Header */}
       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:24 }}>
-        <PageBanner
-          title={<>Enquiry Stats <span style={{ fontSize:15, fontWeight:500, color:'#6b7280', marginLeft:8 }}>({fmt(count)})</span></>}
-          actions={<>
-            <button
+        <div style={{ display:'flex', alignItems:'center', gap:14 }}>
+          <button
             onClick={() => navigate(-1)}
             style={{ width:36, height:36, borderRadius:9, border:'1.5px solid #e5e7eb', background:'#fff', display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer' }}
           >
             <Icon d={ic.arrowLeft} size={16} color="#6b7280" />
           </button>
-          </>}
-        />
+          <div>
+            <h1 style={{ margin:0, fontSize:22, fontWeight:700, color:PRIMARY }}>
+              Enquiry Stats
+              <span style={{ fontSize:15, fontWeight:500, color:'#6b7280', marginLeft:8 }}>({fmt(filtered.length)})</span>
+            </h1>
+          </div>
+        </div>
         <div style={{ display: 'flex', gap: 10 }}>
           {/* <button onClick={handlePrint} style={actionBtn}>
             <Icon d={ic.print} size={13} color="#475569" /> Print Report
@@ -256,7 +278,12 @@ const handlePDFDownload = async () => {
             </thead>
             <tbody>
               {loading ? (
-                <SkeletonRows cols={10} />
+                <tr><td colSpan={10} style={{ padding:44, textAlign:'center', color:'#94a3b8' }}>
+                  <div style={{ display:'flex', alignItems:'center', justifyContent:'center', gap:10 }}>
+                    <div style={{ width:18, height:18, border:'2px solid #e2e8f0', borderTopColor:PRIMARY, borderRadius:'50%', animation:'spin .8s linear infinite' }} />
+                    Loading enquiries…
+                  </div>
+                </td></tr>
               ) : paginated.length === 0 ? (
                 <tr><td colSpan={10} style={{ padding:44, textAlign:'center', color:'#94a3b8', fontSize:14 }}>
                   No enquiries match your filters.
@@ -288,7 +315,7 @@ const handlePDFDownload = async () => {
         {totalPages > 1 && (
           <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'14px 24px', borderTop:'1px solid #f1f5f9' }}>
             <span style={{ fontSize:13, color:'#6b7280', fontFamily:FONT }}>
-              Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, count)} of {count}{fetching ? ' · updating…' : ''}
+              Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filtered.length)} of {filtered.length}
             </span>
             <div style={{ display:'flex', gap:6 }}>
               <button
@@ -335,7 +362,7 @@ const handlePDFDownload = async () => {
           }}
         />
       )}
-    </Page>
+    </div>
   )
 }
 

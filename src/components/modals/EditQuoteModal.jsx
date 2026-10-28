@@ -3,16 +3,16 @@ import api from '../../api/axios'
 import AddProductsModal from "../../components/modals/AddProductsModal"
 import LiveExchangeRateWidget from '../LiveExchangeRateWidget'
 
-const FONT = "'Inter', 'Segoe UI', sans-serif"
+const FONT = 'Lato, sans-serif'
 const PRIMARY = '#122C41'
 
 // ─── Shared input styles ───────────────────────────────────────────────────────
-const inputStyle = { border: '1px solid #d1d5db', borderRadius: 6, padding: '11px 14px', fontSize: '13px', fontFamily: "'Inter', 'Segoe UI', sans-serif", color: '#232323', outline: 'none', background: '#fff', width: '100%', boxSizing: 'border-box' }
+const inputStyle = { border: '1px solid #d1d5db', borderRadius: 6, padding: '11px 14px', fontSize: '13px', fontFamily: 'Lato, sans-serif', color: '#232323', outline: 'none', background: '#fff', width: '100%', boxSizing: 'border-box' }
 const readonlyInput = { ...inputStyle, background: '#f9fafb', color: '#6b7280', cursor: 'default' }
 const selectStyle = { ...inputStyle, appearance: 'none', backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 12px center', paddingRight: 32, cursor: 'pointer' }
-const outlineBtn = { display: 'flex', alignItems: 'center', gap: 6, padding: '9px 22px', border: '1px solid #d1d5db', borderRadius: 7, background: '#fff', fontSize: '13px', fontWeight: 600, cursor: 'pointer', color: '#374151', fontFamily: "'Inter', 'Segoe UI', sans-serif" }
-const primaryBtn = { display: 'flex', alignItems: 'center', gap: 6, padding: '9px 22px', border: 'none', borderRadius: 7, background: '#122C41', fontSize: '13px', fontWeight: 600, cursor: 'pointer', color: '#fff', fontFamily: "'Inter', 'Segoe UI', sans-serif" }
-const tdS = { padding: '9px 10px', fontSize: '12px', fontFamily: "'Inter', 'Segoe UI', sans-serif", color: '#232323', whiteSpace: 'nowrap' }
+const outlineBtn = { display: 'flex', alignItems: 'center', gap: 6, padding: '9px 22px', border: '1px solid #d1d5db', borderRadius: 7, background: '#fff', fontSize: '13px', fontWeight: 600, cursor: 'pointer', color: '#374151', fontFamily: 'Lato, sans-serif' }
+const primaryBtn = { display: 'flex', alignItems: 'center', gap: 6, padding: '9px 22px', border: 'none', borderRadius: 7, background: '#122C41', fontSize: '13px', fontWeight: 600, cursor: 'pointer', color: '#fff', fontFamily: 'Lato, sans-serif' }
+const tdS = { padding: '9px 10px', fontSize: '12px', fontFamily: 'Lato, sans-serif', color: '#232323', whiteSpace: 'nowrap' }
 const dashedAddBtn = { display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: `1px dashed ${PRIMARY}`, borderRadius: 8, padding: '8px 16px', cursor: 'pointer', color: PRIMARY, fontSize: '12.5px', fontWeight: 500, fontFamily: FONT, width: 'fit-content' }
 const checkboxRow = { display: 'flex', alignItems: 'center', gap: 8, fontSize: '13px', color: '#374151', fontFamily: FONT, cursor: 'pointer' }
 
@@ -665,7 +665,7 @@ Actuals to the Customer.`
 function FL({ label, children }) {
   return (
     <div style={{ position: 'relative' }}>
-      <span style={{ position: 'absolute', top: -9, left: 10, background: '#fff', padding: '0 4px', fontSize: '11px', color: '#6b7280', fontFamily: "'Inter', 'Segoe UI', sans-serif", zIndex: 1, pointerEvents: 'none' }}>{label}</span>
+      <span style={{ position: 'absolute', top: -9, left: 10, background: '#fff', padding: '0 4px', fontSize: '11px', color: '#6b7280', fontFamily: 'Lato, sans-serif', zIndex: 1, pointerEvents: 'none' }}>{label}</span>
       {children}
     </div>
   )
@@ -674,7 +674,7 @@ function FL({ label, children }) {
 function FLgray({ label, children }) {
   return (
     <div style={{ position: 'relative' }}>
-      <span style={{ position: 'absolute', top: -9, left: 10, background: '#f9fafb', padding: '0 4px', fontSize: '11px', color: '#6b7280', fontFamily: "'Inter', 'Segoe UI', sans-serif", zIndex: 1, pointerEvents: 'none' }}>{label}</span>
+      <span style={{ position: 'absolute', top: -9, left: 10, background: '#f9fafb', padding: '0 4px', fontSize: '11px', color: '#6b7280', fontFamily: 'Lato, sans-serif', zIndex: 1, pointerEvents: 'none' }}>{label}</span>
       {children}
     </div>
   )
@@ -735,13 +735,13 @@ function StepIndicator({ step, onStepChange }) {
               border:`2px solid ${step>=s.n?'#122C41':'#d1d5db'}`, 
               display:'flex', alignItems:'center', justifyContent:'center', 
               color: step===s.n?'#fff':step>s.n?'#122C41':'#9ca3af', 
-              fontWeight:700, fontSize:'15px', fontFamily:"'Inter', 'Segoe UI', sans-serif",
+              fontWeight:700, fontSize:'15px', fontFamily:'Lato, sans-serif',
               transition: 'all 0.2s ease',
             }}>
               {step>s.n ? <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round"/></svg> : s.n}
             </div>
             <div style={{ textAlign:'center' }}>
-              {s.label.map(l=><div key={l} style={{ fontSize:'10px', fontWeight:700, color:step===s.n?'#122C41':'#9ca3af', fontFamily:"'Inter', 'Segoe UI', sans-serif", lineHeight:1.3 }}>{l}</div>)}
+              {s.label.map(l=><div key={l} style={{ fontSize:'10px', fontWeight:700, color:step===s.n?'#122C41':'#9ca3af', fontFamily:'Lato, sans-serif', lineHeight:1.3 }}>{l}</div>)}
             </div>
           </div>
           {i < steps.length-1 && <div style={{ width:100, height:2, background:step>s.n?'#122C41':'#d1d5db', margin:'0 6px', marginBottom:22 }} />}
@@ -1421,7 +1421,7 @@ ${billingAddress.city || shippingAddress.city || customerData.city || ''}${billi
     }
   }
 
-  const sectionTitle = { fontSize:'14px', fontWeight:700, color:'#122C41', fontFamily:"'Inter', 'Segoe UI', sans-serif", marginBottom:16 }
+  const sectionTitle = { fontSize:'14px', fontWeight:700, color:'#122C41', fontFamily:'Lato, sans-serif', marginBottom:16 }
 
   return (
     <>
@@ -1441,12 +1441,12 @@ ${billingAddress.city || shippingAddress.city || customerData.city || ''}${billi
         />
       )}
 
-      <div style={{ position:'fixed', top:'50%', left:'50%', transform:'translate(-50%,-50%)', background:'#fff', borderRadius:12, width:'92%', maxWidth:940, maxHeight:'92vh', display:'flex', flexDirection:'column', zIndex:1001, fontFamily:"'Inter', 'Segoe UI', sans-serif", boxShadow:'0 24px 80px rgba(0,0,0,0.2)' }}>
+      <div style={{ position:'fixed', top:'50%', left:'50%', transform:'translate(-50%,-50%)', background:'#fff', borderRadius:12, width:'92%', maxWidth:940, maxHeight:'92vh', display:'flex', flexDirection:'column', zIndex:1001, fontFamily:'Lato, sans-serif', boxShadow:'0 24px 80px rgba(0,0,0,0.2)' }}>
         {/* Header */}
         <div style={{ padding:'20px 28px 16px', borderBottom:'1px solid #f0f0f0', display:'flex', alignItems:'center', justifyContent:'space-between', flexShrink:0 }}>
           <div>
             <span style={{ fontWeight:700, fontSize:'18px', color:'#122C41' }}>Edit Quotation</span>
-            <span style={{ marginLeft:12, fontSize:'13px', color:'#6b7280', fontFamily:"'Inter', 'Segoe UI', sans-serif" }}>{quotation.quotation_number}</span>
+            <span style={{ marginLeft:12, fontSize:'13px', color:'#6b7280', fontFamily:'Lato, sans-serif' }}>{quotation.quotation_number}</span>
             {quotation.review_status === 'APPROVED' && (
               <span style={{ marginLeft:10, fontSize:'11px', background:'#FFF8E1', color:'#F59E0B', border:'1px solid #F59E0B44', borderRadius:20, padding:'2px 10px', fontWeight:600 }}>
                 ⚠ Editing approved quote — will reset to Under Review
@@ -1549,7 +1549,7 @@ ${billingAddress.city || shippingAddress.city || customerData.city || ''}${billi
                     ['files', 'Files'],
                     ['proposal_index', 'Proposal Index'],
                   ].map(([key,label]) => (
-                    <button key={key} onClick={()=>setActiveTab(key)} style={{ padding:'10px 16px', background:'none', border:'none', cursor:'pointer', fontFamily:"'Inter', 'Segoe UI', sans-serif", fontSize:'13px', fontWeight:activeTab===key?700:500, color:activeTab===key?'#122C41':'#6b7280', borderBottom:activeTab===key?'2px solid #122C41':'2px solid transparent', marginBottom:-1, whiteSpace:'nowrap' }}>
+                    <button key={key} onClick={()=>setActiveTab(key)} style={{ padding:'10px 16px', background:'none', border:'none', cursor:'pointer', fontFamily:'Lato, sans-serif', fontSize:'13px', fontWeight:activeTab===key?700:500, color:activeTab===key?'#122C41':'#6b7280', borderBottom:activeTab===key?'2px solid #122C41':'2px solid transparent', marginBottom:-1, whiteSpace:'nowrap' }}>
                       {label}
                     </button>
                   ))}
@@ -2582,7 +2582,7 @@ ${billingAddress.city || shippingAddress.city || customerData.city || ''}${billi
                           <thead>
                             <tr style={{ background:'#122C41' }}>
                               {['Job Code','Cust. Part No','Part No.','Description','HSN','Qty','Unit','Unit Price','Total','Tax Group',''].map(h=>(
-                                <th key={h} style={{ padding:'10px 10px', fontSize:'11px', fontWeight:700, color:'#fff', textAlign:'left', whiteSpace:'nowrap', fontFamily:"'Inter', 'Segoe UI', sans-serif" }}>{h}</th>
+                                <th key={h} style={{ padding:'10px 10px', fontSize:'11px', fontWeight:700, color:'#fff', textAlign:'left', whiteSpace:'nowrap', fontFamily:'Lato, sans-serif' }}>{h}</th>
                               ))}
                             </tr>
                           </thead>
@@ -2617,11 +2617,11 @@ ${billingAddress.city || shippingAddress.city || customerData.city || ''}${billi
                         </table>
                       </div>
                     ) : (
-                      <div style={{ border:'2px dashed #e5e7eb', borderRadius:8, padding:'36px', textAlign:'center', color:'#9ca3af', fontSize:'13px', fontFamily:"'Inter', 'Segoe UI', sans-serif" }}>No products yet. Click "Manage Products" to get started.</div>
+                      <div style={{ border:'2px dashed #e5e7eb', borderRadius:8, padding:'36px', textAlign:'center', color:'#9ca3af', fontSize:'13px', fontFamily:'Lato, sans-serif' }}>No products yet. Click "Manage Products" to get started.</div>
                     )}
                     {lineItems.length > 0 && (
                       <div style={{ textAlign:'center', padding:'12px', background:'#f9fafb', borderRadius:8, border:'1px solid #e5e7eb' }}>
-                        <span style={{ fontSize:'13px', fontWeight:600, color:'#122C41', fontFamily:"'Inter', 'Segoe UI', sans-serif" }}>
+                        <span style={{ fontSize:'13px', fontWeight:600, color:'#122C41', fontFamily:'Lato, sans-serif' }}>
                           Total Order Value — {currency} {formatINR(totalOrderValue)} : {numToWords(totalOrderValue)}
                         </span>
                       </div>
@@ -3003,12 +3003,12 @@ Actuals to the Customer.
                 {/* Follow Up tab */}
                 {activeTab === 'followup' && (
                 <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
-                  {followUps.length === 0 && <div style={{ color:'#9ca3af', fontSize:'13px', textAlign:'center', padding:'24px', fontFamily:"'Inter', 'Segoe UI', sans-serif" }}>No follow-ups added yet.</div>}
+                  {followUps.length === 0 && <div style={{ color:'#9ca3af', fontSize:'13px', textAlign:'center', padding:'24px', fontFamily:'Lato, sans-serif' }}>No follow-ups added yet.</div>}
                   {followUps.map((fu,i)=>(
                     <div key={i} style={{ border:'1px solid #e5e7eb', borderRadius:10, padding:'16px 18px' }}>
                       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:14 }}>
-                        <span style={{ fontSize:'13px', fontWeight:700, color:'#122C41', fontFamily:"'Inter', 'Segoe UI', sans-serif" }}>{i+1}{i===0?'st':i===1?'nd':i===2?'rd':'th'} Follow Up</span>
-                        <button onClick={()=>removeFU(i)} style={{ background:'none', border:'none', cursor:'pointer', color:'#ef4444', fontSize:'12px', fontWeight:600, fontFamily:"'Inter', 'Segoe UI', sans-serif" }}>Remove Follow-Up</button>
+                        <span style={{ fontSize:'13px', fontWeight:700, color:'#122C41', fontFamily:'Lato, sans-serif' }}>{i+1}{i===0?'st':i===1?'nd':i===2?'rd':'th'} Follow Up</span>
+                        <button onClick={()=>removeFU(i)} style={{ background:'none', border:'none', cursor:'pointer', color:'#ef4444', fontSize:'12px', fontWeight:600, fontFamily:'Lato, sans-serif' }}>Remove Follow-Up</button>
                       </div>
                       <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
                         <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
@@ -3025,7 +3025,7 @@ Actuals to the Customer.
                       </div>
                     </div>
                   ))}
-                  <button onClick={addFollowUp} style={{ display:'flex', alignItems:'center', gap:6, margin:'0 auto', background:'none', border:'1px dashed #122C41', borderRadius:8, padding:'9px 22px', cursor:'pointer', color:'#122C41', fontSize:'13px', fontWeight:600, fontFamily:"'Inter', 'Segoe UI', sans-serif" }}>
+                  <button onClick={addFollowUp} style={{ display:'flex', alignItems:'center', gap:6, margin:'0 auto', background:'none', border:'1px dashed #122C41', borderRadius:8, padding:'9px 22px', cursor:'pointer', color:'#122C41', fontSize:'13px', fontWeight:600, fontFamily:'Lato, sans-serif' }}>
                     <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                     Add Follow-Up
                   </button>
@@ -3038,7 +3038,7 @@ Actuals to the Customer.
                     {/* Existing attachments */}
                     {existingAttachments.length > 0 && (
                       <div>
-                        <div style={{ fontSize:'12px', fontWeight:600, color:'#6b7280', marginBottom:8, fontFamily:"'Inter', 'Segoe UI', sans-serif" }}>Existing Files ({existingAttachments.length})</div>
+                        <div style={{ fontSize:'12px', fontWeight:600, color:'#6b7280', marginBottom:8, fontFamily:'Lato, sans-serif' }}>Existing Files ({existingAttachments.length})</div>
                         <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(240px, 1fr))', gap:8, marginBottom:16 }}>
                           {existingAttachments.map((att,i) => {
                             const fname = att.file?.split('/').pop()||`File ${i+1}`
@@ -3048,8 +3048,8 @@ Actuals to the Customer.
                                 <div style={{ display:'flex', alignItems:'center', gap:8 }}>
                                   <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="#122C41" strokeWidth={2}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                                   <div>
-                                    <div style={{ fontSize:'12px', fontWeight:600, color:'#374151', fontFamily:"'Inter', 'Segoe UI', sans-serif" }}>{fname.length>20?fname.slice(0,20)+'…':fname}</div>
-                                    <div style={{ fontSize:'11px', color:'#9ca3af', fontFamily:"'Inter', 'Segoe UI', sans-serif" }}>{ext} File</div>
+                                    <div style={{ fontSize:'12px', fontWeight:600, color:'#374151', fontFamily:'Lato, sans-serif' }}>{fname.length>20?fname.slice(0,20)+'…':fname}</div>
+                                    <div style={{ fontSize:'11px', color:'#9ca3af', fontFamily:'Lato, sans-serif' }}>{ext} File</div>
                                   </div>
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -3073,8 +3073,8 @@ Actuals to the Customer.
                     )}
                     {/* New files */}
                     <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
-                      <span style={{ fontSize:'13px', fontWeight:600, color:'#122C41', fontFamily:"'Inter', 'Segoe UI', sans-serif" }}>Add New Files ({files.length})</span>
-                      <button onClick={()=>fileRef.current?.click()} style={{ display:'flex', alignItems:'center', gap:6, padding:'8px 16px', border:'1px solid #d1d5db', borderRadius:6, background:'#fff', fontSize:'13px', fontWeight:500, cursor:'pointer', color:'#374151', fontFamily:"'Inter', 'Segoe UI', sans-serif" }}>
+                      <span style={{ fontSize:'13px', fontWeight:600, color:'#122C41', fontFamily:'Lato, sans-serif' }}>Add New Files ({files.length})</span>
+                      <button onClick={()=>fileRef.current?.click()} style={{ display:'flex', alignItems:'center', gap:6, padding:'8px 16px', border:'1px solid #d1d5db', borderRadius:6, background:'#fff', fontSize:'13px', fontWeight:500, cursor:'pointer', color:'#374151', fontFamily:'Lato, sans-serif' }}>
                         <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66L9.41 17.41a2 2 0 0 1-2.83-2.83l8.49-8.49" strokeLinecap="round"/></svg>
                         Attach Files
                       </button>
@@ -3086,15 +3086,15 @@ Actuals to the Customer.
                         onChange={handleFileAdd} 
                       />
                     </div>
-                    {files.length === 0 && <div style={{ border:'2px dashed #e5e7eb', borderRadius:8, padding:'24px', textAlign:'center', color:'#9ca3af', fontSize:'13px', fontFamily:"'Inter', 'Segoe UI', sans-serif" }}>No new files added.</div>}
+                    {files.length === 0 && <div style={{ border:'2px dashed #e5e7eb', borderRadius:8, padding:'24px', textAlign:'center', color:'#9ca3af', fontSize:'13px', fontFamily:'Lato, sans-serif' }}>No new files added.</div>}
                     <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(240px, 1fr))', gap:10 }}>
                       {files.map((f,i)=>(
                         <div key={i} style={{ display:'flex', alignItems:'center', justifyContent:'space-between', border:'1px solid #e5e7eb', borderRadius:8, padding:'10px 14px', background:'#EEF3FF' }}>
                           <div style={{ display:'flex', alignItems:'center', gap:8 }}>
                             <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="#122C41" strokeWidth={2}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                             <div>
-                              <div style={{ fontSize:'12px', fontWeight:600, color:'#122C41', fontFamily:"'Inter', 'Segoe UI', sans-serif" }}>{f.name.length>20?f.name.slice(0,20)+'…':f.name}</div>
-                              <div style={{ fontSize:'11px', color:'#9ca3af', fontFamily:"'Inter', 'Segoe UI', sans-serif" }}>{(f.size/(1024*1024)).toFixed(1)} MB</div>
+                              <div style={{ fontSize:'12px', fontWeight:600, color:'#122C41', fontFamily:'Lato, sans-serif' }}>{f.name.length>20?f.name.slice(0,20)+'…':f.name}</div>
+                              <div style={{ fontSize:'11px', color:'#9ca3af', fontFamily:'Lato, sans-serif' }}>{(f.size/(1024*1024)).toFixed(1)} MB</div>
                             </div>
                           </div>
                           <button onClick={()=>removeFile(i)} style={{ background:'none', border:'none', cursor:'pointer', color:'#ef4444' }}>
@@ -3115,9 +3115,9 @@ Actuals to the Customer.
           <div>
             {step === 2 && grandTotal > 0 && (
               <div>
-                <div style={{ fontSize:'12px', color:'#6b7280', fontFamily:"'Inter', 'Segoe UI', sans-serif" }}>Quotation Amount :</div>
-                <div style={{ fontSize:'15px', fontWeight:700, color:'#122C41', fontFamily:"'Inter', 'Segoe UI', sans-serif" }}>{currency} {formatINR(grandTotal)}/-</div>
-                <div style={{ fontSize:'11px', color:'#6b7280', fontFamily:"'Inter', 'Segoe UI', sans-serif" }}>{numToWords(grandTotal)}</div>
+                <div style={{ fontSize:'12px', color:'#6b7280', fontFamily:'Lato, sans-serif' }}>Quotation Amount :</div>
+                <div style={{ fontSize:'15px', fontWeight:700, color:'#122C41', fontFamily:'Lato, sans-serif' }}>{currency} {formatINR(grandTotal)}/-</div>
+                <div style={{ fontSize:'11px', color:'#6b7280', fontFamily:'Lato, sans-serif' }}>{numToWords(grandTotal)}</div>
               </div>
             )}
           </div>

@@ -2,7 +2,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
-import { Page, PageBanner } from '../../../components/erp/ErpUI'
+import banner from '../../../assets/dashboard-banner.png'
 
 const PRIMARY = '#122C41'
 const BORDER  = '#e2e8f0'
@@ -166,8 +166,10 @@ export default function BackOrders({ role = 'manager' }) {
   const hasFilters = searchBO || searchOrder || dateFrom
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh', paddingBottom: 48 }}>
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        * { box-sizing: border-box; }
         
         .filter-input {
           border: 1.5px solid #e2e8f0;
@@ -298,7 +300,7 @@ export default function BackOrders({ role = 'manager' }) {
           font-weight: 600;
         }
 
-        .fin-root thead th {
+        thead th {
           background: ${PRIMARY};
           color: #e2e8f0;
           font-size: 12px;
@@ -310,17 +312,17 @@ export default function BackOrders({ role = 'manager' }) {
           border-bottom: none;
           white-space: nowrap;
         }
-        .fin-root thead th:first-child { border-radius: 8px 0 0 0; }
-        .fin-root thead th:last-child { border-radius: 0 8px 0 0; }
+        thead th:first-child { border-radius: 8px 0 0 0; }
+        thead th:last-child { border-radius: 0 8px 0 0; }
 
-        .fin-root tbody td {
+        tbody td {
           padding: 13px 16px;
           font-size: 13px;
           color: #374151;
           border-bottom: 1px solid #f1f5f9;
           white-space: nowrap;
         }
-        .fin-root tbody tr:last-child td { border-bottom: none; }
+        tbody tr:last-child td { border-bottom: none; }
         
         .row-hover { transition: background 0.15s; }
         .row-hover:hover { background: #f8fafc; cursor: pointer; }
@@ -330,11 +332,56 @@ export default function BackOrders({ role = 'manager' }) {
       `}</style>
 
       {/* BANNER SECTION */}
-      <PageBanner
-        eyebrow="Outbound Fulfilment"
-        title="Back Orders"
-        subtitle="All dispatch records — track status, quantities &amp; invoice state"
-      />
+      <div style={{
+        backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        borderRadius: 16,
+        padding: "28px 32px 40px",
+        position: "relative",
+        margin: "24px 32px 0",
+      }}>
+
+        <div style={{
+          display: "flex", justifyContent: "space-between", alignItems: "center",
+          position: "relative", zIndex: 2
+        }}>
+          <div>
+            <p style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1, color: "rgba(255,255,255,.6)", marginBottom: 6, textTransform: "uppercase" }}>
+              Outbound Fulfilment
+            </p>
+            <h1 style={{ color: "#fff", fontSize: 26, margin: 0, fontWeight: 700, letterSpacing: "-0.3px" }}>
+              Back Orders
+            </h1>
+            <p style={{ color: "rgba(255,255,255,.8)", fontSize: 13, marginTop: 6, marginBottom: 0 }}>
+              All dispatch records — track status, quantities &amp; invoice state
+            </p>
+          </div>
+          <button
+            onClick={() => navigate(`/${role}/logistics/pending-invoices`)}
+            style={{
+              background: "#fff",
+              border: "none",
+              padding: "11px 22px",
+              borderRadius: 10,
+              fontWeight: 700,
+              fontSize: 14,
+              cursor: "pointer",
+              color: PRIMARY,
+              fontFamily: FONT,
+              boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+              display: "flex",
+              alignItems: "center",
+              gap: 8
+            }}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M19 12H5M12 19l-7-7 7-7" />
+            </svg>
+            Pending Invoices
+          </button>
+        </div>
+      </div>
 
       {/* MAIN TABLE CARD */}
       <div style={{
@@ -513,6 +560,6 @@ export default function BackOrders({ role = 'manager' }) {
           </table>
         </div>
       </div>
-    </Page>
+    </div>
   )
 }

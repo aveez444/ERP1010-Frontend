@@ -3,7 +3,7 @@ import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
 import CreateProjectModal from '../../../components/modals/CreateProjectModal'
-import { Page, PageBanner, StatCard, StatGrid } from '../../../components/erp/ErpUI'
+import banner from '../../../assets/dashboard-banner.png'
 
 const PRIMARY = '#122C41'
 const ACCENT  = '#1e88e5'
@@ -45,6 +45,20 @@ const STAT_CARDS = [
   { label: 'On Hold', key: 'on_hold' },
   { label: 'Completed', key: 'completed' },
 ]
+
+function StatCard({ label, value }) {
+  return (
+    <div style={{
+      background: '#fff', border: `1px solid ${BORDER}`, borderRadius: 12, padding: '20px 22px',
+      display: 'flex', flexDirection: 'column', gap: 6, boxShadow: '0 1px 4px rgba(0,0,0,0.06)',
+    }}>
+      <p style={{ margin: 0, fontSize: 13, color: '#64748b', fontWeight: 500 }}>{label}</p>
+      <h2 style={{ margin: 0, fontSize: 32, fontWeight: 700, color: PRIMARY, letterSpacing: '-0.5px' }}>
+        {typeof value === 'number' ? fmt(value) : value}
+      </h2>
+    </div>
+  )
+}
 
 export default function ProjectList() {
   const navigate = useNavigate()
@@ -121,8 +135,10 @@ export default function ProjectList() {
   const handlePrint = () => window.print()
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        * { box-sizing: border-box; }
         @keyframes spin { to { transform: rotate(360deg); } }
 
         .filter-input {
@@ -166,15 +182,15 @@ export default function ProjectList() {
         .tag-chip button { background: none; border: none; cursor: pointer; color: #93c5fd; font-size: 14px; line-height: 1; padding: 0; display: flex; align-items: center; }
         .tag-chip button:hover { color: #2563eb; }
 
-        .fin-root thead th {
+        thead th {
           background: ${PRIMARY}; color: #e2e8f0; font-size: 12px; font-weight: 600; text-transform: uppercase;
           letter-spacing: 0.04em; padding: 13px 16px; text-align: left; white-space: nowrap;
         }
-        .fin-root thead th:first-child { border-radius: 8px 0 0 0; }
-        .fin-root thead th:last-child { border-radius: 0 8px 0 0; }
+        thead th:first-child { border-radius: 8px 0 0 0; }
+        thead th:last-child { border-radius: 0 8px 0 0; }
 
-        .fin-root tbody td { padding: 13px 16px; font-size: 13px; color: #374151; border-bottom: 1px solid #f1f5f9; white-space: nowrap; }
-        .fin-root tbody tr:last-child td { border-bottom: none; }
+        tbody td { padding: 13px 16px; font-size: 13px; color: #374151; border-bottom: 1px solid #f1f5f9; white-space: nowrap; }
+        tbody tr:last-child td { border-bottom: none; }
         .row-hover { transition: background 0.15s; }
         .row-hover:hover { background: #f8fafc; cursor: pointer; }
         .row-hover:hover td { border-color: #e2e8f0; }
@@ -182,22 +198,57 @@ export default function ProjectList() {
         @media print {
           .no-print { display: none !important; }
           .filter-input, .filter-label, .btn-primary, .btn-secondary, .btn-outline { display: none !important; }
-          .fin-root thead th { background: #122C41 !important; color: #fff !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+          thead th { background: #122C41 !important; color: #fff !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
           .row-hover:hover { background: transparent !important; cursor: default !important; }
           body { background: #fff !important; }
         }
       `}</style>
 
+      <div style={{ maxWidth: 1320, margin: '0 auto', padding: '0 20px 60px' }}>
 
         {/* BANNER */}
-        <PageBanner
-          eyebrow="Engineering &amp; Projects"
-          title="Project Management"
-          subtitle="Track every engineered order from kickoff to closure"
-        />
-        <StatGrid>
+        <div style={{
+          backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.86), rgba(11,30,45,0.55)), url(${banner})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          borderRadius: 16,
+          padding: '28px 32px 110px',
+          position: 'relative',
+          marginBottom: 72,
+          marginTop: 24,
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'relative', zIndex: 2 }}>
+            <div>
+              <p style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1, color: 'rgba(255,255,255,.6)', marginBottom: 6, textTransform: 'uppercase' }}>
+                Engineering &amp; Projects
+              </p>
+              <h1 style={{ color: '#fff', fontSize: 26, margin: 0, fontWeight: 700, letterSpacing: '-0.3px' }}>
+                Project Management
+              </h1>
+              <p style={{ color: 'rgba(255,255,255,.8)', fontSize: 14, marginTop: 6 }}>
+                Track every engineered order from kickoff to closure
+              </p>
+            </div>
+            <button
+              className="no-print"
+              onClick={() => setShowCreateModal(true)}
+              style={{
+                background: '#fff', border: 'none', padding: '11px 22px', borderRadius: 10, fontWeight: 700,
+                fontSize: 14, cursor: 'pointer', color: PRIMARY, fontFamily: FONT,
+                boxShadow: '0 2px 8px rgba(0,0,0,0.15)', display: 'flex', alignItems: 'center', gap: 8,
+              }}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              New Project
+            </button>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 16, position: 'absolute', bottom: -52, left: 32, right: 32, zIndex: 3 }}>
             {STAT_CARDS.map((card, i) => <StatCard key={i} label={card.label} value={stats[card.key]} />)}
-        </StatGrid>
+          </div>
+        </div>
 
         {/* MAIN TABLE CARD */}
         <div style={{ background: '#fff', border: `1px solid ${BORDER}`, borderRadius: 14, padding: '24px 24px 20px', boxShadow: '0 1px 6px rgba(0,0,0,0.05)' }}>
@@ -321,6 +372,7 @@ export default function ProjectList() {
             </table>
           </div>
         </div>
+      </div>
 
       {/* CREATE PROJECT MODAL */}
       {showCreateModal && (
@@ -336,6 +388,6 @@ export default function ProjectList() {
           }}
         />
       )}
-    </Page>
+    </div>
   )
 }

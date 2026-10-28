@@ -203,7 +203,7 @@ export const financeApi = {
 
   // Ask your books
   assistantHome: () => api.get('/finance/assistant/').then(r => r.data),
-  ask: (question, history, guide) => api.post('/finance/assistant/', { question, history, guide }).then(r => r.data),
+  ask: (question, history) => api.post('/finance/assistant/', { question, history }).then(r => r.data),
 
   // Guardian 2.0
   guardian: () => api.get('/finance/guardian/').then(r => r.data),

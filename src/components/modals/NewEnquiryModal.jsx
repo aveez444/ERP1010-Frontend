@@ -3,7 +3,7 @@ import api from '../../api/axios'
 import { getTodayStr, isEnquiryOverdue } from './DelayReasonModal'
 
 // ─── Design tokens ─────────────────────────────────────────────────────────────
-const FONT = "'Inter', 'Segoe UI', sans-serif"
+const FONT = 'Lato, sans-serif'
 const PRIMARY = '#122C41'
 const BORDER = '#d1d5db'
 const LABEL_COLOR = '#6b7280'

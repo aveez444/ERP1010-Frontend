@@ -1,7 +1,19 @@
 // pages/employee/DashboardProducts.jsx
 
 import { useEffect, useState } from "react";
-import { ChartEmpty, DonutRing, GradientBars, Legend, PURPLES, SERIES } from "../../components/charts";
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  PieChart,
+  Pie,
+  Cell,
+} from "recharts";
 import api from "../../api/axios";
 import {
   formatMoney,
@@ -12,26 +24,102 @@ import {
 const CHART_PRODUCT_LIMIT = 8;
 const CHART_LABEL_MAX_CHARS = 10;
 const MIX_PRODUCT_LIMIT = 5;
+const PIE_COLORS = [
+  "#6366F1",
+  "#F97316",
+  "#EC4899",
+  "#DB2777",
+  "#A855F7",
+  "#818CF8",
+];
 
+function ProductChartTooltip({ active, payload, label }) {
+  if (!active || !payload || !payload.length) return null;
+  const fullName = payload[0]?.payload?.fullName || label;
+  return (
+    <div className="ed-tooltip">
+      <div className="ed-tooltip-label">{fullName}</div>
+      {payload.map((entry) => (
+        <div
+          key={entry.dataKey}
+          className="ed-tooltip-value"
+          style={{ color: entry.color, fontSize: 13 }}
+        >
+          {entry.name}: {formatMoney(entry.value)}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function ProductMixDonut({ products }) {
-  // "Revenue by product line": confirmed business of the top products, the rest folded into "Others";
-  // the grey arc is business quoted but not yet confirmed.
   const source = products.slice(0, MIX_PRODUCT_LIMIT);
   const othersValue = products
     .slice(MIX_PRODUCT_LIMIT)
     .reduce((sum, p) => sum + (Number(p.confirmed_value) || 0), 0);
-  const items = [
-    ...source.map((p) => ({ label: p.product_name, value: Number(p.confirmed_value) || 0 })),
-    ...(othersValue > 0 ? [{ label: "Others", value: othersValue }] : []),
+
+  const pieData = [
+    ...source.map((p) => ({
+      name: p.product_name,
+      value: Number(p.confirmed_value) || 0,
+    })),
+    ...(othersValue > 0 ? [{ name: "Others", value: othersValue }] : []),
   ].filter((d) => d.value > 0);
-  const quoted = products.reduce((sum, p) => sum + (Number(p.quoted_value) || 0), 0);
-  const confirmed = items.reduce((sum, d) => sum + d.value, 0);
-  if (items.length === 0) return <ChartEmpty height={180} text="No confirmed business to break down yet." />;
+
+  const total = pieData.reduce((sum, d) => sum + d.value, 0);
+
+  if (pieData.length === 0) {
+    return (
+      <div className="ed-prod-mix">
+        <div className="ed-empty-sub" style={{ textAlign: "center", padding: "20px 0" }}>
+          No confirmed business to break down yet.
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <DonutRing items={items} colors={PURPLES} size={190} thickness={30} max={quoted > confirmed ? quoted : undefined}
-      remainingLabel="Quoted, not yet confirmed" centerValue={formatMoneyCompact(confirmed)}
-      centerSub={quoted > confirmed ? `of ${formatMoneyCompact(quoted)} quoted` : "Confirmed"} valueFormat={formatMoneyCompact} legendValues={false} />
+    <div className="ed-prod-mix">
+      <div className="ed-prod-mix-chart">
+        <PieChart width={170} height={170}>
+          <Pie
+            data={pieData}
+            cx={85}
+            cy={85}
+            innerRadius={58}
+            outerRadius={78}
+            paddingAngle={2}
+            cornerRadius={4}
+            dataKey="value"
+            strokeWidth={0}
+          >
+            {pieData.map((_, i) => (
+              <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
+            ))}
+          </Pie>
+          <Tooltip formatter={(val) => formatMoney(val)} />
+        </PieChart>
+        <div className="ed-prod-mix-total">
+          <strong>{formatMoneyCompact(total)}</strong>
+          <span>Confirmed</span>
+        </div>
+      </div>
+
+      <div className="ed-prod-mix-legend">
+        {pieData.map((d, i) => (
+          <div className="ed-prod-mix-legend-row" key={d.name}>
+            <span
+              className="ed-prod-mix-dot"
+              style={{ background: PIE_COLORS[i % PIE_COLORS.length] }}
+            />
+            <span className="ed-prod-mix-name" title={d.name}>{d.name}</span>
+            <span className="ed-prod-mix-pct">
+              {total ? Math.round((d.value / total) * 100) : 0}%
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -128,8 +216,9 @@ export default function DashboardProducts({ period, customStart, customEnd }) {
             <>
               <div className="ed-prod-chart-grid">
                 <div style={{ gridColumn: "1 / 2" }}>
-                  <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 4 }}><Legend items={[{ label: "Quoted", color: SERIES[1] }, { label: "Confirmed", color: SERIES[0] }]} /></div>
-                  <GradientBars data={topProducts.slice(0, CHART_PRODUCT_LIMIT).map((p) => ({
+                  <ResponsiveContainer width="100%" height={260}>
+                    <BarChart
+                      data={topProducts.slice(0, CHART_PRODUCT_LIMIT).map((p) => ({
                         name:
                           p.product_name.length > CHART_LABEL_MAX_CHARS
                             ? `${p.product_name.slice(0, CHART_LABEL_MAX_CHARS)}…`
@@ -137,9 +226,60 @@ export default function DashboardProducts({ period, customStart, customEnd }) {
                         fullName: p.product_name,
                         quoted: Number(p.quoted_value) || 0,
                         confirmed: Number(p.confirmed_value) || 0,
-                      }))} xKey="name" height={260} valueFormat={formatMoney} axisFormat={formatMoneyCompact}
-                    tooltipLabel={(label, payload) => payload?.[0]?.payload?.fullName || label}
-                    series={[{ key: "quoted", label: "Quoted", color: SERIES[1] }, { key: "confirmed", label: "Confirmed", color: SERIES[0] }]} />
+                      }))}
+                      margin={{ top: 10, right: 10, left: -10, bottom: 0 }}
+                      barGap={4}
+                    >
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        stroke="var(--line)"
+                        vertical={false}
+                      />
+                      <XAxis
+                        dataKey="name"
+                        axisLine={{ stroke: "var(--line)" }}
+                        tickLine={false}
+                        tick={{ fill: "var(--muted)", fontSize: 11 }}
+                        interval={0}
+                        angle={0}
+                        textAnchor="middle"
+                        height={36}
+                      />
+                      <YAxis
+                        tickFormatter={formatMoneyCompact}
+                        axisLine={false}
+                        tickLine={false}
+                        tick={{ fill: "var(--muted)", fontSize: 11 }}
+                        width={44}
+                      />
+                      <Tooltip
+                        content={<ProductChartTooltip />}
+                        cursor={{ fill: "rgba(26,127,212,0.06)" }}
+                      />
+                      <Legend
+                        verticalAlign="top"
+                        align="right"
+                        height={30}
+                        wrapperStyle={{
+                          fontSize: 12,
+                          fontWeight: 600,
+                          color: "var(--muted)",
+                        }}
+                      />
+                      <Bar
+                        dataKey="quoted"
+                        name="Quoted"
+                        fill="var(--accent)"
+                        radius={[4, 4, 0, 0]}
+                      />
+                      <Bar
+                        dataKey="confirmed"
+                        name="Confirmed"
+                        fill="var(--ink)"
+                        radius={[4, 4, 0, 0]}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
                 </div>
 
                 <div style={{ 

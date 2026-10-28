@@ -2,8 +2,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
-import { Page, PageBanner } from '../../../components/erp/ErpUI'
-import { bannerBtn } from '../../../components/erp/erpTheme'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -103,8 +101,10 @@ export default function BOMList({ role = 'employee' }) {
   const hasFilters = search || statusFilter || activeFilter
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        * { box-sizing: border-box; }
         @keyframes spin { to { transform: rotate(360deg); } }
 
         .filter-input {
@@ -149,29 +149,33 @@ export default function BOMList({ role = 'employee' }) {
         .tag-chip button { background: none; border: none; cursor: pointer; color: #93c5fd; font-size: 14px; padding: 0; display: flex; align-items: center; }
         .tag-chip button:hover { color: #2563eb; }
 
-        .fin-root thead th {
+        thead th {
           background: ${PRIMARY}; color: #e2e8f0; font-size: 11.5px; font-weight: 600;
           text-transform: uppercase; letter-spacing: 0.04em; padding: 12px 16px;
           text-align: left; white-space: nowrap;
         }
-        .fin-root thead th:first-child { border-radius: 8px 0 0 0; }
-        .fin-root thead th:last-child { border-radius: 0 8px 0 0; }
+        thead th:first-child { border-radius: 8px 0 0 0; }
+        thead th:last-child { border-radius: 0 8px 0 0; }
 
-        .fin-root tbody td { padding: 12px 16px; font-size: 13px; color: #374151; border-bottom: 1px solid #f1f5f9; }
-        .fin-root tbody tr:last-child td { border-bottom: none; }
+        tbody td { padding: 12px 16px; font-size: 13px; color: #374151; border-bottom: 1px solid #f1f5f9; }
+        tbody tr:last-child td { border-bottom: none; }
         .row-hover { transition: background 0.15s; }
         .row-hover:hover { background: #f8fafc; cursor: pointer; }
       `}</style>
 
+      <div style={{ maxWidth: 1320, margin: '0 auto', padding: '24px 20px 60px' }}>
 
         {/* HEADER */}
-        <PageBanner
-          title="Bill of Materials"
-          subtitle="Manage engineering BOMs, versions, and approvals"
-          actions={<>
-            {isManager && (
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+          <div>
+            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: PRIMARY }}>Bill of Materials</h1>
+            <p style={{ margin: '4px 0 0', fontSize: 14, color: '#6b7280' }}>
+              Manage engineering BOMs, versions, and approvals
+            </p>
+          </div>
+          {isManager && (
             <button
-              style={bannerBtn}
+              className="btn-primary"
               onClick={() => navigate('/manager/engineering/boms/new')}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -180,8 +184,7 @@ export default function BOMList({ role = 'employee' }) {
               New BOM
             </button>
           )}
-          </>}
-        />
+        </div>
 
         {/* STATS */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 16, marginBottom: 24 }}>
@@ -312,6 +315,7 @@ export default function BOMList({ role = 'employee' }) {
             </table>
           </div>
         </div>
-    </Page>
+      </div>
+    </div>
   )
 }

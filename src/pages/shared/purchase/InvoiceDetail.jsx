@@ -3,7 +3,6 @@ import { useEffect, useState, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
 import { FinancePostingCard } from '../finance/FinanceLink'
-import { ModuleEyebrow, Page } from '../../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT = '#1e88e5'
@@ -195,7 +194,7 @@ export default function InvoiceDetail({ role = 'employee' }) {
   const invVal = matchResult?.invoice_amount ?? invoice.total_amount
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh', padding: '24px 28px' }}>
       <div style={{ maxWidth: 1100, margin: '0 auto' }}>
         {/* Top Navigation & Actions */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 22 }}>
@@ -209,9 +208,9 @@ export default function InvoiceDetail({ role = 'employee' }) {
             </button>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: PRIMARY }}>
+                <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: PRIMARY }}>
                   {invoice.invoice_number}
-                </h1></div>
+                </h1>
                 <MatchBadge status={invoice.match_status} />
                 <PaymentBadge status={invoice.payment_status} />
               </div>
@@ -446,6 +445,6 @@ export default function InvoiceDetail({ role = 'employee' }) {
           </div>
         </div>
       </div>
-    </Page>
+    </div>
   )
 }

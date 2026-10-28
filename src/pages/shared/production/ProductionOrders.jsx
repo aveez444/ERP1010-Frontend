@@ -12,8 +12,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
-import { Page, PageBanner } from '../../../components/erp/ErpUI'
-import { bannerBtn } from '../../../components/erp/erpTheme'
 
 const PRIMARY = '#122C41'
 const ACCENT  = '#1e88e5'
@@ -172,31 +170,34 @@ export default function ProductionOrders({ role = 'manager' }) {
   const totalPages = Math.max(1, Math.ceil(count / pageSize))
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh' }}>
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        * { box-sizing: border-box; }
         @keyframes spin { to { transform: rotate(360deg); } }
         input:focus, select:focus { outline:none; border-color:${ACCENT} !important; box-shadow:0 0 0 3px ${ACCENT}18 !important; }
         input, select { font-family:${FONT} !important; }
         .btn-primary:hover { background:#1a3f5c !important; }
         .btn-outline:hover:not(:disabled) { background:#f1f5f9 !important; }
         .btn-outline:disabled { opacity:.4; cursor:not-allowed; }
-        .fin-root tbody tr.row-hover:hover { background:#f8fafc; cursor:pointer; }
-        .fin-root thead th { background:${PRIMARY}; color:#e2e8f0; font-size:11.5px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; padding:11px 14px; text-align:left; white-space:nowrap; }
-        .fin-root tbody td { padding:11px 14px; font-size:13px; color:#374151; border-bottom:1px solid #f1f5f9; }
-        .fin-root tbody tr:last-child td { border-bottom:none; }
+        tbody tr.row-hover:hover { background:#f8fafc; cursor:pointer; }
+        thead th { background:${PRIMARY}; color:#e2e8f0; font-size:11.5px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; padding:11px 14px; text-align:left; white-space:nowrap; }
+        tbody td { padding:11px 14px; font-size:13px; color:#374151; border-bottom:1px solid #f1f5f9; }
+        tbody tr:last-child td { border-bottom:none; }
         .checkbox-label { display:flex; align-items:center; gap:7px; font-size:12.5px; color:#374151; cursor:pointer; }
       `}</style>
 
+      <div style={{ maxWidth: 1320, margin: '0 auto', padding: '24px 20px 60px' }}>
         {/* ── HEADER ── */}
-        <PageBanner
-          title="Production Orders"
-          subtitle={<>{fmt(count)} order{count === 1 ? '' : 's'}</>}
-          actions={<>
-            <button style={bannerBtn} onClick={() => setCreateOpen(true)}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18, flexWrap: 'wrap', gap: 12 }}>
+          <div>
+            <h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: PRIMARY }}>Production Orders</h1>
+            <p style={{ margin: '4px 0 0', fontSize: 13, color: '#6b7280' }}>{fmt(count)} order{count === 1 ? '' : 's'}</p>
+          </div>
+          <button className="btn-primary" style={btnPrimary} onClick={() => setCreateOpen(true)}>
             <Icon d={ic.plus} size={14} color="#fff" /> New Order
           </button>
-          </>}
-        />
+        </div>
 
         {/* ── FILTERS ── */}
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 16, flexWrap: 'wrap' }}>
@@ -273,6 +274,7 @@ export default function ProductionOrders({ role = 'manager' }) {
             </div>
           </div>
         )}
+      </div>
 
       {createOpen && (
         <CreateOrderModal
@@ -281,7 +283,7 @@ export default function ProductionOrders({ role = 'manager' }) {
           onCreated={(order) => { setCreateOpen(false); navigate(`${basePath}/production/orders/${order.id}`) }}
         />
       )}
-    </Page>
+    </div>
   )
 }
 

@@ -2,7 +2,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import api from '../../../api/axios'
-import { ModuleEyebrow, Page } from '../../../components/erp/ErpUI'
 
 const PRIMARY = "#122C41"
 const BORDER = "#e2e8f0"
@@ -209,7 +208,7 @@ export default function LogisticsOrderDetail({ role = 'employee' }) {
   const completionPercent = orderTotal > 0 ? (shippedBefore / orderTotal) * 100 : 0
 
   return (
-    <Page>
+    <div style={{ fontFamily: FONT, background: '#f8fafc', minHeight: '100vh', paddingBottom: 48 }}>
       <style>{`@keyframes fadeUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }`}</style>
 
       {/* Header with Back Button */}
@@ -237,9 +236,9 @@ export default function LogisticsOrderDetail({ role = 'employee' }) {
                 Shipment Tracking
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-                <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: '#fff', fontFamily: 'monospace' }}>
+                <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: '#fff', fontFamily: 'monospace' }}>
                   {backOrder.back_order_number || 'Shipment'}
-                </h1></div>
+                </h1>
                 <StatusBadge status={backOrder.status} size="large" />
                 {backOrder.tracking_status && backOrder.tracking_status !== backOrder.status && (
                   <span style={{ fontSize: 12, color: 'rgba(255,255,255,.6)' }}>
@@ -441,6 +440,6 @@ export default function LogisticsOrderDetail({ role = 'employee' }) {
           </div>
         )}
       </div>
-    </Page>
+    </div>
   )
 }

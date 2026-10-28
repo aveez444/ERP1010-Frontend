@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../api/axios'
 import { ALL_COUNTRIES, getStatesForCountry } from '../../constants/locationData'
-import { ModuleEyebrow, Page } from '../../components/erp/ErpUI'
 
 const PRIMARY = '#122C41'
 const ACCENT  = '#1e88e5'
@@ -544,9 +543,10 @@ export default function AddCustomer({ basePath = '/employee/customers' }) {
   }))
 
   return (
-    <Page>
-      <div style={{ maxWidth:980, margin:'0 auto' }}>
+    <div style={{ fontFamily:FONT, maxWidth:980, margin:'0 auto' }}>
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        * { box-sizing:border-box; }
         input:focus, select:focus, textarea:focus { outline:none; border-color:${ACCENT} !important; box-shadow:0 0 0 3px ${ACCENT}18 !important; }
         input, select, textarea { font-family:${FONT} !important; }
       `}</style>
@@ -559,7 +559,7 @@ export default function AddCustomer({ basePath = '/employee/customers' }) {
         >
           <Icon d={ic.arrowLeft} size={16} color="#6b7280" />
         </button>
-        <div style={{ minWidth: 0 }}><ModuleEyebrow /><h1 style={{ margin:0, fontSize:22, fontWeight:700, color:PRIMARY }}>New Customer</h1></div>
+        <h1 style={{ margin:0, fontSize:22, fontWeight:700, color:PRIMARY }}>New Customer</h1>
       </div>
 
       {countryError && (
@@ -792,6 +792,5 @@ export default function AddCustomer({ basePath = '/employee/customers' }) {
         </button>
       </div>
     </div>
-    </Page>
   )
 }
