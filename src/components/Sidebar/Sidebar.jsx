@@ -4,6 +4,8 @@ import { useAuth } from '../../auth/AuthContext'
 import apoCorpLogo from '../../assets/apoCorp-logo.png'
 import { buildFinanceNav } from '../../pages/shared/finance/financeNav'
 import { loadAccess } from '../../pages/shared/finance/financeCore'
+import { buildHrNav } from '../../pages/shared/hr/hrNav'
+import { hrNavState, loadHrMe } from '../../pages/shared/hr/hrSession'
 
 /* ─────────────────────────────────────────────
    SVG ICONS
@@ -206,7 +208,7 @@ const Icons = {
    Nav items themselves can also have `children` (sub-dropdown).
 ───────────────────────────────────────────── */
 
-const buildNavModules = (role) => {
+const buildNavModules = (role, hrMe) => {
   const r = role === 'manager' ? 'manager' : 'employee'
 
   const salesAndMarketing = {
@@ -453,6 +455,9 @@ const buildNavModules = (role) => {
 
   const finance = buildFinanceNav(r)
 
+  // HR & People (V1): menu filtered by the person's HR role; shown once the HR server answers
+  const hrPeople = hrMe && { moduleLabel: 'HR & People', modulePath: `/${r}/hr`, items: buildHrNav(hrNavState(hrMe, r)) }
+
   // Build the modules array based on role
   const modules = [
     salesAndMarketing,
@@ -473,6 +478,9 @@ const buildNavModules = (role) => {
     modules.splice(5, 0, projects) // Insert after engineering
     modules.splice(6, 0, mrp) // Insert after projects
   }
+
+  // HR & People goes right after Finance — added last so every other module keeps its place
+  if (hrPeople) modules.splice(modules.indexOf(finance) + 1, 0, hrPeople)
 
   return modules
 }
@@ -520,6 +528,13 @@ export default function Sidebar({ role = 'employee' }) {
 
   // Finance shows only for people with a Finance role (ERP employees start with "No Access")
   const [hasFinance, setHasFinance] = useState(true)
+  // HR & People: hidden until /api/hr/me/ answers, and stays hidden if it cannot (HR problems never affect this menu)
+  const [hrMe, setHrMe] = useState(null)
+  useEffect(() => {
+    let alive = true
+    loadHrMe().then(me => { if (alive) setHrMe(me) }).catch(() => {})
+    return () => { alive = false }
+  }, [])
   useEffect(() => {
     let alive = true
     // Hide only when the server says "no Finance role" — if the check itself fails, keep the menu (pages show the error)
@@ -527,7 +542,7 @@ export default function Sidebar({ role = 'employee' }) {
     return () => { alive = false }
   }, [])
 
-  const navModules = buildNavModules(role).filter(m => hasFinance || m.moduleLabel !== 'Finance & Accounts')
+  const navModules = buildNavModules(role, hrMe).filter(m => hasFinance || m.moduleLabel !== 'Finance & Accounts')
 
   const isPathMatch = (currentPath, targetPath) => {
     if (!targetPath) return false
@@ -566,7 +581,7 @@ export default function Sidebar({ role = 'employee' }) {
         return { [activeModule.moduleLabel]: true }
       })
     }
-  }, [location.pathname])
+  }, [location.pathname, hrMe])   // hrMe: the HR menu arrives a moment after the first render
 
   // Auto-expand groups based on current route
   useEffect(() => {
@@ -588,7 +603,7 @@ export default function Sidebar({ role = 'employee' }) {
     if (changed) {
       setOpenGroups(newOpenGroups)
     }
-  }, [location.pathname])
+  }, [location.pathname, hrMe])   // hrMe: the HR menu arrives a moment after the first render
 
   const handleLogout = async () => {
     await logout()
