@@ -198,6 +198,11 @@ const Icons = {
       <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   ),
+  support: (
+    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z" />
+    </svg>
+  ),
 }
 
 /* ─────────────────────────────────────────────
@@ -474,6 +479,17 @@ const buildNavModules = (role) => {
     modules.splice(6, 0, mrp) // Insert after projects
   }
 
+  const supportModule = {
+    moduleLabel: 'Help & Support',
+    items: role === 'manager' ? [
+      { label: 'My Support Tickets', path: `/${r}/support`, icon: Icons.support },
+      { label: 'Ops Support Hub', path: `/${r}/support-hub`, icon: Icons.dashboard },
+    ] : [
+      { label: 'Help & Support Tickets', path: `/${r}/support`, icon: Icons.support },
+    ],
+  }
+
+  modules.push(supportModule)
   return modules
 }
 
