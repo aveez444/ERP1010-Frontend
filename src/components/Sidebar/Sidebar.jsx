@@ -488,6 +488,14 @@ const buildNavModules = (role, hrMe) => {
   // HR & People goes right after Finance — added last so every other module keeps its place
   if (hrPeople) modules.splice(modules.indexOf(finance) + 1, 0, hrPeople)
 
+  const helpSupport = {
+    moduleLabel: 'Help & Support',
+    items: [
+      { label: 'My Tickets', path: `/${r}/support`, icon: Icons.support },
+    ],
+  }
+  modules.push(helpSupport)
+
   return modules
 }
 
