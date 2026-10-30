@@ -167,7 +167,7 @@ export default function Enquiries({ basePath = "/employee/enquiries" }) {
 
   const fetchData = useCallback(() => {
     setLoading(true)
-    Promise.all([api.get("/enquiries/"), api.get("/enquiries/stats/")])
+    Promise.all([api.get("/enquiries/", { params: { lean: 1 } }), api.get("/enquiries/stats/")])
       .then(([enqRes, statsRes]) => {
         setEnquiries(enqRes.data?.results || enqRes.data || [])
         setStats(statsRes.data || {})

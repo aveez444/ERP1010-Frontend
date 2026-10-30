@@ -1,0 +1,173 @@
+/* components/Sidebar/Sidebar.css — the ERP side menu (Sidebar.jsx). Colours are the custom properties on .sb. */
+
+.sb {
+  --sb-bg: #0d1b35;
+  --sb-text: #fff;
+  --sb-icon: rgba(255, 255, 255, 0.85);
+  --sb-soft: rgba(255, 255, 255, 0.7);
+  --sb-accent: #93c5fd;
+  --sb-hover: rgba(255, 255, 255, 0.06);
+  --sb-selected: rgba(255, 255, 255, 0.09);
+  --sb-selected-sub: rgba(147, 197, 253, 0.1);
+  --sb-rule: rgba(255, 255, 255, 0.06);
+  --sb-ease: cubic-bezier(0.4, 0, 0.2, 1);
+
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: 220px;
+  min-width: 220px;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--sb-bg);
+  border-right: 1px solid rgba(255, 255, 255, 0.05);
+  transition: width 0.25s ease, min-width 0.25s ease;
+}
+.sb.is-collapsed { width: 68px; min-width: 68px; }
+
+/* ── Logo and collapse / expand button ── */
+.sb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 100px;
+  padding: 20px 16px;
+  border-bottom: 1px solid var(--sb-rule);
+}
+.sb.is-collapsed .sb-head { justify-content: center; padding: 16px 0; }
+.sb-logo { display: flex; align-items: center; justify-content: center; width: 100%; padding: 8px 0; }
+.sb-logo img { width: 100%; height: auto; max-height: 100px; object-fit: contain; }
+.sb-toggle {
+  display: flex;
+  flex-shrink: 0;
+  padding: 4px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--sb-soft);
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+}
+.sb-toggle:hover { color: var(--sb-text); background: var(--sb-hover); }
+
+/* ── Scrolling menu ── */
+.sb-nav {
+  flex: 1;
+  padding: 4px 8px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable; /* the scrollbar appearing as sections open never nudges the menu sideways */
+}
+
+/* Module header: SALES & MARKETING, FINANCE & ACCOUNTS, … */
+.sb-module { margin-bottom: 4px; }
+.sb-module-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 6px 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sb-text);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+}
+.sb-module-btn:hover { background: var(--sb-hover); }
+.sb-module-btn.is-active { color: var(--sb-accent); }
+.sb-divider { height: 1px; margin: 8px 4px; background: rgba(255, 255, 255, 0.07); }
+
+/* Menu entry (a page, a sub-menu, or Logout) */
+.sb-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 2px;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sb-text);
+  font-size: 0.82rem;
+  font-weight: 400;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+}
+.sb-link:hover { background: var(--sb-hover); }
+.sb-link.sb-active,
+.sb-link.has-active { background: var(--sb-selected); font-weight: 600; }
+.sb.is-collapsed .sb-link { justify-content: center; padding: 10px 0; }
+.sb-icon { display: flex; flex-shrink: 0; color: var(--sb-icon); }
+.sb-active .sb-icon,
+.has-active .sb-icon { color: var(--sb-accent); }
+.sb-label { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+.sb-chevron { flex-shrink: 0; transition: transform 0.2s var(--sb-ease); }
+.sb-chevron.is-open { transform: rotate(90deg); }
+.sb-group .sb-chevron { margin-left: auto; color: var(--sb-soft); }
+
+/* Sub-menu entries, with the thin guide line on the left */
+.sb-sublist { padding-bottom: 4px; }
+.sb-sublink {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-bottom: 1px;
+  padding: 7px 10px 7px 36px;
+  border-radius: 7px;
+  color: var(--sb-text);
+  font-size: 0.8rem;
+  line-height: 1.35;
+  text-decoration: none;
+  transition: color 0.15s, background 0.15s;
+}
+.sb-sublink::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 18px;
+  width: 1px;
+  height: 12px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.2);
+  transform: translateY(-50%);
+}
+.sb-sublink:hover { background: var(--sb-hover); }
+.sb-sublink.sb-active { color: var(--sb-accent); background: var(--sb-selected-sub); font-weight: 600; }
+.sb-sublink.sb-active::before { background: var(--sb-accent); }
+
+/* Sections slide open and shut (grid row 0fr ↔ 1fr), so everything below glides instead of jumping */
+.sb-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.26s var(--sb-ease), opacity 0.2s var(--sb-ease);
+}
+.sb-collapse.is-open { grid-template-rows: 1fr; opacity: 1; }
+.sb-collapse-inner { min-height: 0; overflow: hidden; }
+
+/* ── Logout ── */
+.sb-foot { padding: 8px 8px 16px; border-top: 1px solid var(--sb-rule); }
+.sb-logout { margin-bottom: 0; }
+.sb-logout .sb-icon { color: inherit; }
+.sb-logout:hover { color: #f87171; background: rgba(239, 68, 68, 0.08); }
+
+.sb a:focus-visible,
+.sb button:focus-visible { outline: 2px solid var(--sb-accent); outline-offset: -2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  /* 1ms rather than 0 so the "finished opening" events still fire */
+  .sb,
+  .sb * { transition-duration: 1ms !important; }
+}

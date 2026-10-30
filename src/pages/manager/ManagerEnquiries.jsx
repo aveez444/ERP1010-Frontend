@@ -194,7 +194,7 @@ export default function ManagerEnquiries() {
   const fetchAll = useCallback(() => {
     setLoading(true)
     Promise.all([
-      api.get('/enquiries/'),
+      api.get('/enquiries/', { params: { lean: 1 } }),
       api.get('/enquiries/stats/'),
       api.get('/accounts/tenant/employees/').catch(() => ({ data: [] })),
       api.get('/accounts/users/?role=all').catch(() => ({ data: [] })),

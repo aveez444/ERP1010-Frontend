@@ -131,7 +131,8 @@ export default function VoucherDetail({ role = 'employee' }) {
           {v.status === 'POSTED' && !v.reversal_of && !v.auto_reverse_of && can('schedules.manage') && (
             <button className="fin-btn fin-btn-outline" onClick={() => setModal('recurring')}><Icon d={ic.refresh} size={14} /> Make recurring</button>
           )}
-          {v.status === 'POSTED' && ['SALES', 'CREDIT_NOTE', 'DEBIT_NOTE'].includes(v.voucher_type) && !v.reversal_of && (
+          {/* Debit notes go to suppliers and are never e-invoiced; one e-invoiced earlier still opens so its IRN can be cancelled */}
+          {v.status === 'POSTED' && (['SALES', 'CREDIT_NOTE'].includes(v.voucher_type) || v.einvoice) && !v.reversal_of && (
             <button className="fin-btn fin-btn-outline" onClick={() => setEDoc('einvoice')}>{v.einvoice ? 'E-invoice ✓' : 'E-invoice'}</button>
           )}
           {v.status === 'POSTED' && v.voucher_type === 'SALES' && !v.reversal_of && (
