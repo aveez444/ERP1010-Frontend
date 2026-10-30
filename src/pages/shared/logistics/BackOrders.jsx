@@ -107,26 +107,6 @@ export default function BackOrders({ role = 'manager' }) {
   const [searchOrder, setSearchOrder] = useState('')
   const [dateFrom, setDateFrom]     = useState('')
 
-  const fetchBackOrders = useCallback(async () => {
-    try {
-      setLoading(true)
-      const params = {}
-      if (activeTab)    params.status     = activeTab
-      if (searchBO)     params.bo_number  = searchBO
-      if (searchOrder)  params.order_number = searchOrder
-      if (dateFrom)     params.date_from  = dateFrom
-
-      const res = await api.get('/logistics/back-orders/', { params })
-      setBackOrders(res.data?.results ?? res.data ?? [])
-    } catch (err) {
-      console.error('Error fetching back orders:', err)
-    } finally {
-      setLoading(false)
-    }
-  }, [activeTab, searchBO, searchOrder, dateFrom])
-
-  useEffect(() => { fetchBackOrders() }, [fetchBackOrders])
-
   // Debounced search for smooth UX
   const [debouncedBO, setDebouncedBO] = useState('')
   const [debouncedOrder, setDebouncedOrder] = useState('')
@@ -138,11 +118,46 @@ export default function BackOrders({ role = 'manager' }) {
     const timer = setTimeout(() => setDebouncedOrder(searchOrder), 400)
     return () => clearTimeout(timer)
   }, [searchOrder])
-  useEffect(() => { fetchBackOrders() }, [debouncedBO, debouncedOrder, dateFrom])
+
+  const fetchBackOrders = useCallback(async (overrideBO, overrideOrder) => {
+    try {
+      setLoading(true)
+      const boVal = overrideBO !== undefined ? overrideBO : debouncedBO
+      const ordVal = overrideOrder !== undefined ? overrideOrder : debouncedOrder
+
+      const params = {}
+      if (activeTab)       params.status       = activeTab
+      if (boVal)           params.bo_number    = boVal
+      if (ordVal)          params.order_number = ordVal
+      if (dateFrom)        params.date_from    = dateFrom
+
+      const res = await api.get('/logistics/back-orders/', { params })
+      const rawList = res.data?.results ?? res.data ?? []
+      const list = Array.isArray(rawList) ? [...rawList] : []
+      // Sort newest back orders first (descending by created_at or back_order_number)
+      list.sort((a, b) => {
+        const da = a.created_at ? new Date(a.created_at).getTime() : 0
+        const db = b.created_at ? new Date(b.created_at).getTime() : 0
+        if (db !== da) return db - da
+        return (b.back_order_number || '').localeCompare(a.back_order_number || '', undefined, { numeric: true })
+      })
+      setBackOrders(list)
+    } catch (err) {
+      console.error('Error fetching back orders:', err)
+    } finally {
+      setLoading(false)
+    }
+  }, [activeTab, debouncedBO, debouncedOrder, dateFrom])
+
+  useEffect(() => {
+    fetchBackOrders()
+  }, [fetchBackOrders])
 
   const clearFilters = () => {
     setSearchBO('')
     setSearchOrder('')
+    setDebouncedBO('')
+    setDebouncedOrder('')
     setDateFrom('')
   }
 
@@ -441,7 +456,7 @@ export default function BackOrders({ role = 'manager' }) {
               onChange={e => setDateFrom(e.target.value)}
             />
           </div>
-          <button className="btn-primary" onClick={fetchBackOrders}>
+          <button className="btn-primary" onClick={() => fetchBackOrders(searchBO, searchOrder)}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
               <circle cx="11" cy="11" r="8" /><path d="M21 21l-4.35-4.35" />
             </svg>

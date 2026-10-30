@@ -494,15 +494,6 @@ function InvoicingTab({
               <Field label="Time of Removal">
                 <Input type="time" value={step3.time_of_removal} onChange={e => setStep3(p => ({ ...p, time_of_removal: e.target.value }))} />
               </Field>
-              <Field label="Invoice Type">
-                <Select value={step3.invoice_type_logistics} onChange={e => setStep3(p => ({ ...p, invoice_type_logistics: e.target.value }))}>
-                  <option value="">Select</option>
-                  <option value="Manufacturing">Manufacturing</option>
-                  <option value="Excise">Excise</option>
-                  <option value="Service">Service</option>
-                  <option value="Trading">Trading</option>
-                </Select>
-              </Field>
               <Field label="Mode of Transport">
                 <Select value={step3.mode_of_transport} onChange={e => setStep3(p => ({ ...p, mode_of_transport: e.target.value }))}>
                   <option value="">Select</option>
@@ -799,7 +790,7 @@ export default function CreateInvoice({ role = "manager" }) {
   const [lineItems, setLineItems] = useState([])
   const [step3, setStep3] = useState({
     date_of_removal: "", time_of_removal: "",
-    invoice_type_logistics: "", mode_of_transport: "",
+    mode_of_transport: "",
     transporter: "", vehicle_number: "", lr_number: "", payment_due_date: "",
   })
   const [packagingData, setPackagingData] = useState({ no_of_packages: 0, consignee_name: "", consignee_address: "", items: [] })
@@ -891,7 +882,6 @@ export default function CreateInvoice({ role = "manager" }) {
         setStep3({
           date_of_removal: inv.date_of_removal || "",
           time_of_removal: inv.time_of_removal || "",
-          invoice_type_logistics: inv.invoice_type || "",
           mode_of_transport: inv.mode_of_transport || "",
           transporter: inv.transporter || "",
           vehicle_number: inv.vehicle_number || "",

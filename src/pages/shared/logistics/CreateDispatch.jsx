@@ -73,22 +73,25 @@ export default function CreateDispatch({ role = "manager" }) {
       }))
 
       // Initialize dispatch items with ALL fields from OA line items
-      const items = (data.line_items || []).map(item => ({
-        oa_line_item_id: item.oa_line_item_id,
-        description: item.description,
-        part_no: item.part_no,
-        total_quantity: item.total_quantity,
-        shipped_quantity: item.shipped_quantity,
-        remaining_quantity: item.remaining_quantity,
-        quantity_dispatching: 0,
-        unit: item.unit || "NOS",
-        unit_price: item.unit_price,
-        hsn_code: item.hsn_code,
-        tax_percent: item.tax_percent,
-        tax_group_code: item.tax_group_code,
-        job_code: item.job_code || '',
-        customer_part_no: item.customer_part_no || '',
-      }))
+      const items = (data.line_items || []).map(item => {
+        const rem = parseFloat(item.remaining_quantity) || 0
+        return {
+          oa_line_item_id: item.oa_line_item_id,
+          description: item.description,
+          part_no: item.part_no,
+          total_quantity: item.total_quantity,
+          shipped_quantity: item.shipped_quantity,
+          remaining_quantity: item.remaining_quantity,
+          quantity_dispatching: rem > 0 ? 1 : 0,
+          unit: item.unit || "NOS",
+          unit_price: parseFloat(item.unit_price) || 0,
+          hsn_code: item.hsn_code,
+          tax_percent: item.tax_percent,
+          tax_group_code: item.tax_group_code,
+          job_code: item.job_code || '',
+          customer_part_no: item.customer_part_no || '',
+        }
+      })
       setDispatchItems(items)
     } catch (err) {
       console.error(err)
@@ -108,13 +111,21 @@ export default function CreateDispatch({ role = "manager" }) {
   }, [fetchOrder, orderId])
 
   const handleQuantityChange = (index, value) => {
-    const qty = parseFloat(value) || 0
-    const maxQty = dispatchItems[index].remaining_quantity
-    
+    if (value === "" || value === null) {
+      const updated = [...dispatchItems]
+      updated[index].quantity_dispatching = ""
+      setDispatchItems(updated)
+      return
+    }
+    const qty = parseFloat(value)
+    if (isNaN(qty)) return
+
+    const maxQty = parseFloat(dispatchItems[index].remaining_quantity) || 0
     if (qty > maxQty) {
       alert(`Maximum quantity available: ${maxQty}`)
       return
     }
+    if (qty < 0) return
     
     const updated = [...dispatchItems]
     updated[index].quantity_dispatching = qty
@@ -181,19 +192,19 @@ export default function CreateDispatch({ role = "manager" }) {
   }
 
   const getTotalQuantity = () => {
-    return dispatchItems.reduce((sum, item) => sum + (item.quantity_dispatching || 0), 0)
+    return dispatchItems.reduce((sum, item) => sum + (parseFloat(item.quantity_dispatching) || 0), 0)
   }
 
   const getTotalValue = () => {
     return dispatchItems.reduce((sum, item) => {
-      const qty = item.quantity_dispatching || 0
-      const price = item.unit_price || 0
+      const qty = parseFloat(item.quantity_dispatching) || 0
+      const price = parseFloat(item.unit_price) || 0
       return sum + (qty * price)
     }, 0)
   }
 
   const handleSubmit = async () => {
-    const selectedItems = dispatchItems.filter(item => item.quantity_dispatching > 0)
+    const selectedItems = dispatchItems.filter(item => (parseFloat(item.quantity_dispatching) || 0) > 0)
     
     if (selectedItems.length === 0) {
       alert("Please select at least one item to dispatch")
@@ -226,8 +237,8 @@ export default function CreateDispatch({ role = "manager" }) {
       expected_dispatch_date: expectedDispatchDate || null,
       line_items: selectedItems.map(item => ({
         oa_line_item: item.oa_line_item_id,
-        quantity_dispatching: item.quantity_dispatching,
-        unit_price: item.unit_price || 0,
+        quantity_dispatching: parseFloat(item.quantity_dispatching) || 0,
+        unit_price: parseFloat(item.unit_price) || 0,
         description: item.description || '',
         part_no: item.part_no || '',
         unit: item.unit || '',
@@ -452,13 +463,15 @@ export default function CreateDispatch({ role = "manager" }) {
               </tbody>
               <tfoot style={{ background: "#f8fafc" }}>
                 <tr>
-                  <td colSpan={5} style={{ padding: "12px 16px", textAlign: "right", fontWeight: 600 }}>
-                    Total Quantity to Dispatch:
+                  <td colSpan={5} style={{ padding: "14px 16px", textAlign: "right", fontWeight: 600, color: "#475569" }}>
+                    Total Dispatch:
                   </td>
-                  <td style={{ padding: "12px 16px", textAlign: "right", fontWeight: 700, color: PRIMARY }}>
+                  <td style={{ padding: "14px 16px", textAlign: "right", fontWeight: 700, color: PRIMARY }}>
+                    <div style={{ fontSize: 11, fontWeight: 600, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 2 }}>Total Value</div>
                     {fmtAmt(getTotalValue())}
                   </td>
-                  <td style={{ padding: "12px 16px", textAlign: "right", fontWeight: 700, color: PRIMARY }}>
+                  <td style={{ padding: "14px 16px", textAlign: "right", fontWeight: 700, color: PRIMARY }}>
+                    <div style={{ fontSize: 11, fontWeight: 600, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 2 }}>Total Qty</div>
                     {getTotalQuantity()}
                   </td>
                 </tr>

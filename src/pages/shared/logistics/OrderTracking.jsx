@@ -313,7 +313,15 @@ export default function OrderTracking({ role = 'employee' }) {
       if (statusFilter) params.tracking_status = statusFilter
       if (transporterFilter) params.transporter = transporterFilter
       const res = await api.get("/logistics/back-orders/tracking_list/", { params })
-      setBackOrders(res.data || [])
+      const rawList = res.data?.results ?? res.data ?? []
+      const list = Array.isArray(rawList) ? [...rawList] : []
+      list.sort((a, b) => {
+        const da = a.created_at ? new Date(a.created_at).getTime() : 0
+        const db = b.created_at ? new Date(b.created_at).getTime() : 0
+        if (db !== da) return db - da
+        return (b.back_order_number || '').localeCompare(a.back_order_number || '', undefined, { numeric: true })
+      })
+      setBackOrders(list)
     } catch (err) {
       console.error("Error fetching tracking list:", err)
     } finally {
