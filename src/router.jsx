@@ -8,6 +8,7 @@ import ResetPassword from './pages/ResetPassword'
 import EmployeeLayout from './components/EmployeeLayout'
 import ManagerLayout from './components/ManagerLayout'
 import financeRoutes from './pages/shared/finance/financeRoutes'
+import hrRoutes from './pages/shared/hr/hrRoutes'
 
 // Sales & Marketing imports (employee)
 import Dashboard from './pages/employee/Dashboard'
@@ -212,6 +213,8 @@ import ServiceOADetail from './pages/shared/field_service/ServiceOADetail'
 import ServiceInvoiceList from './pages/shared/field_service/ServiceInvoiceList'
 import ServiceInvoiceCreate from './pages/shared/field_service/ServiceInvoiceCreate'
 import ServiceInvoiceDetail from './pages/shared/field_service/ServiceInvoiceDetail'
+import MySupportTickets from './pages/shared/support/MySupportTickets'
+import SupportOpsHub from './pages/shared/support/SupportOpsHub'
 
 
 function ProtectedRoute({ children, allowedRole }) {
@@ -390,6 +393,9 @@ const router = createBrowserRouter([
 
       // ── Finance & Accounts (Shared) ──────────────────────────────────
       ...financeRoutes('employee'),
+
+      // ── HR & People V1 (Shared; pages load only when opened) ─────────
+      ...hrRoutes('employee'),
     ],
   },
 
@@ -571,6 +577,13 @@ const router = createBrowserRouter([
 
       // ── Finance & Accounts (Shared) ──────────────────────────────────
       ...financeRoutes('manager'),
+
+      // ── HR & People V1 (Shared; pages load only when opened) ─────────
+      ...hrRoutes('manager'),
+
+      // ── Help & Support ──
+      { path: 'support', element: <MySupportTickets /> },
+      { path: 'support-hub', element: <SupportOpsHub /> },
     ],
   },
 

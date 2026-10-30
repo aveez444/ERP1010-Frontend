@@ -177,7 +177,7 @@ export default function ManagerEnquiryAllList() {
 
   const fetchAll = useCallback(() => {
     setLoading(true)
-    api.get('/enquiries/')
+    api.get('/enquiries/', { params: { lean: 1 } })
       .then(r => {
         const data = r.data?.results || r.data || [];
         setEnquiries(data);

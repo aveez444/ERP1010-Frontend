@@ -16,15 +16,29 @@ export default function DocumentHeader({ title, docNumber, docDate, data }) {
   const logoUri = data?.logo_uri || ''
   const fullCompanyAddress = [companyAddress, companyCity, data?.company_state, data?.company_pincode].filter(Boolean).join(', ')
 
-  // If tenant uploaded a full horizontal letterhead strip image
+  // If tenant uploaded or bundled a full horizontal letterhead strip image
   if (stripUrl) {
     return (
-      <div className="doc-header-wrapper" style={{ marginBottom: '16px', width: '100%' }}>
+      <div className="doc-header-wrapper" style={{ marginBottom: '14px', width: '100%' }}>
         <img 
           src={stripUrl} 
           alt={companyName || 'Company Letterhead Strip'} 
-          style={{ width: '100%', maxHeight: '130px', objectFit: 'contain', display: 'block', margin: '0 auto' }} 
+          style={{ width: '100%', maxHeight: '140px', objectFit: 'contain', display: 'block', margin: '0 auto' }} 
         />
+        {(companyGstin || companyPan) && (
+          <div style={{
+            display: 'flex',
+            justifyContent: 'flex-end',
+            gap: '16px',
+            fontSize: '7.5pt',
+            color: '#475569',
+            marginTop: '4px',
+            paddingRight: '6px'
+          }}>
+            {companyGstin && <span><strong>GSTIN:</strong> {companyGstin} {companyStateCode ? `(State Code: ${companyStateCode})` : ''}</span>}
+            {companyPan && <span><strong>PAN:</strong> {companyPan}</span>}
+          </div>
+        )}
       </div>
     )
   }

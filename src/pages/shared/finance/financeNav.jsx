@@ -43,6 +43,8 @@ export function buildFinanceNav(r) {
           { label: 'Purchase (F9)', path: `/${r}/finance/vouchers/new/purchase` },
           { label: 'Sales (F8)', path: `/${r}/finance/vouchers/new/sales` },
           { label: 'Expense', path: `/${r}/finance/vouchers/new/expense` },
+          { label: 'Credit Note (Ctrl+F8)', path: `/${r}/finance/vouchers/new/credit_note` },
+          { label: 'Debit Note (Ctrl+F9)', path: `/${r}/finance/vouchers/new/debit_note` },
           { label: 'Scan a bill (AI)', path: `/${r}/finance/capture` },
           { label: 'Recurring & reversing', path: `/${r}/finance/recurring` },
         ],

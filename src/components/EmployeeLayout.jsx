@@ -1,6 +1,7 @@
 import { Outlet, useLocation } from 'react-router-dom'
 import Sidebar from './Sidebar/Sidebar'
 import Navbar from './Navbar/Navbar'
+import SupportTriggerWidget from './support/SupportTriggerWidget'
 
 const pageTitles = {
   '/employee/dashboard': 'Dashboard',
@@ -12,6 +13,7 @@ const pageTitles = {
   '/employee/proforma-invoice': 'Proforma Invoice',
   '/employee/reports': 'Reports',
   '/employee/reports/custom': 'Custom Reports',
+  '/employee/support': 'Support & Help Desk',
 }
 
 export default function EmployeeLayout() {
@@ -27,6 +29,7 @@ export default function EmployeeLayout() {
           <Outlet />
         </main>
       </div>
+      <SupportTriggerWidget />
     </div>
   )
 }

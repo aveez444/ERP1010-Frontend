@@ -1,9 +1,12 @@
-import { useState, useEffect } from 'react'
-import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
+import './Sidebar.css'
 import apoCorpLogo from '../../assets/apoCorp-logo.png'
 import { buildFinanceNav } from '../../pages/shared/finance/financeNav'
 import { loadAccess } from '../../pages/shared/finance/financeCore'
+import { buildHrNav } from '../../pages/shared/hr/hrNav'
+import { hrNavState, loadHrMe } from '../../pages/shared/hr/hrSession'
 
 /* ─────────────────────────────────────────────
    SVG ICONS
@@ -198,6 +201,11 @@ const Icons = {
       <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   ),
+  support: (
+    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z" />
+    </svg>
+  ),
 }
 
 /* ─────────────────────────────────────────────
@@ -206,7 +214,7 @@ const Icons = {
    Nav items themselves can also have `children` (sub-dropdown).
 ───────────────────────────────────────────── */
 
-const buildNavModules = (role) => {
+const buildNavModules = (role, hrMe) => {
   const r = role === 'manager' ? 'manager' : 'employee'
 
   const salesAndMarketing = {
@@ -453,6 +461,9 @@ const buildNavModules = (role) => {
 
   const finance = buildFinanceNav(r)
 
+  // HR & People (V1): menu filtered by the person's HR role; shown once the HR server answers
+  const hrPeople = hrMe && { moduleLabel: 'HR & People', modulePath: `/${r}/hr`, items: buildHrNav(hrNavState(hrMe, r)) }
+
   // Build the modules array based on role
   const modules = [
     salesAndMarketing,
@@ -474,7 +485,98 @@ const buildNavModules = (role) => {
     modules.splice(6, 0, mrp) // Insert after projects
   }
 
+  // HR & People goes right after Finance — added last so every other module keeps its place
+  if (hrPeople) modules.splice(modules.indexOf(finance) + 1, 0, hrPeople)
+
+  const helpSupport = {
+    moduleLabel: 'Help & Support',
+    items: [
+      { label: 'My Tickets', path: `/${r}/support`, icon: Icons.support },
+    ],
+  }
+  modules.push(helpSupport)
+
   return modules
+}
+
+/* ─────────────────────────────────────────────
+   WHICH ENTRY IS THE CURRENT PAGE
+   Exactly one entry lights up: the one with the longest path the address falls under, so
+   /payroll/setup lights "Salary structures" and not "Payroll runs" (/payroll) as well.
+───────────────────────────────────────────── */
+const isPathMatch = (currentPath, targetPath) =>
+  !!targetPath && (currentPath === targetPath || currentPath.startsWith(targetPath + '/'))
+
+const itemPaths = item => [item.path, ...(item.extraPaths || []), ...(item.children || []).map(c => c.path)]
+
+function findActivePath(modules, pathname) {
+  let best = ''
+  modules.forEach(module => module.items.forEach(item => itemPaths(item).forEach(p => {
+    if (p && p.length > best.length && isPathMatch(pathname, p)) best = p
+  })))
+  return best
+}
+
+const isItemActive = (item, activePath) =>
+  !!activePath && (item.path === activePath || !!item.extraPaths?.includes(activePath))
+
+const isModuleActive = (module, pathname, activePath, rolePrefix) =>
+  (!!module.modulePath && module.modulePath !== rolePrefix && isPathMatch(pathname, module.modulePath)) ||
+  (!!activePath && module.items.some(item => itemPaths(item).includes(activePath)))
+
+/* ─────────────────────────────────────────────
+   OPEN / CLOSED SECTIONS
+   Each module and sub-menu opens and closes on its own (opening one never closes another), and the
+   choice is remembered in this browser across reloads. Sub-menus are keyed by module too, so the
+   "Reports" in Sales and the "Reports" in Logistics no longer open and close together.
+───────────────────────────────────────────── */
+const DEFAULT_OPEN_GROUPS = new Set([
+  'Reports', 'Items', 'BOMs', 'Inspections', 'NCRs', 'Outbound Fulfilment', 'Vouchers', 'Finance Reports',
+])
+const SAVED_KEY = 'apocorp.sidebar'
+
+const groupKey = (module, item) => `${module.moduleLabel}/${item.label}`
+const isGroupOpen = (groups, module, item) => groups[groupKey(module, item)] ?? DEFAULT_OPEN_GROUPS.has(item.label)
+
+function readSaved() {
+  const flags = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([, v]) => typeof v === 'boolean'))
+  try {
+    const saved = JSON.parse(localStorage.getItem(SAVED_KEY)) || {}
+    return { modules: flags(saved.modules), groups: flags(saved.groups) }
+  } catch {
+    return { modules: {}, groups: {} }   // storage blocked or damaged: start with everything closed
+  }
+}
+
+// Scrolls the menu just enough to show `el`, never past its top — a section taller than the
+// screen keeps its header in view.
+function revealInMenu(nav, el) {
+  if (!nav || !el) return
+  const pad = 8
+  const box = nav.getBoundingClientRect()
+  const r = el.getBoundingClientRect()
+  const by = Math.min(Math.max(0, r.bottom - (box.bottom - pad)), r.top - (box.top + pad))
+  if (Math.abs(by) < 1) return
+  const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  nav.scrollTo({ top: nav.scrollTop + by, behavior: calm ? 'auto' : 'smooth' })
+}
+
+/* ─────────────────────────────────────────────
+   COLLAPSE — slides a section open or shut (see .sb-collapse in Sidebar.css). Closed content
+   is inert: out of the Tab order and hidden from screen readers.
+───────────────────────────────────────────── */
+function Collapse({ open, onOpened, children }) {
+  return (
+    <div
+      className={`sb-collapse${open ? ' is-open' : ''}`}
+      inert={!open}
+      onTransitionEnd={e => {
+        if (open && e.target === e.currentTarget && e.propertyName === 'grid-template-rows') onOpened?.(e.currentTarget)
+      }}
+    >
+      <div className="sb-collapse-inner">{children}</div>
+    </div>
+  )
 }
 
 /* ─────────────────────────────────────────────
@@ -483,9 +585,9 @@ const buildNavModules = (role) => {
 function Chevron({ open }) {
   return (
     <svg
+      className={`sb-chevron${open ? ' is-open' : ''}`}
       width="12" height="12" fill="none" viewBox="0 0 24 24"
-      stroke="currentColor" strokeWidth={2.5}
-      style={{ transition: 'transform .2s', transform: open ? 'rotate(90deg)' : 'rotate(0deg)', flexShrink: 0 }}
+      stroke="currentColor" strokeWidth={2.5} aria-hidden="true"
     >
       <path d="M9 18l6-6-6-6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
@@ -497,22 +599,9 @@ function Chevron({ open }) {
 ───────────────────────────────────────────── */
 export default function Sidebar({ role = 'employee' }) {
   const [collapsed, setCollapsed] = useState(false)
-  const [openModules, setOpenModules] = useState({})
-  const [openGroups, setOpenGroups] = useState({
-    Reports: true,
-    Items: true,
-    BOMs: true,
-    Projects: true,
-    Indents: true,
-    'RFQs': true,
-    'Purchase Orders': true,
-    'GRNs': true,
-    Inspections: true,
-    NCRs: true,
-    'Outbound Fulfilment': true,
-    Vouchers: true,
-    'Finance Reports': true,
-  })
+  const [open, setOpen] = useState(readSaved)   // { modules: { label: bool }, groups: { 'Module/Group': bool } }
+  const navRef = useRef(null)
+  const revealNext = useRef(null)   // the section just clicked open — scrolled into view once it has slid open
 
   const { logout } = useAuth()
   const navigate = useNavigate()
@@ -520,6 +609,13 @@ export default function Sidebar({ role = 'employee' }) {
 
   // Finance shows only for people with a Finance role (ERP employees start with "No Access")
   const [hasFinance, setHasFinance] = useState(true)
+  // HR & People: hidden until /api/hr/me/ answers, and stays hidden if it cannot (HR problems never affect this menu)
+  const [hrMe, setHrMe] = useState(null)
+  useEffect(() => {
+    let alive = true
+    loadHrMe().then(me => { if (alive) setHrMe(me) }).catch(() => {})
+    return () => { alive = false }
+  }, [])
   useEffect(() => {
     let alive = true
     // Hide only when the server says "no Finance role" — if the check itself fails, keep the menu (pages show the error)
@@ -527,331 +623,210 @@ export default function Sidebar({ role = 'employee' }) {
     return () => { alive = false }
   }, [])
 
-  const navModules = buildNavModules(role).filter(m => hasFinance || m.moduleLabel !== 'Finance & Accounts')
+  const navModules = useMemo(
+    () => buildNavModules(role, hrMe).filter(m => hasFinance || m.moduleLabel !== 'Finance & Accounts'),
+    [role, hrMe, hasFinance],
+  )
+  const rolePrefix = `/${role === 'manager' ? 'manager' : 'employee'}`
+  const activePath = useMemo(() => findActivePath(navModules, location.pathname), [navModules, location.pathname])
 
-  const isPathMatch = (currentPath, targetPath) => {
-    if (!targetPath) return false
-    return currentPath === targetPath || currentPath.startsWith(targetPath + '/')
-  }
-
-  const isModuleActive = (module) => {
-    const rolePrefix = `/${role === 'manager' ? 'manager' : 'employee'}`
-    // If the module has a specific modulePath (e.g. /employee/field-service, /employee/logistics)
-    // and it's NOT the base role prefix (/employee or /manager)
-    if (module.modulePath && module.modulePath !== rolePrefix) {
-      if (isPathMatch(location.pathname, module.modulePath)) {
-        return true
-      }
-    }
-
-    // Check items within the module
-    return module.items?.some(item => {
-      if (isPathMatch(location.pathname, item.path)) return true
-      if (item.extraPaths?.some(ep => isPathMatch(location.pathname, ep))) return true
-      if (item.children) {
-        return item.children.some(child => isPathMatch(location.pathname, child.path))
-      }
-      return false
-    })
-  }
-
-  // Auto-expand active module based on current route
-  useEffect(() => {
-    const activeModule = navModules.find(m => isModuleActive(m))
-    if (activeModule) {
-      setOpenModules(prev => {
-        if (prev[activeModule.moduleLabel] && Object.values(prev).filter(Boolean).length === 1) {
-          return prev
-        }
-        return { [activeModule.moduleLabel]: true }
-      })
-    }
-  }, [location.pathname])
-
-  // Auto-expand groups based on current route
-  useEffect(() => {
-    const newOpenGroups = { ...openGroups }
-    let changed = false
-
-    navModules.forEach((module) => {
-      module.items.forEach((item) => {
-        if (item.children) {
-          const isActive = item.children.some(c => isPathMatch(location.pathname, c.path))
-          if (isActive && !newOpenGroups[item.label]) {
-            newOpenGroups[item.label] = true
-            changed = true
-          }
+  // When the address changes, or a menu arrives late (HR, Finance access), open the current page's module
+  // and sub-menu — leaving every other section as the person left it. Adjusted while rendering (React's
+  // pattern for state that follows props), so the menu never flashes closed for a frame.
+  const routeKey = `${location.pathname}|${navModules.map(m => m.moduleLabel).join()}`
+  const [syncedRoute, setSyncedRoute] = useState('')
+  if (syncedRoute !== routeKey) {
+    setSyncedRoute(routeKey)
+    const module = navModules.find(m => isModuleActive(m, location.pathname, activePath, rolePrefix))
+    const group = module?.items.find(item => item.children?.some(c => c.path === activePath))
+    if (module) {
+      setOpen(p => {
+        const needModule = !p.modules[module.moduleLabel]
+        const needGroup = !!group && !isGroupOpen(p.groups, module, group)
+        if (!needModule && !needGroup) return p
+        return {
+          modules: needModule ? { ...p.modules, [module.moduleLabel]: true } : p.modules,
+          groups: needGroup ? { ...p.groups, [groupKey(module, group)]: true } : p.groups,
         }
       })
-    })
-
-    if (changed) {
-      setOpenGroups(newOpenGroups)
     }
-  }, [location.pathname])
+  }
+
+  useEffect(() => {
+    try { localStorage.setItem(SAVED_KEY, JSON.stringify(open)) } catch { /* private window / storage full: the menu still works */ }
+  }, [open])
+
+  // After moving to another page, scroll the menu to that page's entry — once any section that is sliding
+  // open has settled, so the measurement is of the finished layout.
+  useEffect(() => {
+    const nav = navRef.current
+    if (!nav) return undefined
+    let alive = true
+    const sliding = nav.getAnimations?.({ subtree: true }) ?? []
+    Promise.allSettled(sliding.map(a => a.finished)).then(() => {
+      const link = alive && nav.querySelector('.sb-active')
+      if (link && !link.closest('.sb-collapse:not(.is-open)')) revealInMenu(nav, link)
+    })
+    return () => { alive = false }
+  }, [routeKey])
 
   const handleLogout = async () => {
     await logout()
     navigate('/login')
   }
 
-  const toggleModule = (label) => {
-    setOpenModules(prev => {
-      const isCurrentlyOpen = !!prev[label]
-      if (isCurrentlyOpen) {
-        return { ...prev, [label]: false }
-      }
-      return { [label]: true }
-    })
+  const toggleModule = (module) => {
+    const label = module.moduleLabel
+    revealNext.current = open.modules[label] ? null : label
+    setOpen(p => ({ ...p, modules: { ...p.modules, [label]: !p.modules[label] } }))
   }
 
-  const toggleGroup = (label) => setOpenGroups(p => ({ ...p, [label]: !p[label] }))
+  const toggleGroup = (module, item) => {
+    const key = groupKey(module, item)
+    if (collapsed) {
+      // From the icon-only menu: widen it and show this sub-menu, opening its module too so it is visible
+      setCollapsed(false)
+      revealNext.current = key
+      setOpen(p => ({ modules: { ...p.modules, [module.moduleLabel]: true }, groups: { ...p.groups, [key]: true } }))
+      return
+    }
+    revealNext.current = isGroupOpen(open.groups, module, item) ? null : key
+    setOpen(p => ({ ...p, groups: { ...p.groups, [key]: !isGroupOpen(p.groups, module, item) } }))
+  }
 
-  const groupIsActive = (children) =>
-    children?.some(c => isPathMatch(location.pathname, c.path))
+  // A section the person opened has finished sliding: bring as much of it into view as fits
+  const sectionOpened = (key, el) => {
+    if (revealNext.current !== key) return
+    revealNext.current = null
+    revealInMenu(navRef.current, el.parentElement)
+  }
 
   /* ── Renders a single nav item (may have sub-children) ── */
-  const renderItem = (item) => {
+  const renderItem = (module, item) => {
     if (item.children) {
-      const isOpen = !!openGroups[item.label]
-      const hasActive = groupIsActive(item.children)
+      const key = groupKey(module, item)
+      const isOpen = !collapsed && isGroupOpen(open.groups, module, item)
+      const hasActive = item.children.some(c => c.path === activePath)
 
       return (
         <div key={item.label}>
           <button
-            onClick={() => {
-              if (collapsed) {
-                setCollapsed(false)
-                setOpenGroups(p => ({ ...p, [item.label]: true }))
-              } else {
-                toggleGroup(item.label)
-              }
-            }}
-            title={collapsed ? item.label : undefined}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 10,
-              padding: collapsed ? '10px 0' : '9px 10px',
-              justifyContent: collapsed ? 'center' : 'flex-start',
-              width: '100%', borderRadius: 8, border: 'none',
-              background: hasActive ? 'rgba(255,255,255,0.09)' : 'transparent',
-              cursor: 'pointer',
-              color: hasActive ? '#fff' : 'rgba(255,255,255,0.45)',
-              fontSize: '0.82rem', fontWeight: hasActive ? 600 : 400,
-              transition: 'all 0.15s', marginBottom: 2, textAlign: 'left',
-            }}
-            onMouseEnter={e => { if (!hasActive) { e.currentTarget.style.color = 'rgba(255,255,255,0.75)'; e.currentTarget.style.background = 'rgba(255,255,255,0.05)' } }}
-            onMouseLeave={e => { if (!hasActive) { e.currentTarget.style.color = 'rgba(255,255,255,0.45)'; e.currentTarget.style.background = 'transparent' } }}
+            type="button"
+            className={`sb-link sb-group${hasActive ? ' has-active' : ''}`}
+            onClick={() => toggleGroup(module, item)}
+            title={item.label}
+            aria-expanded={isOpen}
           >
-            <span style={{ color: hasActive ? '#93c5fd' : 'rgba(255,255,255,0.4)', flexShrink: 0 }}>
-              {item.icon}
-            </span>
+            <span className="sb-icon">{item.icon}</span>
             {!collapsed && (
               <>
-                <span style={{ flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {item.label}
-                </span>
-                <span style={{ color: 'rgba(255,255,255,0.3)', marginLeft: 'auto' }}>
-                  <Chevron open={isOpen} />
-                </span>
+                <span className="sb-label">{item.label}</span>
+                <Chevron open={isOpen} />
               </>
             )}
           </button>
 
-          {!collapsed && isOpen && (
-            <div style={{ marginBottom: 4 }}>
-              {item.children.map(child => {
-                // Skip routes with :id params for navigation (they're dynamic)
-                if (child.path.includes(':id')) return null
-
+          <Collapse open={isOpen} onOpened={el => sectionOpened(key, el)}>
+            <div className="sb-sublist">
+              {/* Routes with :id params are dynamic — they cannot be linked from the menu */}
+              {item.children.filter(child => !child.path.includes(':id')).map(child => {
+                const active = child.path === activePath
                 return (
-                  <NavLink
+                  <Link
                     key={child.path}
                     to={child.path}
-                    style={({ isActive }) => ({
-                      display: 'flex', alignItems: 'center', gap: 8,
-                      padding: '7px 10px 7px 36px',
-                      borderRadius: 7, marginBottom: 1,
-                      textDecoration: 'none', fontSize: '0.80rem',
-                      fontWeight: isActive ? 600 : 400,
-                      color: isActive ? '#93c5fd' : 'rgba(255,255,255,0.40)',
-                      background: isActive ? 'rgba(147,197,253,0.10)' : 'transparent',
-                      transition: 'all 0.15s', position: 'relative',
-                    })}
-                    onMouseEnter={e => { e.currentTarget.style.color = 'rgba(255,255,255,0.75)'; e.currentTarget.style.background = 'rgba(255,255,255,0.05)' }}
-                    onMouseLeave={e => {
-                      const active = location.pathname.startsWith(child.path)
-                      e.currentTarget.style.color = active ? '#93c5fd' : 'rgba(255,255,255,0.40)'
-                      e.currentTarget.style.background = active ? 'rgba(147,197,253,0.10)' : 'transparent'
-                    }}
+                    className={`sb-sublink${active ? ' sb-active' : ''}`}
+                    aria-current={active ? 'page' : undefined}
                   >
-                    <span style={{ position: 'absolute', left: 18, top: '50%', transform: 'translateY(-50%)', width: 1, height: 12, background: 'rgba(255,255,255,0.15)', borderRadius: 1 }} />
                     {child.label}
-                  </NavLink>
+                  </Link>
                 )
               })}
             </div>
-          )}
+          </Collapse>
         </div>
       )
     }
 
     /* Regular nav item */
+    const active = isItemActive(item, activePath)
     return (
-      <NavLink
+      <Link
         key={item.label}
         to={item.path}
-        title={collapsed ? item.label : undefined}
-        style={({ isActive }) => ({
-          display: 'flex', alignItems: 'center', gap: 10,
-          padding: collapsed ? '10px 0' : '9px 10px',
-          justifyContent: collapsed ? 'center' : 'flex-start',
-          borderRadius: 8, marginBottom: 2,
-          textDecoration: 'none',
-          color: isActive ? '#fff' : 'rgba(255,255,255,0.45)',
-          background: isActive ? 'rgba(255,255,255,0.09)' : 'transparent',
-          transition: 'all 0.15s', fontSize: '0.82rem',
-          fontWeight: isActive ? 600 : 400,
-        })}
-        onMouseEnter={e => { if (!e.currentTarget.getAttribute('aria-current')) { e.currentTarget.style.color = 'rgba(255,255,255,0.75)'; e.currentTarget.style.background = 'rgba(255,255,255,0.05)' } }}
-        onMouseLeave={e => { if (!e.currentTarget.getAttribute('aria-current')) { e.currentTarget.style.color = 'rgba(255,255,255,0.45)'; e.currentTarget.style.background = 'transparent' } }}
+        title={item.label}
+        className={`sb-link${active ? ' sb-active' : ''}`}
+        aria-current={active ? 'page' : undefined}
       >
-        {({ isActive }) => (
-          <>
-            <span style={{ color: isActive ? '#93c5fd' : 'rgba(255,255,255,0.4)', flexShrink: 0 }}>
-              {item.icon}
-            </span>
-            {!collapsed && (
-              <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {item.label}
-              </span>
-            )}
-          </>
-        )}
-      </NavLink>
+        <span className="sb-icon">{item.icon}</span>
+        {!collapsed && <span className="sb-label">{item.label}</span>}
+      </Link>
     )
   }
 
   return (
-    <aside style={{
-      width: collapsed ? 68 : 220,
-      minWidth: collapsed ? 68 : 220,
-      height: '100vh',
-      background: '#0d1b35',
-      display: 'flex',
-      flexDirection: 'column',
-      transition: 'width 0.25s ease, min-width 0.25s ease',
-      overflow: 'hidden',
-      flexShrink: 0,
-      borderRight: '1px solid rgba(255,255,255,0.05)',
-    }}>
+    <aside className={`sb${collapsed ? ' is-collapsed' : ''}`}>
 
-      {/* Logo */}
-      <div style={{
-        display: 'flex', alignItems: 'center',
-        justifyContent: collapsed ? 'center' : 'space-between',
-        padding: collapsed ? '16px 0' : '20px 16px',
-        minHeight: 100,
-        borderBottom: '1px solid rgba(255,255,255,0.06)',
-      }}>
-        {!collapsed && (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', padding: '8px 0' }}>
-            <img
-              src={apoCorpLogo}
-              alt="ApoCorp"
-              style={{ width: '100%', height: 'auto', maxHeight: '100px', objectFit: 'contain' }}
-            />
-          </div>
-        )}
-
-        {!collapsed && (
-          <button
-            onClick={() => setCollapsed(true)}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.35)', padding: 4, display: 'flex', flexShrink: 0 }}
-          >
-            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path d="M11 19l-7-7 7-7M18 19l-7-7 7-7" strokeLinecap="round" strokeLinejoin="round" />
+      {/* Logo, with the collapse button — or, when collapsed, just the expand button */}
+      <div className="sb-head">
+        {collapsed ? (
+          <button type="button" className="sb-toggle" onClick={() => setCollapsed(false)} title="Expand menu" aria-label="Expand menu">
+            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+              <path d="M13 5l7 7-7 7M6 5l7 7-7 7" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
+        ) : (
+          <>
+            <div className="sb-logo">
+              <img src={apoCorpLogo} alt="ApoCorp" />
+            </div>
+            <button type="button" className="sb-toggle" onClick={() => setCollapsed(true)} title="Collapse menu" aria-label="Collapse menu">
+              <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                <path d="M11 19l-7-7 7-7M18 19l-7-7 7-7" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          </>
         )}
       </div>
 
-      {/* Expand button when collapsed */}
-      {collapsed && (
-        <button
-          onClick={() => setCollapsed(false)}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.3)', padding: '10px 0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-        >
-          <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path d="M13 5l7 7-7 7M6 5l7 7-7 7" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
-      )}
-
       {/* Nav — scrollable */}
-      <nav style={{ flex: 1, padding: '4px 8px', overflowY: 'auto', overflowX: 'hidden' }}>
+      <nav ref={navRef} className="sb-nav" aria-label="Main menu">
         {navModules.map((module) => {
-          const isModuleOpen = !!openModules[module.moduleLabel]
-          const hasModuleActive = isModuleActive(module)
+          const isOpen = collapsed || !!open.modules[module.moduleLabel]
 
           return (
-            <div key={module.moduleLabel} style={{ marginBottom: 4 }}>
-
-              {/* ── Module header (collapsible section) ── */}
+            <div key={module.moduleLabel} className="sb-module">
               {!collapsed ? (
                 <button
-                  onClick={() => toggleModule(module.moduleLabel)}
-                  style={{
-                    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                    width: '100%', padding: '8px 6px 6px',
-                    border: 'none', background: 'transparent', cursor: 'pointer',
-                    color: hasModuleActive ? 'rgba(147,197,253,0.85)' : 'rgba(255,255,255,0.25)',
-                    fontSize: '0.60rem', fontWeight: 700, letterSpacing: '0.10em',
-                    textTransform: 'uppercase', transition: 'color 0.15s',
-                  }}
-                  onMouseEnter={e => { e.currentTarget.style.color = 'rgba(255,255,255,0.5)' }}
-                  onMouseLeave={e => {
-                    e.currentTarget.style.color = hasModuleActive ? 'rgba(147,197,253,0.85)' : 'rgba(255,255,255,0.25)'
-                  }}
+                  type="button"
+                  className={`sb-module-btn${isModuleActive(module, location.pathname, activePath, rolePrefix) ? ' is-active' : ''}`}
+                  onClick={() => toggleModule(module)}
+                  aria-expanded={isOpen}
                 >
                   <span>{module.moduleLabel}</span>
-                  <Chevron open={isModuleOpen} />
+                  <Chevron open={isOpen} />
                 </button>
               ) : (
-                /* Collapsed: show a thin divider line instead of the label */
-                <div style={{ height: 1, background: 'rgba(255,255,255,0.07)', margin: '8px 4px' }} />
+                /* Collapsed: a thin divider line instead of the label */
+                <div className="sb-divider" />
               )}
 
-              {/* ── Module items ── */}
-              {(isModuleOpen || collapsed) && (
-                <div>
-                  {module.items.map(renderItem)}
-                </div>
-              )}
+              <Collapse open={isOpen} onOpened={el => sectionOpened(module.moduleLabel, el)}>
+                {module.items.map(item => renderItem(module, item))}
+              </Collapse>
             </div>
           )
         })}
       </nav>
 
       {/* Logout */}
-      <div style={{ padding: '8px 8px 16px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-        <button
-          onClick={handleLogout}
-          title={collapsed ? 'Logout' : undefined}
-          style={{
-            display: 'flex', alignItems: 'center', gap: 10,
-            padding: collapsed ? '10px 0' : '9px 10px',
-            justifyContent: collapsed ? 'center' : 'flex-start',
-            width: '100%', borderRadius: 8, border: 'none',
-            background: 'transparent', cursor: 'pointer',
-            color: 'rgba(255,255,255,0.35)', fontSize: '0.82rem',
-            transition: 'all 0.15s',
-          }}
-          onMouseEnter={e => { e.currentTarget.style.color = '#f87171'; e.currentTarget.style.background = 'rgba(239,68,68,0.08)' }}
-          onMouseLeave={e => { e.currentTarget.style.color = 'rgba(255,255,255,0.35)'; e.currentTarget.style.background = 'transparent' }}
-        >
-          <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8} style={{ flexShrink: 0 }}>
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+      <div className="sb-foot">
+        <button type="button" className="sb-link sb-logout" onClick={handleLogout} title={collapsed ? 'Logout' : undefined}>
+          <span className="sb-icon">
+            <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8} aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
           {!collapsed && <span>Logout</span>}
         </button>
       </div>

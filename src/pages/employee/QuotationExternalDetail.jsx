@@ -1183,14 +1183,24 @@ export default function QuotationExternalDetail() {
               { label: 'Prospective Value', value: prospectiveValue || '—' },
             ]} />
             <InfoGrid items={[
+              { label: 'Inside Sales (Reg.)', value: quotation.enquiry_created_by || '—' },
+              { label: 'Sales Rep (Site)',    value: quotation.sales_rep_name || quotation.enquiry_sales_rep || 'Direct Enquiry' },
               { label: 'Enquiry Assigned to', value: quotation.assigned_to_name || '—' },
-              { label: 'Enquiry Type',        value: quotation.enquiry_type || '—' },
-              { label: 'Source of Enquiry',   value: quotation.enquiry_source || '—' },
             ]} />
             <InfoGrid items={[
+              { label: 'Order Type',          value: quotation.enquiry_order_type || '—' },
+              { label: 'Division',            value: quotation.enquiry_division || '—' },
+              { label: 'Proposal Engineer',   value: quotation.proposal_engineer_name || quotation.enquiry_proposal_engineer || '—' },
+            ]} />
+            <InfoGrid items={[
+              { label: 'Enquiry Type',        value: quotation.enquiry_type || '—' },
+              { label: 'Source of Enquiry',   value: quotation.enquiry_source || '—' },
               { label: 'Region',               value: quotation.enquiry_region || customer.region || '—' },
+            ]} />
+            <InfoGrid items={[
               { label: 'Due Date',             value: quotation.enquiry_due_date || '—' },
               { label: 'Target DT Submission', value: quotation.enquiry_target_date || '—' },
+              { label: 'Created At',           value: quotation.enquiry_created_at ? new Date(quotation.enquiry_created_at).toLocaleDateString() : '—' },
             ]} />
           </Card>
 

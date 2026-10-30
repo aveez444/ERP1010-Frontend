@@ -1179,6 +1179,9 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
             poDateValue = data.quotation.po_date
           }
 
+          const enquiryDivision = data.enquiry_division || data.quotation?.enquiry?.division || tr.division || 'LQP'
+          const enquiryOrderType = data.enquiry_order_type || data.quotation?.enquiry?.order_type || tr.order_type_display || ''
+
           setTransport(p => ({ ...p, ...tr }))
 
           setOrderDetails({
@@ -1191,7 +1194,8 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
             po_date: poDateValue,
             delivery_date: tr.delivery_date || '',
             expected_delivery_date: tr.expected_delivery_date || '',  // ← ADD THIS
-            division: tr.division || 'LQP',
+            division: enquiryDivision,
+            order_type_display: enquiryOrderType,
             project_type: tr.project_type || '',
           })
           setBilling(data.billing_snapshot || {})
@@ -1664,10 +1668,9 @@ export default function OADetail({ basePath = '/employee/order-acknowledgements'
           type="date" 
           placeholder="Set expected delivery date"
         />
-        <FSelect label="Division" value={orderDetails.division} onChange={e => setOrderDetails(p => ({ ...p, division: e.target.value }))}>
-          {['LQP', 'Engineering', 'Manufacturing', 'Services'].map(o => <option key={o}>{o}</option>)}
-        </FSelect>
-        <div style={{ gridColumn: 'span 2' }}>
+        <FInput label="Division" value={orderDetails.division || '—'} onChange={() => {}} readOnly />
+        <FInput label="Order Type" value={orderDetails.order_type_display || oa?.enquiry_order_type || oa?.quotation?.enquiry?.order_type || '—'} onChange={() => {}} readOnly />
+        <div style={{ gridColumn: 'span 4' }}>
           <FSelect label="Project Type" value={orderDetails.project_type} onChange={e => setOrderDetails(p => ({ ...p, project_type: e.target.value }))}>
             <option value="">Select Project Type</option>
             <option value="SWAS Projects (LQP)">SWAS Projects (LQP)</option>

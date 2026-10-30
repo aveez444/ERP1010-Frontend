@@ -6,11 +6,19 @@ const FONT = "'Inter', 'Segoe UI', sans-serif"
 const PRIMARY = '#122C41'
 const BORDER = '#d1d5db'
 
-const Icon = ({ d, size = 16, color = 'currentColor' }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <path d={d} />
-  </svg>
-)
+export const getTodayStr = () => {
+  const d = new Date()
+  const year = d.getFullYear()
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+export const isEnquiryOverdue = (dueDate) => {
+  if (!dueDate) return false
+  const dateStr = String(dueDate).slice(0, 10)
+  return dateStr < getTodayStr()
+}
 
 export default function DelayReasonModal({ 
   open, 
@@ -44,39 +52,52 @@ export default function DelayReasonModal({
 
     setSubmitting(true)
     try {
-      // If we have an API call for adding delay reason
       if (enquiry?.id) {
-        await api.post(`/enquiries/${enquiry.id}/add_delay_reason/`, { reason })
+        await api.post(`/enquiries/${enquiry.id}/add_delay_reason/`, { reason: reason.trim() })
       }
-      onConfirm(reason)
+      onConfirm(reason.trim())
       setReason('')
       onClose()
     } catch (error) {
       console.error('Error adding delay reason:', error)
-      alert(error.response?.data?.reason?.[0] || 'Failed to record delay reason')
+      const errData = error.response?.data
+      const errDetail = errData?.detail || errData?.reason?.[0] || (typeof errData === 'string' ? errData : '')
+      if (typeof errDetail === 'string' && errDetail.toLowerCase().includes('not overdue')) {
+        // If backend says not overdue, allow proceeding
+        onConfirm(reason.trim())
+        setReason('')
+        onClose()
+      } else {
+        alert(errDetail || 'Failed to record delay reason')
+      }
     } finally {
       setSubmitting(false)
     }
   }
 
+  const customerName = enquiry?.customer_detail?.company_name || enquiry?.customer?.company_name || enquiry?.customer_name
+
   return (
     <div style={{
       position: 'fixed',
       inset: 0,
-      background: 'rgba(15,23,42,.5)',
+      background: 'rgba(15,23,42,.55)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
       zIndex: 1100,
-      backdropFilter: 'blur(4px)'
+      backdropFilter: 'blur(4px)',
+      padding: '16px'
     }}>
       <div style={{
         background: '#fff',
         borderRadius: 16,
         width: '100%',
-        maxWidth: 480,
-        padding: '28px 32px',
-        boxShadow: '0 25px 60px rgba(0,0,0,.2)'
+        maxWidth: 500,
+        padding: '28px 30px',
+        boxShadow: '0 25px 60px rgba(0,0,0,.25)',
+        maxHeight: '90vh',
+        overflowY: 'auto'
       }}>
         <div style={{
           width: 52,
@@ -86,9 +107,9 @@ export default function DelayReasonModal({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          margin: '0 auto 16px'
+          margin: '0 auto 14px'
         }}>
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#d97706" strokeWidth="1.8">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#d97706" strokeWidth="2">
             <circle cx="12" cy="12" r="10" />
             <line x1="12" y1="8" x2="12" y2="12" />
             <line x1="12" y1="16" x2="12.01" y2="16" />
@@ -97,38 +118,74 @@ export default function DelayReasonModal({
 
         <h2 style={{
           textAlign: 'center',
-          fontSize: 18,
+          fontSize: 19,
           fontWeight: 700,
           color: '#111827',
-          margin: '0 0 8px',
+          margin: '0 0 6px',
           fontFamily: FONT
         }}>
           Enquiry Overdue
         </h2>
 
+        {enquiry?.enquiry_number && (
+          <div style={{ textAlign: 'center', fontSize: 13, fontWeight: 600, color: PRIMARY, marginBottom: 8 }}>
+            {enquiry.enquiry_number} {customerName ? `• ${customerName}` : ''}
+          </div>
+        )}
+
         <p style={{
           textAlign: 'center',
           color: '#6b7280',
           fontSize: 13.5,
-          margin: '0 0 20px',
+          margin: '0 0 16px',
           fontFamily: FONT,
           lineHeight: 1.5
         }}>
           {getMessage()}
           {enquiry?.due_date && (
-            <span style={{ display: 'block', marginTop: 8, color: '#dc2626', fontSize: 12 }}>
-              Due Date: {new Date(enquiry.due_date).toLocaleDateString('en-IN')}
+            <span style={{ display: 'block', marginTop: 6, color: '#dc2626', fontWeight: 600, fontSize: 12.5 }}>
+              Due Date: {new Date(enquiry.due_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
             </span>
           )}
         </p>
 
-        <div style={{ marginBottom: 24 }}>
+        {/* Previous delay reasons if any */}
+        {enquiry?.delay_reasons && enquiry.delay_reasons.length > 0 && (
+          <div style={{
+            marginBottom: 18,
+            padding: '10px 14px',
+            background: '#fffbeb',
+            borderRadius: 8,
+            border: '1px solid #fde68a',
+            fontSize: 12,
+            color: '#78350f',
+            maxHeight: 120,
+            overflowY: 'auto'
+          }}>
+            <div style={{ fontWeight: 700, marginBottom: 6, color: '#92400e' }}>
+              Previous Delay Reasons ({enquiry.delay_reasons.length})
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {enquiry.delay_reasons.map((dr, idx) => (
+                <div key={dr.id || idx} style={{ borderTop: idx > 0 ? '1px dashed #fcd34d' : 'none', paddingTop: idx > 0 ? 5 : 0 }}>
+                  <div style={{ fontSize: 11, color: '#b45309', fontWeight: 600 }}>
+                    {dr.created_at ? new Date(dr.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : ''}
+                    {dr.created_by_name ? ` • by ${dr.created_by_name}` : ''}
+                  </div>
+                  <div style={{ color: '#451a03', marginTop: 2 }}>{dr.reason}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div style={{ marginBottom: 22 }}>
           <label style={{
             display: 'block',
-            fontSize: 12,
+            fontSize: 12.5,
             fontWeight: 600,
             color: '#374151',
-            marginBottom: 8,
+            marginBottom: 7,
             fontFamily: FONT
           }}>
             Delay Reason <span style={{ color: '#ef4444' }}>*</span>
@@ -141,8 +198,8 @@ export default function DelayReasonModal({
             style={{
               width: '100%',
               padding: '12px 14px',
-              border: `1px solid ${BORDER}`,
-              borderRadius: 10,
+              border: `1.5px solid ${BORDER}`,
+              borderRadius: 9,
               fontSize: 13.5,
               fontFamily: FONT,
               color: '#111827',
@@ -161,8 +218,8 @@ export default function DelayReasonModal({
             style={{
               flex: 1,
               padding: '11px 0',
-              borderRadius: 9,
-              border: `1px solid ${BORDER}`,
+              borderRadius: 8,
+              border: `1.5px solid ${BORDER}`,
               background: '#fff',
               color: '#4b5563',
               fontSize: 13.5,
@@ -179,7 +236,7 @@ export default function DelayReasonModal({
             style={{
               flex: 1,
               padding: '11px 0',
-              borderRadius: 9,
+              borderRadius: 8,
               border: 'none',
               background: '#d97706',
               color: '#fff',
@@ -187,7 +244,8 @@ export default function DelayReasonModal({
               fontWeight: 700,
               cursor: submitting ? 'not-allowed' : 'pointer',
               opacity: submitting ? 0.7 : 1,
-              fontFamily: FONT
+              fontFamily: FONT,
+              boxShadow: '0 2px 8px rgba(217,119,6,.3)'
             }}
           >
             {submitting ? 'Submitting...' : 'Confirm & Continue'}
@@ -196,4 +254,4 @@ export default function DelayReasonModal({
       </div>
     </div>
   )
-}
+}

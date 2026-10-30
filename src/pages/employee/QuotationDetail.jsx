@@ -1060,6 +1060,11 @@ export default function QuotationDetail() {
               { label: 'Enquiry Type',        value: quotation.enquiry_type || '—' },
             ]} />
             <InfoGrid items={[
+              { label: 'Order Type',          value: quotation.enquiry_order_type || '—' },
+              { label: 'Division',            value: quotation.enquiry_division || '—' },
+              { label: 'Proposal Engineer',   value: quotation.proposal_engineer_name || quotation.enquiry_proposal_engineer || '—' },
+            ]} />
+            <InfoGrid items={[
               { label: 'Source of Enquiry',   value: quotation.enquiry_source || '—' },
               { label: 'Due Date',            value: quotation.enquiry_due_date || '—' },
               { label: 'Target DT Submission', value: quotation.enquiry_target_date || '—' },

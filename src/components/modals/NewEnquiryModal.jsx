@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import api from '../../api/axios'
+import { getTodayStr, isEnquiryOverdue } from './DelayReasonModal'
 
 // ─── Design tokens ─────────────────────────────────────────────────────────────
 const FONT = 'Lato, sans-serif'
@@ -612,6 +613,9 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
     region: '',
     regional_manager: '',
     sales_rep: '',
+    proposal_engineer: '',
+    order_type: '',
+    division: '',
     // Tender specific fields
     emd_amount: '',
     dd_pbg: '',
@@ -672,6 +676,9 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
       region: '', 
       regional_manager: '',
       sales_rep: '',
+      proposal_engineer: '',
+      order_type: '',
+      division: '',
       emd_amount: '',
       dd_pbg: '',
       emd_due_date: '',
@@ -823,6 +830,11 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
     return
   }
 
+  if (isEnquiryOverdue(s2.due_date)) {
+    alert('Due Date cannot be in the past when creating a new enquiry.')
+    return
+  }
+
   if (!s2.target_submission_date) {
     alert('Target Date Submission is required.')
     return
@@ -873,6 +885,9 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
         region: s2.region || '',
         regional_manager: s2.regional_manager || null,
         sales_rep: s2.sales_rep || null,
+        proposal_engineer: s2.proposal_engineer || null,
+        order_type: s2.order_type || '',
+        division: s2.division || '',
       }
       
       // Add tender fields if enquiry type is TENDER
@@ -1216,6 +1231,37 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
                     </Field>
                   </div>
 
+                  {/* Order Type + Division */}
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
+                    <Field label="Order Type">
+                      <select 
+                        style={selectBase} 
+                        value={s2.order_type} 
+                        onChange={e => setS2(p => ({ ...p, order_type: e.target.value }))}
+                      >
+                        <option value="">— Select Order Type —</option>
+                        <option value="SWAS Sampling Systems">SWAS Sampling Systems</option>
+                        <option value="Environmental">Environmental</option>
+                        <option value="Analytics">Analytics</option>
+                        <option value="Steam Engineering">Steam Engineering</option>
+                      </select>
+                    </Field>
+                    <Field label="Division">
+                      <select 
+                        style={selectBase} 
+                        value={s2.division} 
+                        onChange={e => setS2(p => ({ ...p, division: e.target.value }))}
+                      >
+                        <option value="">— Select Division —</option>
+                        <option value="LQP">LQP</option>
+                        <option value="Engineering">Engineering</option>
+                        <option value="Manufacturing">Manufacturing</option>
+                        <option value="Services">Services</option>
+                        <option value="Trading">Trading</option>
+                      </select>
+                    </Field>
+                  </div>
+
                   {/* Tender Section - Only show when enquiry_type is TENDER */}
                   {s2.enquiry_type === 'TENDER' && (
                     <div style={{ 
@@ -1317,7 +1363,7 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
                   {/* Due Date + Target Submission */}
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
                     <Field label="Due Date *">
-                      <input type="date" style={baseInput} value={s2.due_date} onChange={e => setS2(p => ({ ...p, due_date: e.target.value }))} />
+                      <input type="date" min={getTodayStr()} style={baseInput} value={s2.due_date} onChange={e => setS2(p => ({ ...p, due_date: e.target.value }))} />
                     </Field>
                     <Field label="Target Date Submission *">
                       <input type="date" style={baseInput} value={s2.target_submission_date} onChange={e => setS2(p => ({ ...p, target_submission_date: e.target.value }))} />
@@ -1329,7 +1375,7 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
               {/* Region & Regional Manager & Sales Rep */}
               <div>
                 <SectionTitle>Region &amp; Lead Assignment</SectionTitle>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 18 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 18 }}>
 
                   {/* Region dropdown */}
                   <Field label="Region *">
@@ -1376,6 +1422,24 @@ export default function NewEnquiryModal({ open, onClose, onSuccess }) {
                       onChange={e => setS2(p => ({ ...p, sales_rep: e.target.value }))}
                     >
                       <option value="">— Direct Enquiry (None) —</option>
+                      {users.map(u => (
+                        <option key={u.id} value={u.id}>
+                          {u.first_name || u.last_name
+                            ? `${u.first_name} ${u.last_name}`.trim()
+                            : u.username} {u.role ? `(${u.role})` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+
+                  {/* Proposal Engineer dropdown */}
+                  <Field label="Proposal Engineer">
+                    <select
+                      style={selectBase}
+                      value={s2.proposal_engineer}
+                      onChange={e => setS2(p => ({ ...p, proposal_engineer: e.target.value }))}
+                    >
+                      <option value="">— Select Proposal Engineer (Optional) —</option>
                       {users.map(u => (
                         <option key={u.id} value={u.id}>
                           {u.first_name || u.last_name
