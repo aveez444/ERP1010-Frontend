@@ -73,7 +73,7 @@ export default function ListEnquiry({ basePath = '/employee/enquiries' }) {
 
   const fetchEnquiries = useCallback(() => {
     setLoading(true)
-    api.get('/enquiries/')
+    api.get('/enquiries/', { params: { lean: 1 } })
       .then(r => setEnquiries(r.data?.results || r.data || []))
       .catch(console.error)
       .finally(() => setLoading(false))

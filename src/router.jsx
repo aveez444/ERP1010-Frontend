@@ -8,6 +8,7 @@ import ResetPassword from './pages/ResetPassword'
 import EmployeeLayout from './components/EmployeeLayout'
 import ManagerLayout from './components/ManagerLayout'
 import financeRoutes from './pages/shared/finance/financeRoutes'
+import hrRoutes from './pages/shared/hr/hrRoutes'
 
 // Sales & Marketing imports (employee)
 import Dashboard from './pages/employee/Dashboard'
@@ -393,8 +394,8 @@ const router = createBrowserRouter([
       // ── Finance & Accounts (Shared) ──────────────────────────────────
       ...financeRoutes('employee'),
 
-      // ── Help & Support ──
-      { path: 'support', element: <MySupportTickets /> },
+      // ── HR & People V1 (Shared; pages load only when opened) ─────────
+      ...hrRoutes('employee'),
     ],
   },
 
@@ -576,6 +577,9 @@ const router = createBrowserRouter([
 
       // ── Finance & Accounts (Shared) ──────────────────────────────────
       ...financeRoutes('manager'),
+
+      // ── HR & People V1 (Shared; pages load only when opened) ─────────
+      ...hrRoutes('manager'),
 
       // ── Help & Support ──
       { path: 'support', element: <MySupportTickets /> },
