@@ -396,6 +396,9 @@ const router = createBrowserRouter([
 
       // ── HR & People V1 (Shared; pages load only when opened) ─────────
       ...hrRoutes('employee'),
+
+      // ── Help & Support ──
+      { path: 'support', element: <MySupportTickets /> },
     ],
   },
 
