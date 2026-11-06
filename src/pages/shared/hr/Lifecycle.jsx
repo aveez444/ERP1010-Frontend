@@ -67,7 +67,7 @@ export function Exits() {
       {sel && (
         <Drawer open onClose={() => setSel(null)} title={sel.employee_name} subtitle={`${sel.kind_label} · ${sel.status_label}`}
           footer={<>
-            {['SUBMITTED', 'MANAGER_APPROVED'].includes(sel.status) && <>
+            {(hrm ? ['SUBMITTED', 'MANAGER_APPROVED'] : ['SUBMITTED']).includes(sel.status) && <>
               <button className="hr-btn hr-btn-danger" onClick={async () => { const note = window.prompt('Note for the employee?'); if (note !== null) { const r = await run(hr.post(`exits/${sel.id}/decide/`, { approve: false, note }), 'Not accepted.'); setSel(r); reload() } }}>Not accept</button>
               <button className="hr-btn hr-btn-success" onClick={async () => { const r = await run(hr.post(`exits/${sel.id}/decide/`, { approve: true, last_working_day: sel.last_working_day, notice_waived: sel.notice_waived }), hrm ? 'Approved — notice period started, exit checklist created.' : 'Accepted — sent to HR.'); setSel(r); reload() }}>{hrm ? 'Approve' : 'Accept'}</button>
             </>}

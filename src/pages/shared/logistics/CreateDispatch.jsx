@@ -192,6 +192,7 @@ export default function CreateDispatch({ role = "manager" }) {
       const price = parseFloat(item.unit_price) || 0
       return sum + (qty * price)
     }, 0)
+  }
 
   const handleSubmit = async () => {
     const selectedItems = dispatchItems.filter(item => (parseFloat(item.quantity_dispatching) || 0) > 0)
