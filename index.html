@@ -5,6 +5,19 @@
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>apocorp</title>
+    <script>
+      // Phones get the HR phone app (/m/: punch, attendance, leave, goals); laptops, desktops and tablets keep the ERP.
+      // Phone = touch screen whose shorter side is under 600px (also true when the phone is held sideways).
+      // Password reset links still open here. Off in "npm run dev" so the ERP can be tried in a phone-sized window.
+      (function () {
+        try {
+          var path = location.pathname
+          var stay = /^\/(m(\/|$)|reset-password|forgot-password)/.test(path)
+          var phone = Math.min(screen.width, screen.height) < 600 && window.matchMedia('(pointer: coarse)').matches
+          if ('%MODE%' !== 'development' && phone && !stay) location.replace('/m/')
+        } catch (e) { /* if anything fails, just show the ERP */ }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

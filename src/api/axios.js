@@ -1,5 +1,6 @@
 // axios.js
 import axios from 'axios'
+import { clearErpStorage } from '../auth/clearSession'
 
 // Main API instance with authentication
 const api = axios.create({
@@ -20,7 +21,7 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      localStorage.clear()
+      clearErpStorage()
       window.location.href = '/login'
     }
     return Promise.reject(error)
