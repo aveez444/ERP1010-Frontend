@@ -1,5 +1,6 @@
 import { createContext, useContext, useState } from 'react'
 import api from '../api/axios'
+import { clearErpStorage } from './clearSession'
 
 const AuthContext = createContext(null)
 
@@ -29,7 +30,7 @@ export function AuthProvider({ children }) {
       const refresh = localStorage.getItem('refresh_token')
       await api.post('/accounts/logout/', { refresh })
     } catch (_) {}
-    localStorage.clear()
+    clearErpStorage()
     setUser(null)
   }
 

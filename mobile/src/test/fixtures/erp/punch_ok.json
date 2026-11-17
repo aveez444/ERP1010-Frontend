@@ -1,0 +1,19 @@
+{
+ "detail": "Punched in at 12:16 PM — 0 m from Pune HQ — Hinjewadi",
+ "punch": {
+  "id": 9368,
+  "location_name": "Pune HQ — Hinjewadi",
+  "at": "2026-11-05T12:16:17.040371+05:30",
+  "kind": "IN",
+  "latitude": "18.591300",
+  "longitude": "73.738900",
+  "accuracy_m": 12,
+  "distance_m": 0,
+  "geofence_ok": true,
+  "source": "WEB",
+  "selfie": null,
+  "note": "",
+  "employee": 24,
+  "location": 1
+ }
+}

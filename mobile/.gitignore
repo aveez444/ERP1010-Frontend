@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+*.local
+.env.production.local
+.env.development.local
+.swa/
+*.log
+.DS_Store

@@ -1,6 +1,6 @@
 // pages/shared/vendors/VendorList.jsx
 import { useEffect, useState, useCallback } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import api from '../../../api/axios'
 import Toast from "../../../components/Toast"
 
@@ -105,22 +105,29 @@ function RatingStars({ rating }) {
 
 const PAGE_SIZE = 15
 
-export default function VendorList({ role = 'shared', basePath = '/shared/vendors' }) {
+export default function VendorList({ role = 'shared', basePath }) {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const resolvedBasePath = basePath || (role === 'manager' ? '/manager/vendors' : (role === 'employee' ? '/employee/vendors' : '/shared/vendors'))
+
   const [vendors, setVendors] = useState([])
+  const [totalVendors, setTotalVendors] = useState(0)
   const [loading, setLoading] = useState(true)
-  const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState('')
-  const [categoryFilter, setCategoryFilter] = useState('')
-  const [typeFilter, setTypeFilter] = useState('')
-  const [isApprovedFilter, setIsApprovedFilter] = useState('')
+  const [search, setSearch] = useState(searchParams.get('search') || '')
+  const [statusFilter, setStatusFilter] = useState(searchParams.get('status') || '')
+  const [categoryFilter, setCategoryFilter] = useState(searchParams.get('category') || '')
+  const [typeFilter, setTypeFilter] = useState(searchParams.get('vendor_type') || '')
+  const [isApprovedFilter, setIsApprovedFilter] = useState(searchParams.get('is_approved') || '')
   const [page, setPage] = useState(1)
   const [toast, setToast] = useState(null)
 
-  const fetchVendors = useCallback(async () => {
+  const fetchVendors = useCallback(async (pageNum = 1) => {
     setLoading(true)
     try {
-      const params = {}
+      const params = {
+        page: pageNum,
+        page_size: PAGE_SIZE,
+      }
       if (search) params.search = search
       if (statusFilter) params.status = statusFilter
       if (categoryFilter) params.category = categoryFilter
@@ -128,8 +135,11 @@ export default function VendorList({ role = 'shared', basePath = '/shared/vendor
       if (isApprovedFilter !== '') params.is_approved = isApprovedFilter === 'approved'
 
       const res = await api.get('/vendors/', { params })
-      const data = res.data?.results || res.data || []
+      const data = res.data?.results || (Array.isArray(res.data) ? res.data : [])
+      const count = res.data?.count ?? (Array.isArray(res.data) ? res.data.length : data.length)
       setVendors(data)
+      setTotalVendors(count)
+      setPage(pageNum)
     } catch (err) {
       console.error('Error fetching vendors:', err)
     } finally {
@@ -138,11 +148,10 @@ export default function VendorList({ role = 'shared', basePath = '/shared/vendor
   }, [search, statusFilter, categoryFilter, typeFilter, isApprovedFilter])
 
   useEffect(() => {
-    fetchVendors()
+    fetchVendors(1)
   }, [fetchVendors])
 
-  const totalPages = Math.ceil(vendors.length / PAGE_SIZE)
-  const paginated = vendors.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+  const totalPages = Math.ceil(totalVendors / PAGE_SIZE) || 1
 
   const clearFilters = () => {
     setSearch('')
@@ -155,27 +164,41 @@ export default function VendorList({ role = 'shared', basePath = '/shared/vendor
 
   const hasFilters = search || statusFilter || categoryFilter || typeFilter || isApprovedFilter !== ''
 
-  const handleExport = () => {
-    const headers = ['Vendor Code', 'Vendor Name', 'Type', 'Category', 'GSTIN', 'PAN', 'MSME', 'Credit Days', 'Lead Time', 'Rating', 'Status', 'Approved']
-    const rows = vendors.map(v => [
-      v.vendor_code,
-      v.name,
-      VENDOR_TYPE_LABELS[v.vendor_type] || v.vendor_type,
-      CATEGORY_LABELS[v.category] || v.category,
-      v.gstin || '',
-      v.pan || '',
-      v.msme_registered ? 'Yes' : 'No',
-      v.credit_days,
-      v.lead_time_days,
-      v.rating,
-      STATUS_LABELS[v.status] || v.status,
-      v.is_approved ? 'Approved' : 'Pending',
-    ])
-    const csv = [headers, ...rows].map(r => r.map(cell => `"${cell}"`).join(',')).join('\n')
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
-    a.download = `vendors_${new Date().toISOString().split('T')[0]}.csv`
-    a.click()
+  const handleExport = async () => {
+    try {
+      const params = { page_size: 10000 }
+      if (search) params.search = search
+      if (statusFilter) params.status = statusFilter
+      if (categoryFilter) params.category = categoryFilter
+      if (typeFilter) params.vendor_type = typeFilter
+      if (isApprovedFilter !== '') params.is_approved = isApprovedFilter === 'approved'
+
+      const res = await api.get('/vendors/', { params })
+      const exportList = res.data?.results || (Array.isArray(res.data) ? res.data : vendors)
+
+      const headers = ['Vendor Code', 'Vendor Name', 'Type', 'Category', 'GSTIN', 'PAN', 'MSME', 'Credit Days', 'Lead Time', 'Rating', 'Status', 'Approved']
+      const rows = exportList.map(v => [
+        v.vendor_code,
+        v.name,
+        VENDOR_TYPE_LABELS[v.vendor_type] || v.vendor_type,
+        CATEGORY_LABELS[v.category] || v.category,
+        v.gstin || '',
+        v.pan || '',
+        v.msme_registered ? 'Yes' : 'No',
+        v.credit_days,
+        v.lead_time_days,
+        v.rating,
+        STATUS_LABELS[v.status] || v.status,
+        v.is_approved ? 'Approved' : 'Pending',
+      ])
+      const csv = [headers, ...rows].map(r => r.map(cell => `"${cell}"`).join(',')).join('\n')
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
+      a.download = `vendors_${new Date().toISOString().split('T')[0]}.csv`
+      a.click()
+    } catch (err) {
+      console.error('Error exporting vendors:', err)
+    }
   }
 
   return (
@@ -206,7 +229,7 @@ export default function VendorList({ role = 'shared', basePath = '/shared/vendor
           <div>
             <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: PRIMARY }}>
               Vendor Directory
-              <span style={{ fontSize: 15, fontWeight: 500, color: '#6b7280', marginLeft: 8 }}>({vendors.length})</span>
+              <span style={{ fontSize: 15, fontWeight: 500, color: '#6b7280', marginLeft: 8 }}>({totalVendors})</span>
             </h1>
           </div>
         </div>
@@ -354,15 +377,15 @@ export default function VendorList({ role = 'shared', basePath = '/shared/vendor
                     Loading vendors…
                   </div>
                 </td></tr>
-              ) : paginated.length === 0 ? (
+              ) : vendors.length === 0 ? (
                 <tr><td colSpan={11} style={{ padding: 44, textAlign: 'center', color: '#94a3b8', fontSize: 14 }}>
                   No vendors match your filters.
                 </td></tr>
-              ) : paginated.map((v, i) => (
+              ) : vendors.map((v, i) => (
                 <tr
                   key={v.id}
                   className="row-hover"
-                  onClick={() => navigate(`${basePath}/${v.id}`)}
+                  onClick={() => navigate(`${resolvedBasePath}/${v.id}`)}
                   style={{ background: i % 2 === 0 ? '#fafafa' : '#fff', borderBottom: '1px solid #f1f5f9' }}
                 >
                   <td style={{ ...td, color: PRIMARY, fontWeight: 700, fontFamily: 'monospace', fontSize: 12.5 }}>{v.vendor_code}</td>
@@ -392,11 +415,11 @@ export default function VendorList({ role = 'shared', basePath = '/shared/vendor
         {totalPages > 1 && (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 24px', borderTop: '1px solid #f1f5f9' }}>
             <span style={{ fontSize: 13, color: '#6b7280', fontFamily: FONT }}>
-              Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, vendors.length)} of {vendors.length}
+              Showing {totalVendors === 0 ? 0 : (page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, totalVendors)} of {totalVendors}
             </span>
             <div style={{ display: 'flex', gap: 6 }}>
               <button
-                onClick={() => setPage(p => Math.max(1, p - 1))}
+                onClick={() => fetchVendors(Math.max(1, page - 1))}
                 disabled={page === 1}
                 style={{ ...pageBtn, opacity: page === 1 ? .4 : 1 }}
               >
@@ -404,12 +427,12 @@ export default function VendorList({ role = 'shared', basePath = '/shared/vendor
               </button>
               {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
                 let p = i + 1
-                if (totalPages > 5 && page > 3) p = page - 2 + i
+                if (totalPages > 5 && page > 3) p = Math.min(page - 2 + i, totalPages)
                 if (p > totalPages) return null
                 return (
                   <button
                     key={p}
-                    onClick={() => setPage(p)}
+                    onClick={() => fetchVendors(p)}
                     style={{ ...pageBtn, background: p === page ? PRIMARY : '#fff', color: p === page ? '#fff' : PRIMARY, fontWeight: p === page ? 700 : 500 }}
                   >
                     {p}
@@ -417,7 +440,7 @@ export default function VendorList({ role = 'shared', basePath = '/shared/vendor
                 )
               })}
               <button
-                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                onClick={() => fetchVendors(Math.min(totalPages, page + 1))}
                 disabled={page === totalPages}
                 style={{ ...pageBtn, opacity: page === totalPages ? .4 : 1 }}
               >

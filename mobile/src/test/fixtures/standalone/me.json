@@ -1,0 +1,30 @@
+{
+ "role": "EMPLOYEE",
+ "role_label": "Employee",
+ "erp_role": "employee",
+ "capabilities": [],
+ "is_line_manager": false,
+ "team_size": 0,
+ "direct_reports": 0,
+ "employee": {
+  "id": 24,
+  "name": "Neha Gupta",
+  "code": "DEMO0024",
+  "first_name": "Neha",
+  "designation": "Executive",
+  "department": "Finance & Accounts",
+  "work_mode": "OFFICE",
+  "photo": null,
+  "gender": "F",
+  "manager": "Anil Joshi",
+  "location": "Pune HQ — Hinjewadi"
+ },
+ "company": "ApoCorp Demo Industries",
+ "username": "emp.neha",
+ "full_name": "Neha Gupta",
+ "setup_done": true,
+ "is_demo": true,
+ "tracking_interval": 60,
+ "unread": 7,
+ "today": "2026-11-05"
+}

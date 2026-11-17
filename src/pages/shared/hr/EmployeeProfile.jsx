@@ -7,6 +7,7 @@ import { CtcCalculator, SalaryBreakup } from './EmployeeForm'
 import { Alert, Avatar, Badge, Card, Cols, Empty, EmployeePicker, Field, Grid, Icon, Input, KV, Modal, Page, Pill, Progress, Select, Spinner, Table, Tabs, Textarea } from './hrUI'
 import { ic } from './hrIcons'
 import { ApplyLeaveModal } from './hrWidgets'
+import banner from '../../../assets/dashboard-banner.png'
 
 export default function EmployeeProfile() {
   const { id } = useParams()
@@ -32,7 +33,12 @@ export default function EmployeeProfile() {
 
   return (
     <Page>
-      <div style={{ background: `linear-gradient(120deg, ${PRIMARY}, #1d4a6e)`, borderRadius: 16, padding: 22, color: '#fff', marginBottom: 16 }}>
+      {/* Same banner as Enquiries / Quotations: company image under a dark overlay */}
+      <div style={{
+        backgroundImage: `linear-gradient(120deg, rgba(11,30,45,0.88), rgba(11,30,45,0.55)), url(${banner})`,
+        backgroundSize: 'cover', backgroundPosition: 'center', borderRadius: 16, padding: '28px 32px',
+        color: '#fff', marginBottom: 16, boxShadow: '0 6px 24px rgba(11,30,45,0.18)',
+      }}>
         <div style={{ display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap' }}>
           <div style={{ position: 'relative' }}>
             <Avatar name={e.full_name} photo={e.photo_url} size={84} color="#2b5876" />

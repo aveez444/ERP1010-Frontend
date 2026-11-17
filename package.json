@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && npm run build:mobile",
+    "build:mobile": "npm --prefix mobile ci --no-audit --no-fund && npm --prefix mobile run build",
     "lint": "eslint .",
     "preview": "vite preview"
   },

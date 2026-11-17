@@ -173,8 +173,9 @@ function StatCard({ label, value }) {
   )
 }
 
-export default function Vendors({ role = 'shared' }) {
+export default function Vendors({ role = 'shared', basePath }) {
   const navigate = useNavigate()
+  const resolvedBasePath = basePath || (role === 'manager' ? '/manager/vendors' : (role === 'employee' ? '/employee/vendors' : '/shared/vendors'))
   const [vendors, setVendors] = useState([])
   const [stats, setStats] = useState({ total: 0, active: 0, inactive: 0, blacklisted: 0 })
   const [loading, setLoading] = useState(true)
@@ -186,10 +187,37 @@ export default function Vendors({ role = 'shared' }) {
   const [modalOpen, setModalOpen] = useState(false)
   const [toast, setToast] = useState(null)
 
+  // Fetch actual stats directly from the backend
+  const fetchStats = useCallback(async () => {
+    try {
+      const params = {}
+      if (search) params.search = search
+      if (categoryFilter) params.category = categoryFilter
+      if (typeFilter) params.vendor_type = typeFilter
+      if (isApprovedFilter !== '') params.is_approved = isApprovedFilter === 'approved'
+
+      const res = await api.get('/vendors/stats/', { params })
+      if (res.data) {
+        setStats({
+          total: res.data.total ?? 0,
+          active: res.data.active ?? 0,
+          inactive: res.data.inactive ?? 0,
+          blacklisted: res.data.blacklisted ?? 0,
+        })
+      }
+    } catch (err) {
+      console.error('Error fetching vendor stats:', err)
+    }
+  }, [search, categoryFilter, typeFilter, isApprovedFilter])
+
+  // Fetch preview of vendors (first 20)
   const fetchVendors = useCallback(async () => {
     setLoading(true)
     try {
-      const params = {}
+      const params = {
+        page: 1,
+        page_size: 20,
+      }
       if (search) params.search = search
       if (statusFilter) params.status = statusFilter
       if (categoryFilter) params.category = categoryFilter
@@ -197,15 +225,8 @@ export default function Vendors({ role = 'shared' }) {
       if (isApprovedFilter !== '') params.is_approved = isApprovedFilter === 'approved'
 
       const res = await api.get('/vendors/', { params })
-      const data = res.data?.results || res.data || []
+      const data = res.data?.results || (Array.isArray(res.data) ? res.data : [])
       setVendors(data)
-
-      // Calculate stats from fetched data
-      const total = data.length
-      const active = data.filter(v => v.status === 'ACTIVE').length
-      const inactive = data.filter(v => v.status === 'INACTIVE').length
-      const blacklisted = data.filter(v => v.status === 'BLACKLISTED').length
-      setStats({ total, active, inactive, blacklisted })
     } catch (err) {
       console.error('Error fetching vendors:', err)
     } finally {
@@ -214,8 +235,9 @@ export default function Vendors({ role = 'shared' }) {
   }, [search, statusFilter, categoryFilter, typeFilter, isApprovedFilter])
 
   useEffect(() => {
+    fetchStats()
     fetchVendors()
-  }, [fetchVendors])
+  }, [fetchStats, fetchVendors])
 
   const clearFilters = () => {
     setSearch('')
@@ -227,25 +249,39 @@ export default function Vendors({ role = 'shared' }) {
 
   const hasFilters = search || statusFilter || categoryFilter || typeFilter || isApprovedFilter !== ''
 
-  const handleExport = () => {
-    const headers = ['Vendor Code', 'Vendor Name', 'Type', 'Category', 'GSTIN', 'PAN', 'Status', 'Rating', 'Credit Days', 'Lead Time']
-    const rows = vendors.map(v => [
-      v.vendor_code,
-      v.name,
-      VENDOR_TYPE_LABELS[v.vendor_type] || v.vendor_type,
-      CATEGORY_LABELS[v.category] || v.category,
-      v.gstin || '',
-      v.pan || '',
-      STATUS_LABELS[v.status] || v.status,
-      v.rating,
-      v.credit_days,
-      v.lead_time_days,
-    ])
-    const csv = [headers, ...rows].map(r => r.map(cell => `"${cell}"`).join(',')).join('\n')
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
-    a.download = `vendors_${new Date().toISOString().split('T')[0]}.csv`
-    a.click()
+  const handleExport = async () => {
+    try {
+      const params = { page_size: 10000 }
+      if (search) params.search = search
+      if (statusFilter) params.status = statusFilter
+      if (categoryFilter) params.category = categoryFilter
+      if (typeFilter) params.vendor_type = typeFilter
+      if (isApprovedFilter !== '') params.is_approved = isApprovedFilter === 'approved'
+
+      const res = await api.get('/vendors/', { params })
+      const exportList = res.data?.results || (Array.isArray(res.data) ? res.data : vendors)
+
+      const headers = ['Vendor Code', 'Vendor Name', 'Type', 'Category', 'GSTIN', 'PAN', 'Status', 'Rating', 'Credit Days', 'Lead Time']
+      const rows = exportList.map(v => [
+        v.vendor_code,
+        v.name,
+        VENDOR_TYPE_LABELS[v.vendor_type] || v.vendor_type,
+        CATEGORY_LABELS[v.category] || v.category,
+        v.gstin || '',
+        v.pan || '',
+        STATUS_LABELS[v.status] || v.status,
+        v.rating,
+        v.credit_days,
+        v.lead_time_days,
+      ])
+      const csv = [headers, ...rows].map(r => r.map(cell => `"${cell}"`).join(',')).join('\n')
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
+      a.download = `vendors_${new Date().toISOString().split('T')[0]}.csv`
+      a.click()
+    } catch (err) {
+      console.error('Error exporting vendors:', err)
+    }
   }
 
   const handlePrint = () => {
@@ -485,6 +521,34 @@ export default function Vendors({ role = 'shared' }) {
             <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: PRIMARY }}>
               Vendor List
             </h3>
+            <button
+              onClick={() => navigate(`${resolvedBasePath}/list?search=${encodeURIComponent(search)}&status=${encodeURIComponent(statusFilter)}&category=${encodeURIComponent(categoryFilter)}&vendor_type=${encodeURIComponent(typeFilter)}`)}
+              style={{
+                background: "transparent",
+                border: "none",
+                cursor: "pointer",
+                padding: 4,
+                display: "flex",
+                alignItems: "center"
+              }}
+              title="View All Vendors"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#94a3b8"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                style={{ transition: "stroke 0.15s" }}
+                onMouseEnter={(e) => { e.currentTarget.style.stroke = PRIMARY; }}
+                onMouseLeave={(e) => { e.currentTarget.style.stroke = '#94a3b8'; }}
+              >
+                <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3" />
+              </svg>
+            </button>
           </div>
           <div style={{ display: 'flex', gap: 10 }}>
             <button className="btn-outline" onClick={handlePrint}>
@@ -627,9 +691,29 @@ export default function Vendors({ role = 'shared' }) {
           </div>
         )}
 
-        {/* RESULTS COUNT */}
-        <div style={{ marginBottom: 12, fontSize: 13, color: '#64748b' }}>
-          Showing {vendors.length} vendor{vendors.length !== 1 ? 's' : ''}
+        {/* RESULTS COUNT & FULL LIST LINK */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+          <div style={{ fontSize: 13, color: '#64748b' }}>
+            Showing {vendors.length} of {stats.total} vendor{stats.total !== 1 ? 's' : ''}
+          </div>
+          {stats.total > vendors.length && (
+            <button
+              onClick={() => navigate(`${resolvedBasePath}/list?search=${encodeURIComponent(search)}&status=${encodeURIComponent(statusFilter)}&category=${encodeURIComponent(categoryFilter)}&vendor_type=${encodeURIComponent(typeFilter)}`)}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: PRIMARY,
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 4
+              }}
+            >
+              Go to full list &rarr;
+            </button>
+          )}
         </div>
 
         {/* TABLE */}
@@ -688,6 +772,47 @@ export default function Vendors({ role = 'shared' }) {
               ))}
             </tbody>
           </table>
+        </div>
+
+        {/* Bottom Navigation Footer */}
+        <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          padding: '12px 18px',
+          background: '#fafbfc',
+          borderTop: `1px solid ${BORDER}`,
+          marginTop: 12,
+          borderRadius: '0 0 10px 10px'
+        }}>
+          <span style={{ fontSize: 13, color: '#64748b' }}>
+            Showing {vendors.length} of {stats.total} vendors
+          </span>
+          <button
+            onClick={() => navigate(`${resolvedBasePath}/list?search=${encodeURIComponent(search)}&status=${encodeURIComponent(statusFilter)}&category=${encodeURIComponent(categoryFilter)}&vendor_type=${encodeURIComponent(typeFilter)}`)}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: PRIMARY,
+              fontSize: '13px',
+              fontWeight: 600,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '6px 12px',
+              borderRadius: 6,
+              transition: 'all 0.15s'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = '#eaf4ff';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'none';
+            }}
+          >
+            View all vendors &rarr;
+          </button>
         </div>
       </div>
 
