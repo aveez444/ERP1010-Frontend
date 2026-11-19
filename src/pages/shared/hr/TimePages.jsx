@@ -1,6 +1,6 @@
 // pages/shared/hr/TimePages.jsx — attendance (mine, team daily board, monthly muster roll, corrections) and leave
 // (mine, approvals, team calendar, leave policy & holidays).
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ATT, PRIMARY, addDays, decimal, download, fmtDate, fmtTime, hm, hr, run, todayISO, useHr, useLoad } from './hrCore'
 import { PunchPlaces } from './MapView'
@@ -22,6 +22,7 @@ export function MyAttendance() {
   const [day, setDay] = useState(null)
   const rows = data?.rows || []
   const byDate = Object.fromEntries(rows.map(r => [r.date, r]))
+  const regsByDate = useMemo(() => Object.fromEntries((regs || []).map(r => [r.date, r])), [regs])
   const first = new Date(ym[0], ym[1] - 1, 1)
   const days = new Date(ym[0], ym[1], 0).getDate()
   const counts = rows.reduce((c, r) => ({ ...c, [r.status]: (c[r.status] || 0) + 1 }), {})
@@ -29,7 +30,7 @@ export function MyAttendance() {
   return (
     <Page>
       <PageBanner title="My attendance" compact subtitle={data?.employee?.shift ? `Shift: ${data.employee.shift}` : undefined}
-        actions={<MonthPicker year={ym[0]} month={ym[1]} onChange={(y, m) => setYm([y, m])} />} />
+        actions={<MonthPicker year={ym[0]} month={ym[1]} onChange={(y, m) => { setYm([y, m]); setDay(null) }} />} />
       {home?.attendance && <div style={{ marginBottom: 16 }}><PunchCard att={home.attendance} onDone={() => { reload(); reloadHome() }} /></div>}
       <Grid min={130} style={{ marginBottom: 16 }}>
         {['P', 'OD', 'WFH', 'HD', 'L', 'A', 'H', 'WO'].map(k => <Stat key={k} label={ATT[k].label} value={counts[k] || 0} accent={ATT[k].color} />)}
@@ -44,14 +45,56 @@ export function MyAttendance() {
               const r = byDate[d]
               const s = r ? ATT[r.status] : null
               const future = d > todayISO()
+              const isSelected = d === day
+              const isToday = d === todayISO()
+              const rg = regsByDate[d]
               return (
-                <button key={d} type="button" onClick={() => setDay(d)} disabled={future}
-                  style={{ border: `1px solid ${s ? `${s.color}33` : '#eef2f6'}`, background: s ? s.bg : future ? '#fafafa' : '#fff', color: s ? s.color : '#94a3b8', borderRadius: 10,
-                    padding: '8px 4px', minHeight: 64, cursor: future ? 'default' : 'pointer', fontFamily: 'inherit', textAlign: 'center', outline: d === todayISO() ? `2px solid ${PRIMARY}` : 'none' }}>
-                  <div style={{ fontSize: 14, fontWeight: 800 }}>{i + 1}</div>
-                  <div style={{ fontSize: 10.5, fontWeight: 700 }}>{r ? r.status : ''}</div>
+                <button key={d} type="button" onClick={() => setDay(d === day ? null : d)} disabled={future}
+                  style={{
+                    border: isSelected
+                      ? `2px solid ${PRIMARY}`
+                      : isToday
+                      ? `2px dashed ${PRIMARY}`
+                      : `1px solid ${s ? `${s.color}33` : '#eef2f6'}`,
+                    background: isSelected
+                      ? (s ? s.bg : '#f0f9ff')
+                      : s ? s.bg : future ? '#fafafa' : '#fff',
+                    color: s ? s.color : '#94a3b8',
+                    borderRadius: 10,
+                    padding: '8px 4px',
+                    minHeight: 68,
+                    cursor: future ? 'default' : 'pointer',
+                    fontFamily: 'inherit',
+                    textAlign: 'center',
+                    position: 'relative',
+                    boxShadow: isSelected
+                      ? '0 0 0 2px #fff, 0 0 0 4px #122C41, 0 4px 10px rgba(18, 44, 65, 0.25)'
+                      : 'none',
+                    transform: isSelected ? 'scale(1.04)' : 'none',
+                    transition: 'all 0.15s ease',
+                    zIndex: isSelected ? 5 : isToday ? 2 : 1,
+                  }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                    <span style={{ fontSize: 14, fontWeight: 800 }}>{i + 1}</span>
+                    {isToday && <span style={{ fontSize: 8.5, background: PRIMARY, color: '#fff', borderRadius: 4, padding: '1px 3px', fontWeight: 700, lineHeight: 1 }}>today</span>}
+                  </div>
+                  <div style={{ fontSize: 10.5, fontWeight: 700, marginTop: 2 }}>{r ? r.status : ''}</div>
                   {r?.first_in && <div style={{ fontSize: 9.5, color: '#475569' }}>{fmtTime(r.first_in).replace(' ', '')}</div>}
                   {r?.late_minutes > 0 && <div style={{ fontSize: 9.5, color: '#b54708', fontWeight: 700 }}>late</div>}
+                  {rg && (
+                    <div style={{
+                      fontSize: 8.5,
+                      fontWeight: 700,
+                      marginTop: 2,
+                      padding: '1px 3px',
+                      borderRadius: 4,
+                      background: rg.status === 'APPROVED' ? '#ecfdf5' : rg.status === 'PENDING' ? '#fffbeb' : '#fef2f2',
+                      color: rg.status === 'APPROVED' ? '#047857' : rg.status === 'PENDING' ? '#b45309' : '#b91c1c',
+                      display: 'inline-block'
+                    }}>
+                      {rg.status === 'APPROVED' ? '✓ Corr.' : rg.status === 'PENDING' ? '⏳ Pending' : '✗ Rejected'}
+                    </div>
+                  )}
                 </button>
               )
             })}
@@ -65,16 +108,30 @@ export function MyAttendance() {
                 <p style={{ fontSize: 13, marginTop: 8 }}>{byDate[day].first_in ? `In ${fmtTime(byDate[day].first_in)}` : 'No in-punch'}{byDate[day].last_out ? ` · out ${fmtTime(byDate[day].last_out)}` : ''} · {hm(byDate[day].worked_minutes)}</p>
                 {byDate[day].remarks && <p style={{ fontSize: 12.5, color: '#64748b', marginTop: 4 }}>{byDate[day].remarks}</p>}
               </> : <p style={{ fontSize: 13, color: '#64748b' }}>Nothing recorded.</p>}
+              {regsByDate[day] && (
+                <div style={{ marginTop: 8, padding: '6px 8px', background: '#f8fafc', borderRadius: 6, fontSize: 12, border: '1px solid #e2e8f0' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontWeight: 600 }}>Correction requested:</span>
+                    <Badge status={regsByDate[day].status} label={regsByDate[day].status_label} small />
+                  </div>
+                  <div style={{ color: '#64748b', marginTop: 2 }}>{regsByDate[day].reason_label} — {regsByDate[day].reason}</div>
+                </div>
+              )}
               {punchesOf(day).map(p => (
                 <div key={p.id} style={{ fontSize: 12.5, display: 'flex', justifyContent: 'space-between', padding: '5px 0', borderTop: '1px solid #f1f5f9', marginTop: 6 }}>
                   <span><b>{p.kind}</b> {fmtTime(p.at)} · {p.source.toLowerCase()}</span>
                   <span style={{ color: p.geofence_ok === false ? '#b42318' : '#067647' }}>{p.location_name}{p.distance_m != null ? ` · ${p.distance_m} m` : ''}</span>
                 </div>
               ))}
-              {!byDate[day]?.is_locked && <button className="hr-btn hr-btn-outline hr-btn-sm" style={{ marginTop: 10 }} onClick={() => setReg(day)}>Ask for a correction</button>}
+              {!byDate[day]?.is_locked && !regsByDate[day] && <button className="hr-btn hr-btn-outline hr-btn-sm" style={{ marginTop: 10 }} onClick={() => setReg(day)}>Ask for a correction</button>}
+              {!byDate[day]?.is_locked && regsByDate[day]?.status === 'PENDING' && (
+                <div style={{ marginTop: 10, fontSize: 12, color: '#b45309', fontWeight: 600 }}>
+                  ⏳ Correction request pending with your manager.
+                </div>
+              )}
             </Card>
           )}
-          <Card title="My corrections" actions={<button className="hr-btn hr-btn-outline hr-btn-sm" onClick={() => setReg(todayISO())}><Icon d={ic.plus} size={14} />New</button>}>
+          <Card title="My corrections" actions={<button className="hr-btn hr-btn-outline hr-btn-sm" onClick={() => setReg(day || todayISO())}><Icon d={ic.plus} size={14} />New{day && day !== todayISO() ? ` (${Number(day.slice(8, 10))} ${fmtDate(day, { noYear: true }).split(' ')[1] || ''})` : ''}</button>}>
             {!regs?.length && <p style={{ fontSize: 13, color: '#64748b' }}>Forgot to punch, or were you at a client? Ask your manager to correct the day.</p>}
             {regs?.slice(0, 8).map(r => (
               <div key={r.id} style={{ padding: '8px 0', borderBottom: '1px solid #f1f5f9', fontSize: 13 }}>
@@ -86,28 +143,48 @@ export function MyAttendance() {
           </Card>
         </div>
       </Cols>
-      <RegulariseModal date={reg} onClose={() => setReg(null)} onDone={() => { reloadRegs(); reload() }} />
+      {reg && <RegulariseModal key={reg} date={reg} onClose={() => setReg(null)} onDone={() => { reloadRegs(); reload() }} />}
     </Page>
   )
 }
 
 function RegulariseModal({ date, onClose, onDone }) {
   const { lookups } = useHr()
-  const [f, setF] = useState({})
-  if (date && f.date !== date) setF({ date, reason_kind: 'MISSED_PUNCH', requested_in: '09:30', requested_out: '18:30', requested_status: 'P', reason: '' })
+  const [f, setF] = useState(() => ({
+    date: date || todayISO(),
+    reason_kind: 'MISSED_PUNCH',
+    requested_in: '09:30',
+    requested_out: '18:30',
+    requested_status: 'P',
+    reason: '',
+  }))
+
+  useEffect(() => {
+    if (date) {
+      setF({
+        date,
+        reason_kind: 'MISSED_PUNCH',
+        requested_in: '09:30',
+        requested_out: '18:30',
+        requested_status: 'P',
+        reason: '',
+      })
+    }
+  }, [date])
+
   if (!date) return null
   const set = k => v => setF(x => ({ ...x, [k]: v }))
   return (
     <Modal open onClose={onClose} title="Ask for an attendance correction" subtitle="Your manager approves it; the day is then recalculated."
-      footer={<><button className="hr-btn hr-btn-outline" onClick={onClose}>Cancel</button><button className="hr-btn hr-btn-primary" disabled={!f.reason.trim()} onClick={async () => { await run(hr.post('regularisations/', f), 'Sent to your manager.'); onDone(); onClose() }}>Send</button></>}>
+      footer={<><button className="hr-btn hr-btn-outline" onClick={onClose}>Cancel</button><button className="hr-btn hr-btn-primary" disabled={!(f.reason || '').trim()} onClick={async () => { await run(hr.post('regularisations/', f), 'Sent to your manager.'); onDone(); onClose() }}>Send</button></>}>
       <div style={{ display: 'grid', gap: 12 }}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-          <Field label="Date"><Input type="date" value={f.date} max={todayISO()} onChange={set('date')} /></Field>
-          <Field label="What happened"><Select value={f.reason_kind} onChange={set('reason_kind')} options={lookups?.choices?.regularisation || []} /></Field>
-          <Field label="Actual in time"><Input type="time" value={f.requested_in} onChange={set('requested_in')} /></Field>
-          <Field label="Actual out time"><Input type="time" value={f.requested_out} onChange={set('requested_out')} /></Field>
+          <Field label="Date"><Input type="date" value={f.date || ''} max={todayISO()} onChange={set('date')} /></Field>
+          <Field label="What happened"><Select value={f.reason_kind || 'MISSED_PUNCH'} onChange={set('reason_kind')} options={lookups?.choices?.regularisation || []} /></Field>
+          <Field label="Actual in time"><Input type="time" value={f.requested_in || ''} onChange={set('requested_in')} /></Field>
+          <Field label="Actual out time"><Input type="time" value={f.requested_out || ''} onChange={set('requested_out')} /></Field>
         </div>
-        <Field label="Explain" required><Textarea rows={3} value={f.reason} onChange={set('reason')} placeholder="e.g. Was at Deccan Pharma for the whole day — visit FV/2610/0012" /></Field>
+        <Field label="Explain" required><Textarea rows={3} value={f.reason || ''} onChange={set('reason')} placeholder="e.g. Was at Deccan Pharma for the whole day — visit FV/2610/0012" /></Field>
       </div>
     </Modal>
   )
@@ -124,9 +201,10 @@ export function TeamAttendance() {
     <Page wide>
       <PageBanner title="Team attendance" compact subtitle="Who is in today, the monthly muster roll and corrections waiting for you."
         actions={can('attendance.manage') && <MarkButton lookups={lookups} />} />
-      <Tabs value={tab} onChange={setTab} tabs={[{ value: 'daily', label: 'Today / any day' }, { value: 'register', label: 'Monthly muster roll' },
-        { value: 'regularisations', label: 'Corrections', count: regs?.length, hot: true }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ value: 'daily', label: 'Today / any day' }, { value: 'hours', label: 'Monthly hours' },
+        { value: 'register', label: 'Monthly muster roll' }, { value: 'regularisations', label: 'Corrections', count: regs?.length, hot: true }]} />
       {tab === 'daily' && <DailyBoard />}
+      {tab === 'hours' && <MonthlyHours />}
       {tab === 'register' && <Register />}
       {tab === 'regularisations' && <Regularisations rows={regs} onChange={reloadRegs} />}
     </Page>
@@ -180,6 +258,232 @@ function DailyBoard() {
   )
 }
 
+// ── Monthly hours: team totals → one employee's month as a calendar → one day's punches ──────────────────────
+const minsBetween = (a, b) => Math.max(0, Math.round((new Date(b) - new Date(a)) / 60000))
+
+/** Pairs a day's punches into IN→OUT sessions; the gaps between sessions are breaks. */
+function punchSessions(punches) {
+  const ps = [...punches].sort((a, b) => new Date(a.at) - new Date(b.at))
+  const out = []
+  let open = null
+  for (const p of ps) {
+    if (p.kind === 'IN') {
+      if (open) out.push({ in: open, out: null })   // two INs in a row: the first one never got its OUT
+      open = p
+    } else if (open) {
+      out.push({ in: open, out: p, minutes: minsBetween(open.at, p.at) })
+      open = null
+    } else {
+      out.push({ in: null, out: p })                  // OUT with no IN before it
+    }
+  }
+  if (open) out.push({ in: open, out: null })
+  const breaks = []
+  for (let i = 1; i < out.length; i++) {
+    const prevOut = out[i - 1].out
+    const nextIn = out[i].in
+    if (prevOut && nextIn) {
+      const b = { from: prevOut.at, to: nextIn.at, minutes: minsBetween(prevOut.at, nextIn.at) }
+      out[i - 1].breakAfter = b
+      breaks.push(b)
+    }
+  }
+  return { sessions: out, breaks, breakMinutes: breaks.reduce((s, b) => s + b.minutes, 0) }
+}
+
+const dayOf = iso => new Date(iso).toLocaleDateString('en-CA')
+
+function MonthlyHours() {
+  const { lookups } = useHr()
+  const now = new Date()
+  const [ym, setYm] = useState([now.getFullYear(), now.getMonth() + 1])
+  const [dept, setDept] = useState('')
+  const [q, setQ] = useState('')
+  const [sel, setSel] = useState(null)
+  const { data, loading } = useLoad(() => hr.get('attendance/register/', { year: ym[0], month: ym[1], department: dept }), [ym[0], ym[1], dept])
+  const emps = (data?.employees || []).filter(e => !q || `${e.name} ${e.code}`.toLowerCase().includes(q.toLowerCase()))
+  const teamTotal = (data?.employees || []).reduce((s, e) => s + (e.summary.worked_minutes || 0), 0)
+  const chosen = data?.employees?.find(e => e.id === sel) || data?.employees?.[0]
+  return (
+    <>
+      <Card style={{ marginBottom: 14 }}>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+          <MonthPicker year={ym[0]} month={ym[1]} onChange={(y, m) => setYm([y, m])} />
+          <Select style={{ maxWidth: 220 }} value={dept} onChange={setDept} placeholder="All departments" options={lookups?.departments || []} />
+          <span style={{ flex: 1 }} />
+          <span style={{ fontSize: 13, color: '#64748b' }}>Team total this month: <b style={{ color: PRIMARY }}>{hm(teamTotal)}</b></span>
+        </div>
+      </Card>
+      <Cols cols="1:2.4" gap={16}>
+        <Card title="People" subtitle="Hours worked this month" padded={false}>
+          <div style={{ padding: 10, borderBottom: '1px solid #f1f5f9' }}>
+            <input className="hr-input" placeholder="Search name or code…" value={q} onChange={e => setQ(e.target.value)} />
+          </div>
+          {loading || !data ? <Spinner /> : !emps.length ? <p style={{ padding: 14, fontSize: 13, color: '#64748b' }}>Nobody to show.</p> : (
+            <div style={{ maxHeight: '64vh', overflowY: 'auto' }}>
+              {emps.map(e => (
+                <button key={e.id} type="button" onClick={() => setSel(e.id)}
+                  style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 10, padding: '10px 12px', border: 'none', borderBottom: '1px solid #f1f5f9',
+                    background: e.id === chosen?.id ? '#eef4fa' : '#fff', borderLeft: `3px solid ${e.id === chosen?.id ? PRIMARY : 'transparent'}`, cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}>
+                  <Avatar name={e.name} size={28} />
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <b style={{ fontSize: 13, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.name}</b>
+                    <span style={{ fontSize: 11.5, color: '#64748b' }}>{e.code}{e.department ? ` · ${e.department}` : ''}</span>
+                  </span>
+                  <span style={{ textAlign: 'right' }}>
+                    <b style={{ fontSize: 13, color: PRIMARY }}>{hm(e.summary.worked_minutes)}</b>
+                    <span style={{ display: 'block', fontSize: 11, color: '#94a3b8' }}>{e.summary.worked_days || 0} days</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </Card>
+        {chosen ? <EmployeeMonth key={`${chosen.id}-${ym[0]}-${ym[1]}`} emp={chosen} ym={ym} /> : <Card><Empty title="Choose a person" /></Card>}
+      </Cols>
+    </>
+  )
+}
+
+function EmployeeMonth({ emp, ym }) {
+  const { data, loading } = useLoad(() => hr.get('attendance/', { employee: emp.id, from: monthStart(...ym), to: monthEnd(...ym) }), [emp.id, ym[0], ym[1]])
+  const [day, setDay] = useState(null)
+  const byDate = useMemo(() => Object.fromEntries((data?.rows || []).map(r => [r.date, r])), [data])
+  const punchesByDate = useMemo(() => {
+    const g = {}
+    for (const p of data?.punches || []) (g[dayOf(p.at)] ||= []).push(p)
+    return g
+  }, [data])
+  const first = new Date(ym[0], ym[1] - 1, 1)
+  const days = new Date(ym[0], ym[1], 0).getDate()
+  const lead = (first.getDay() + 6) % 7
+  const cells = [...Array(lead).fill(null), ...Array.from({ length: days }, (_, i) => new Date(ym[0], ym[1] - 1, i + 1).toLocaleDateString('en-CA'))]
+  while (cells.length % 7) cells.push(null)
+  const weeks = Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7))
+  const worked = d => byDate[d]?.worked_minutes || 0
+  const total = Object.values(byDate).reduce((s, r) => s + (r.worked_minutes || 0), 0)
+  const daysWorked = Object.values(byDate).filter(r => r.worked_minutes).length
+  const breakTotal = Object.values(punchesByDate).reduce((s, ps) => s + punchSessions(ps).breakMinutes, 0)
+  const ot = Object.values(byDate).reduce((s, r) => s + (r.overtime_minutes || 0), 0)
+  return (
+    <div style={{ display: 'grid', gap: 14, alignContent: 'start', minWidth: 0 }}>
+      <Grid min={130}>
+        <Stat label="Total hours" value={hm(total)} sub={first.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })} />
+        <Stat label="Days worked" value={daysWorked} />
+        <Stat label="Average / day" value={hm(daysWorked ? Math.round(total / daysWorked) : 0)} />
+        <Stat label="Breaks" value={hm(breakTotal)} sub="between punches" />
+        <Stat label="Overtime" value={hm(ot)} tone={ot ? 'good' : undefined} />
+      </Grid>
+      <Card title={`${emp.name} — ${first.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}`}
+        subtitle={`${data?.employee?.shift ? `Shift: ${data.employee.shift} · ` : ''}Click a day to see every punch in and out`}>
+        {loading || !data ? <Spinner /> : (
+          <div className="hr-scroll-x">
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(74px, 1fr)) minmax(78px, 0.9fr)', gap: 6, minWidth: 620 }}>
+              {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Week'].map(d => <div key={d} style={{ fontSize: 11, color: '#64748b', textAlign: 'center', fontWeight: 700 }}>{d}</div>)}
+              {weeks.map((wk, wi) => (
+                <WeekRow key={wi} wk={wk} byDate={byDate} punchesByDate={punchesByDate} worked={worked} onPick={setDay} />
+              ))}
+              <div style={{ gridColumn: '1 / 8', textAlign: 'right', fontSize: 13, fontWeight: 700, color: '#475569', padding: '10px 8px 0' }}>Month total</div>
+              <div style={{ textAlign: 'center', fontSize: 15, fontWeight: 800, color: '#fff', background: PRIMARY, borderRadius: 10, padding: '8px 4px', marginTop: 4 }}>{hm(total)}</div>
+            </div>
+          </div>
+        )}
+        <p style={{ fontSize: 11.5, color: '#64748b', margin: '12px 0 0' }}>
+          Hours = first punch in to last punch out (the same figure payroll uses). A blue number in the corner is how many punches the day has; breaks between punches are shown when you open the day.
+        </p>
+      </Card>
+      {day && <DayPunches emp={emp} date={day} row={byDate[day]} punches={punchesByDate[day] || []} onClose={() => setDay(null)} />}
+    </div>
+  )
+}
+
+function WeekRow({ wk, byDate, punchesByDate, worked, onPick }) {
+  const weekTotal = wk.reduce((s, d) => s + (d ? worked(d) : 0), 0)
+  return (
+    <>
+      {wk.map((d, i) => {
+        if (!d) return <div key={`e${i}`} />
+        const r = byDate[d]
+        const s = r ? ATT[r.status] : null
+        const n = (punchesByDate[d] || []).length
+        const future = d > todayISO()
+        const w = worked(d)
+        return (
+          <button key={d} type="button" disabled={future} onClick={() => onPick(d)} title={r ? `${r.status_label}${r.remarks ? ` — ${r.remarks}` : ''}` : ''}
+            style={{ position: 'relative', border: `1px solid ${s ? `${s.color}33` : '#eef2f6'}`, background: s ? s.bg : future ? '#fafafa' : '#fff', borderRadius: 10,
+              padding: '7px 4px', minHeight: 70, cursor: future ? 'default' : 'pointer', fontFamily: 'inherit', textAlign: 'center',
+              outline: d === todayISO() ? `2px dashed ${PRIMARY}` : 'none', outlineOffset: -2 }}>
+            <div style={{ fontSize: 12, fontWeight: 700, color: '#475569', textAlign: 'left', paddingLeft: 4 }}>{Number(d.slice(8))}</div>
+            {n > 0 && <span style={{ position: 'absolute', top: 5, right: 5, background: '#0b5394', color: '#fff', borderRadius: 8, fontSize: 9.5, fontWeight: 700, padding: '1px 5px' }}>{n}</span>}
+            <div style={{ fontSize: 14, fontWeight: 800, color: w ? PRIMARY : '#cbd5e1', marginTop: 4 }}>{w ? hm(w) : '—'}</div>
+            <div style={{ fontSize: 10, fontWeight: 700, color: s ? s.color : '#94a3b8', marginTop: 2 }}>{r ? r.status : ''}{r?.late_minutes ? ' · late' : ''}</div>
+          </button>
+        )
+      })}
+      <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', background: '#f1f5f9', borderRadius: 10, minHeight: 70 }}>
+        <span style={{ fontSize: 14, fontWeight: 800, color: weekTotal ? PRIMARY : '#cbd5e1' }}>{weekTotal ? hm(weekTotal) : '—'}</span>
+      </div>
+    </>
+  )
+}
+
+function DayPunches({ emp, date, row, punches, onClose }) {
+  const { sessions, breaks, breakMinutes } = punchSessions(punches)
+  const sorted = [...punches].sort((a, b) => new Date(a.at) - new Date(b.at))
+  const map = p => (p.latitude != null && p.longitude != null ? `https://www.google.com/maps?q=${p.latitude},${p.longitude}` : null)
+  return (
+    <Modal open onClose={onClose} width={720} title={`${emp.name} — ${fmtDate(date)}`}
+      subtitle={row ? `${row.status_label}${row.remarks ? ` · ${row.remarks}` : ''}` : 'Nothing recorded'}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(105px, 1fr))', gap: 8, marginBottom: 14 }}>
+        {[['First in', row?.first_in ? fmtTime(row.first_in) : '—'], ['Last out', row?.last_out ? fmtTime(row.last_out) : '—'],
+          ['Worked', hm(row?.worked_minutes || 0)], [`Breaks (${breaks.length})`, hm(breakMinutes)], ['Punches', punches.length]].map(([l, v]) => (
+          <div key={l} style={{ border: '1px solid #e2e8f0', borderRadius: 10, padding: '8px 10px' }}>
+            <div style={{ fontSize: 10.5, color: '#64748b', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.05em' }}>{l}</div>
+            <div style={{ fontSize: 16, fontWeight: 800, color: PRIMARY, marginTop: 3, whiteSpace: 'nowrap' }}>{v}</div>
+          </div>
+        ))}
+      </div>
+      {!sorted.length ? <p style={{ fontSize: 13, color: '#64748b' }}>No punches on this day.</p> : (
+        <>
+          <h3 style={{ fontSize: 13, margin: '0 0 6px', color: PRIMARY }}>Every punch</h3>
+          <table className="hr-table" style={{ fontSize: 12.5, marginBottom: 16 }}>
+            <thead><tr><th>#</th><th>Punch</th><th>Time</th><th>Where</th><th>How</th><th>Map</th></tr></thead>
+            <tbody>
+              {sorted.map((p, i) => (
+                <tr key={p.id} className="hr-row">
+                  <td>{i + 1}</td>
+                  <td style={{ fontWeight: 700, color: p.kind === 'IN' ? '#2E9E4A' : '#C2185B' }}>{p.kind}</td>
+                  <td>{fmtTime(p.at)}</td>
+                  <td>{p.location_name || '—'}{p.distance_m != null ? ` · ${p.distance_m} m` : ''}{p.geofence_ok === false ? ' ⚠ outside the office area' : ''}</td>
+                  <td>{(p.source || '').toLowerCase()}</td>
+                  <td>{map(p) ? <a className="hr-link" href={map(p)} target="_blank" rel="noopener noreferrer">Open ↗</a> : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <h3 style={{ fontSize: 13, margin: '0 0 6px', color: PRIMARY }}>Time in and out of work</h3>
+          <div style={{ display: 'grid', gap: 6 }}>
+            {sessions.map((s, i) => (
+              <div key={i}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', background: '#ecfdf3', borderRadius: 8, fontSize: 13 }}>
+                  <span><b>At work</b> {s.in ? fmtTime(s.in.at) : '?'} → {s.out ? fmtTime(s.out.at) : <span style={{ color: '#b54708' }}>no punch out</span>}</span>
+                  <b>{s.minutes != null ? hm(s.minutes) : '—'}</b>
+                </div>
+                {s.breakAfter && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 10px', margin: '6px 0 0', background: '#f8fafc', border: '1px dashed #cbd5e1', borderRadius: 8, fontSize: 12.5, color: '#64748b' }}>
+                    <span>Break {fmtTime(s.breakAfter.from)} → {fmtTime(s.breakAfter.to)}</span>
+                    <b>{hm(s.breakAfter.minutes)}</b>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </Modal>
+  )
+}
+
 function Register() {
   const { lookups } = useHr()
   const now = new Date()
@@ -200,7 +504,7 @@ function Register() {
             <thead><tr>
               <th style={{ position: 'sticky', left: 0, zIndex: 3, minWidth: 180 }}>Employee</th>
               {data.days.map(d => <th key={d.day} style={{ padding: '6px 4px', textAlign: 'center', minWidth: 30, background: d.holiday ? '#0e7490' : d.off ? '#334155' : undefined }} title={d.holiday}>{d.day}<div style={{ fontSize: 9, opacity: 0.7 }}>{d.dow}</div></th>)}
-              {['Paid', 'LOP', 'Late'].map(h => <th key={h} style={{ textAlign: 'right' }}>{h}</th>)}
+              {['Paid', 'LOP', 'Late', 'Hours'].map(h => <th key={h} style={{ textAlign: 'right' }}>{h}</th>)}
             </tr></thead>
             <tbody>
               {data.employees.map(e => (
@@ -214,6 +518,7 @@ function Register() {
                   <td style={{ textAlign: 'right', fontWeight: 700 }}>{decimal(e.summary.paid_days)}</td>
                   <td style={{ textAlign: 'right', color: Number(e.summary.lop_days) ? '#b42318' : undefined, fontWeight: 700 }}>{decimal(e.summary.lop_days)}</td>
                   <td style={{ textAlign: 'right' }}>{e.summary.late}</td>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 700 }}>{hm(e.summary.worked_minutes)}</td>
                 </tr>
               ))}
             </tbody>

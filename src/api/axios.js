@@ -4,7 +4,7 @@ import { clearErpStorage } from '../auth/clearSession'
 
 // Main API instance with authentication
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api',
+  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
 })
 
 api.interceptors.request.use((config) => {
@@ -30,7 +30,7 @@ api.interceptors.response.use(
 
 // Public API instance for endpoints that don't require authentication/tenant
 export const publicApi = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api',
+  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
 })
 
 export default api

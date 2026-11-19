@@ -12,17 +12,17 @@ export default defineConfig(({ mode }) => {
     // Served by the ERP site under /m/ (erp.apocorptech.com/m/). Phones opening the ERP are sent here (ERP index.html).
     base: BASE,
     plugins: [react(), pwaPlugin(env)],
-    // 127.0.0.1 + fixed ports, so "adb reverse tcp:5190 tcp:5190" lets a USB phone open http://localhost:5190
-    // (phones treat localhost as secure: GPS and "Install app" work without https).
+    // 0.0.0.0 listens on both localhost and local network Wi-Fi (e.g. http://192.168.1.124:5190)
+    // while "adb reverse tcp:5190 tcp:5190" still lets a USB phone open http://localhost:5190.
     server: {
-      host: '127.0.0.1',
+      host: '0.0.0.0',
       port: 5190,
       strictPort: true,
       proxy: { '/api': { target: backend, changeOrigin: true } },
     },
     // "npm run phone": the real production build (offline + installable) on port 5191, still using the local ERP.
     preview: {
-      host: '127.0.0.1',
+      host: '0.0.0.0',
       port: 5191,
       strictPort: true,
       proxy: { '/api': { target: backend, changeOrigin: true } },
