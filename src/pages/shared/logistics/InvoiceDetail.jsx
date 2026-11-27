@@ -3,7 +3,6 @@ import { useEffect, useState, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import api from '../../../api/axios'
 import EditInvoiceModal from '../../../components/EditInvoiceModal'  // ← Import the enhanced modal
-import { FinancePostingCard } from '../finance/FinanceLink'
 
 const PRIMARY = '#122C41'
 const BORDER  = '#e2e8f0'
@@ -653,7 +652,6 @@ export default function InvoiceDetail({ role = 'manager' }) {
       <div style={{ maxWidth: 1200, margin: '0 auto', padding: '28px 32px', display: 'flex', flexDirection: 'column', gap: 18, animation: 'fadeUp .3s ease' }}>
 
         {/* ── Accounts: the Sales voucher made when the invoice was confirmed ── */}
-        <FinancePostingCard type="SALES_INVOICE" id={invoice.id} role={role} refreshKey={invoice.status} />
 
         {/* ── Row 1: Invoice Info + Order Info ── */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>

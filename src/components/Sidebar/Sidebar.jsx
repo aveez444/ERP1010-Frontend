@@ -3,8 +3,6 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
 import './Sidebar.css'
 import apoCorpLogo from '../../assets/apoCorp-logo.png'
-import { buildFinanceNav } from '../../pages/shared/finance/financeNav'
-import { loadAccess } from '../../pages/shared/finance/financeCore'
 import { buildHrNav } from '../../pages/shared/hr/hrNav'
 import { hrNavState, loadHrMe } from '../../pages/shared/hr/hrSession'
 
@@ -277,149 +275,6 @@ const buildNavModules = (role, hrMe) => {
     ],
   }
 
-  // ── ENGINEERING MODULE ──
-  const isManager = role === 'manager'
-  const engineering = {
-    moduleLabel: 'Engineering',
-    modulePath: `/${r}/engineering`,
-    items: isManager
-      ? [
-          // Items section - dropdown for Manager
-          {
-            label: 'Items',
-            icon: Icons.engineering,
-            children: [
-              { label: 'Items List', path: `/${r}/engineering/items/list` },
-              { label: 'Create Item', path: `/${r}/engineering/items/new` },
-            ],
-          },
-          // BOMs section - dropdown for Manager
-          {
-            label: 'BOMs',
-            icon: Icons.bom,
-            children: [
-              { label: 'BOM List', path: `/${r}/engineering/boms/list` },
-              { label: 'Create BOM', path: `/${r}/engineering/boms/new` },
-            ],
-          },
-        ]
-      : [
-          // View-only direct links for Employee
-          { label: 'Items', path: `/${r}/engineering/items/list`, icon: Icons.engineering },
-          { label: 'BOMs', path: `/${r}/engineering/boms/list`, icon: Icons.bom },
-        ],
-  }
-
-  // ── PROJECTS MODULE (Manager Only) ──
-  const projects = {
-    moduleLabel: 'Projects',
-    modulePath: `/${r}/projects`,
-    items: [
-      { label: 'Project List', path: `/${r}/projects/list`, icon: Icons.projects },
-    ],
-  }
-
-  // ── MRP MODULE (Manager Only) ──
-  const mrp = {
-    moduleLabel: 'MRP',
-    modulePath: `/${r}/mrp`,
-    items: [
-      { label: 'MRP Runs', path: `/${r}/mrp/runs`, icon: Icons.mrp },
-    ],
-  }
-
-  // ── PURCHASE MODULE ──
-  const purchase = {
-    moduleLabel: 'Purchase',
-    modulePath: `/${r}/purchase`,
-    items: [
-      { label: 'Indents', path: `/${r}/purchase/indents`, icon: Icons.purchase },
-      { label: 'RFQs', path: `/${r}/purchase/rfqs`, icon: Icons.purchase },
-      { label: 'Purchase Orders', path: `/${r}/purchase/purchase-orders`, icon: Icons.purchase },
-      { label: 'GRNs', path: `/${r}/purchase/grns`, icon: Icons.purchase },
-      { label: 'Invoices', path: `/${r}/purchase/invoices`, icon: Icons.purchase },
-    ],
-  }
-
-
-  // ── INVENTORY MODULE ──
-  const inventory = {
-    moduleLabel: 'Inventory',
-    modulePath: `/${r}/inventory`,
-    items: [
-      { label: 'Stock List', path: `/${r}/inventory/stock`, icon: Icons.inventory },
-      { label: 'Stock Ledger', path: `/${r}/inventory/ledger`, icon: Icons.inventory },
-      { label: 'Warehouses', path: `/${r}/inventory/warehouses`, icon: Icons.inventory },
-      { label: 'Items Master', path: `/${r}/inventory/items`, icon: Icons.inventory },
-      { label: 'Issue Slips', path: `/${r}/inventory/issue-slips`, icon: Icons.inventory },
-      { label: 'Reservations', path: `/${r}/inventory/reservations`, icon: Icons.inventory },
-      { label: 'Barcodes & Labels', path: `/${r}/inventory/barcodes`, icon: Icons.barcode },
-    ],
-  }
-
-  // ── QC MODULE ──
-  const quality = {
-    moduleLabel: 'Quality Control',
-    modulePath: `/${r}/qc`,
-    items: role === 'manager' ? [
-      {
-        label: 'Inspections',
-        icon: Icons.quality,
-        children: [
-          { label: 'Inspection List', path: `/${r}/qc/inspections` },
-        ],
-      },
-      {
-        label: 'NCRs',
-        icon: Icons.quality,
-        children: [
-          { label: 'NCR List', path: `/${r}/qc/ncrs` },
-        ],
-      },
-      {
-        label: 'Inspection Plans',
-        icon: Icons.engineering,
-        children: [
-          { label: 'Plan Templates', path: `/${r}/qc/plans` },
-          { label: 'Create Plan', path: `/${r}/qc/plans/new` },
-        ],
-      },
-      { label: 'QC Analytics', path: `/${r}/qc/analytics`, icon: Icons.reports },
-    ] : [
-      {
-        label: 'Inspections',
-        icon: Icons.quality,
-        children: [
-          { label: 'Inspection List', path: `/${r}/qc/inspections` },
-        ],
-      },
-      {
-        label: 'NCRs',
-        icon: Icons.quality,
-        children: [
-          { label: 'NCR List', path: `/${r}/qc/ncrs` },
-        ],
-      },
-    ],
-  }
-
-  // ── PRODUCTION MODULE ──
-  const production = {
-    moduleLabel: 'Production',
-    modulePath: `/${r}/production`,
-    items: role === 'manager' ? [
-      { label: 'Control Center', path: `/${r}/production/dashboard`, icon: Icons.dashboard },
-      { label: 'Production Orders', path: `/${r}/production/orders`, icon: Icons.orders },
-      { label: 'Routing Templates', path: `/${r}/production/routings`, icon: Icons.engineering },
-      { label: 'Shop Floor Board', path: `/${r}/production/shop-floor`, icon: Icons.bom },
-      { label: 'My Tasks', path: `/${r}/production/my-tasks`, icon: Icons.dashboard },
-    ] : [
-      { label: 'My Tasks', path: `/${r}/production/my-tasks`, icon: Icons.dashboard },
-      { label: 'Shop Floor Board', path: `/${r}/production/shop-floor`, icon: Icons.bom },
-      { label: 'Production Orders', path: `/${r}/production/orders`, icon: Icons.orders },
-    ],
-  }
-
   // ── DOCUMENTS MODULE (Shared) ──
   const documents = {
     moduleLabel: 'Documents',
@@ -429,64 +284,20 @@ const buildNavModules = (role, hrMe) => {
     ],
   }
 
-  // ── CUSTOMER SUPPORT MODULE ──
-  const customerSupport = {
-    moduleLabel: 'Customer Support',
-    modulePath: `/${r}/field-service`,
-    items: role === 'manager' ? [
-      { label: 'Control Center', path: `/${r}/field-service/dashboard`, icon: Icons.dashboard },
-      { label: 'Site Tracking (Open Sites)', path: `/${r}/field-service/open-sites`, icon: Icons.customers },
-      { label: 'Service Contracts', path: `/${r}/field-service/contracts`, icon: Icons.quotations },
-      { label: 'Service Enquiries', path: `/${r}/field-service/enquiries`, icon: Icons.enquiries },
-      { label: 'Service Quotations', path: `/${r}/field-service/quotations`, icon: Icons.quotations },
-      { label: 'Service OA', path: `/${r}/field-service/soa`, icon: Icons.orderAck },
-      { label: 'Service Invoices', path: `/${r}/field-service/invoices`, icon: Icons.invoice },
-      { label: 'Dispatch & Tickets', path: `/${r}/field-service/tickets`, icon: Icons.orderTracking },
-      { label: 'Visit Logs & Approvals', path: `/${r}/field-service/visits`, icon: Icons.reports },
-      { label: 'Engineer Load & Regions', path: `/${r}/field-service/engineers`, icon: Icons.customers },
-      { label: 'Profitability Analysis', path: `/${r}/field-service/profitability`, icon: Icons.orderAck || Icons.reports },
-      { label: 'Documentation Control', path: `/${r}/field-service/documents`, icon: Icons.documents },
-    ] : [
-      { label: 'Site Tracking (Open Sites)', path: `/${r}/field-service/open-sites`, icon: Icons.customers },
-      { label: 'My Assigned Tickets', path: `/${r}/field-service/tickets`, icon: Icons.orderTracking },
-      { label: 'Log Service Visit', path: `/${r}/field-service/visits`, icon: Icons.reports },
-      { label: 'Service Enquiries', path: `/${r}/field-service/enquiries`, icon: Icons.enquiries },
-      { label: 'Service Quotations', path: `/${r}/field-service/quotations`, icon: Icons.quotations },
-      { label: 'Service OA', path: `/${r}/field-service/soa`, icon: Icons.orderAck },
-      { label: 'Service Invoices', path: `/${r}/field-service/invoices`, icon: Icons.invoice },
-      { label: 'Service Contracts', path: `/${r}/field-service/contracts`, icon: Icons.quotations },
-      { label: 'Service Documents', path: `/${r}/field-service/documents`, icon: Icons.documents },
-    ],
-  }
-
-  const finance = buildFinanceNav(r)
-
   // HR & People (V1): menu filtered by the person's HR role; shown once the HR server answers
   const hrPeople = hrMe && { moduleLabel: 'HR & People', modulePath: `/${r}/hr`, items: buildHrNav(hrNavState(hrMe, r)) }
 
   // Build the modules array based on role
+  // ERP1010: production, stock, purchase, QC and job-work modules are rebuilt and added back here phase by phase.
   const modules = [
     salesAndMarketing,
     logistics,
-    customerSupport,
-    finance,
     vendors,
-    engineering,
-    purchase,
-    inventory,
-    production,
-    quality,
     documents,
   ]
 
-  // Manager-only modules
-  if (role === 'manager') {
-    modules.splice(5, 0, projects) // Insert after engineering
-    modules.splice(6, 0, mrp) // Insert after projects
-  }
-
-  // HR & People goes right after Finance — added last so every other module keeps its place
-  if (hrPeople) modules.splice(modules.indexOf(finance) + 1, 0, hrPeople)
+  // HR & People goes right after Vendors
+  if (hrPeople) modules.splice(modules.indexOf(vendors) + 1, 0, hrPeople)
 
   const helpSupport = {
     moduleLabel: 'Help & Support',
@@ -607,8 +418,6 @@ export default function Sidebar({ role = 'employee' }) {
   const navigate = useNavigate()
   const location = useLocation()
 
-  // Finance shows only for people with a Finance role (ERP employees start with "No Access")
-  const [hasFinance, setHasFinance] = useState(true)
   // HR & People: hidden until /api/hr/me/ answers, and stays hidden if it cannot (HR problems never affect this menu)
   const [hrMe, setHrMe] = useState(null)
   useEffect(() => {
@@ -616,16 +425,10 @@ export default function Sidebar({ role = 'employee' }) {
     loadHrMe().then(me => { if (alive) setHrMe(me) }).catch(() => {})
     return () => { alive = false }
   }, [])
-  useEffect(() => {
-    let alive = true
-    // Hide only when the server says "no Finance role" — if the check itself fails, keep the menu (pages show the error)
-    loadAccess().then(a => { if (alive) setHasFinance(!!a?.failed || (a?.capabilities || []).length > 0) })
-    return () => { alive = false }
-  }, [])
 
   const navModules = useMemo(
-    () => buildNavModules(role, hrMe).filter(m => hasFinance || m.moduleLabel !== 'Finance & Accounts'),
-    [role, hrMe, hasFinance],
+    () => buildNavModules(role, hrMe),
+    [role, hrMe],
   )
   const rolePrefix = `/${role === 'manager' ? 'manager' : 'employee'}`
   const activePath = useMemo(() => findActivePath(navModules, location.pathname), [navModules, location.pathname])

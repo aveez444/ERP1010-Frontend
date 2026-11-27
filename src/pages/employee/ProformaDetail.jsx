@@ -2,8 +2,6 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import api from '../../api/axios'
 import ProformaPDFPanel from '../../components/ProformaPDFPanel';   // Adjust path if needed
-import { FinanceStatusPill } from '../shared/finance/FinanceLink'
-import { useFinanceStatus } from '../shared/finance/financeCore'
 
 const PRIMARY = '#122C41'
 const ACCENT  = '#1e88e5'
@@ -294,8 +292,6 @@ export default function ProformaDetail({ basePath = '/employee/proforma-invoices
     } finally { setSavingDeduct(false) }
   }
 
-  // Finance receipt made for each payment (hooks must run before the early returns below)
-  const paymentPostings = useFinanceStatus('CUSTOMER_RECEIPT', (proforma?.payments || []).map(p => p.id))
 
   if (loading) return (
     <div style={{ display:'flex', alignItems:'center', justifyContent:'center', height:320, fontFamily:FONT }}>
@@ -630,7 +626,7 @@ export default function ProformaDetail({ basePath = '/employee/proforma-invoices
               <table style={{ width:'100%', borderCollapse:'collapse', fontSize:13 }}>
                 <thead>
                   <tr style={{ background:'#f9fafb' }}>
-                    {['#','Date','Amount','Mode','Reference','Running Balance','Accounts'].map(h => (
+                    {['#','Date','Amount','Mode','Reference','Running Balance'].map(h => (
                       <th key={h} style={{ padding:'9px 14px', textAlign:'left', fontWeight:600, color:'#374151', fontSize:12.5, borderBottom:'1px solid #e5e7eb' }}>{h}</th>
                     ))}
                   </tr>
@@ -648,7 +644,6 @@ export default function ProformaDetail({ basePath = '/employee/proforma-invoices
                       <td style={{ padding:'9px 14px', color:'#374151' }}>{p.mode}</td>
                       <td style={{ padding:'9px 14px', color:'#6b7280', fontFamily:'monospace', fontSize:12 }}>{p.reference_number || '—'}</td>
                       <td style={{ padding:'9px 14px', fontWeight:600, color: p.balance <= 0 ? '#16a34a' : '#374151' }}>₹{fmt(Math.max(p.balance, 0))}</td>
-                      <td style={{ padding:'9px 14px' }}><FinanceStatusPill row={paymentPostings[String(p.id)]} /></td>
                     </tr>
                   ))}
                 </tbody>
