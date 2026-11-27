@@ -99,6 +99,25 @@ import DocumentPreviewPage from './pages/documents/DocumentPreviewPage'
 import DocumentsLanding from './pages/shared/documents/DocumentsLanding'
 import DocumentFolderList from './pages/shared/documents/DocumentFolderList'
 
+// Engineering (ERP1010): BOMs, routing, work centres, costing
+import BOMList from './pages/shared/engineering/BOMList'
+import BOMEditor from './pages/shared/engineering/BOMEditor'
+import EngineeringSetup from './pages/shared/engineering/EngineeringSetup'
+
+// Stock (ERP1010)
+import StockOverview from './pages/shared/stock/StockOverview'
+import Batches from './pages/shared/stock/Batches'
+import StockEntries from './pages/shared/stock/StockEntries'
+import Locations from './pages/shared/stock/Locations'
+
+// Purchase (ERP1010)
+import POList from './pages/shared/purchase/POList'
+import POEditor from './pages/shared/purchase/POEditor'
+import GRNList from './pages/shared/purchase/GRNList'
+import GRNEditor from './pages/shared/purchase/GRNEditor'
+import Bills from './pages/shared/purchase/Bills'
+import DebitNotes from './pages/shared/purchase/DebitNotes'
+
 // Help & Support
 import MySupportTickets from './pages/shared/support/MySupportTickets'
 import SupportOpsHub from './pages/shared/support/SupportOpsHub'
@@ -169,6 +188,28 @@ const router = createBrowserRouter([
       { path: 'products', element: <Products role="employee" basePath="/employee/products" /> },
       { path: 'products/list', element: <ProductList role="employee" basePath="/employee/products" /> },
       { path: 'products/:id', element: <ProductDetail role="employee" basePath="/employee/products" /> },
+
+      // ── Engineering (view; changes need manager role) ─────────────────
+      { path: 'engineering/boms', element: <BOMList role="employee" /> },
+      { path: 'engineering/boms/:id', element: <BOMEditor role="employee" /> },
+      { path: 'engineering/setup', element: <EngineeringSetup /> },
+
+      // ── Stock ────────────────────────────────────────────────────────
+      { path: 'stock', element: <StockOverview /> },
+      { path: 'stock/batches', element: <Batches /> },
+      { path: 'stock/entries', element: <StockEntries /> },
+      { path: 'stock/locations', element: <Locations /> },
+
+      // ── Purchase ─────────────────────────────────────────────────────
+      { path: 'purchase/orders', element: <POList role="employee" /> },
+      { path: 'purchase/orders/new', element: <POEditor role="employee" /> },
+      { path: 'purchase/orders/:id', element: <POEditor role="employee" /> },
+      { path: 'purchase/grns', element: <GRNList role="employee" /> },
+      { path: 'purchase/grns/new', element: <GRNEditor role="employee" /> },
+      { path: 'purchase/grns/:id', element: <GRNEditor role="employee" /> },
+      { path: 'purchase/bills', element: <Bills role="employee" /> },
+      { path: 'purchase/bills/:id', element: <Bills role="employee" /> },
+      { path: 'purchase/debit-notes', element: <DebitNotes /> },
 
       // ── Logistics (Shared) ────────────────────────────────────────────
       { path: 'logistics/pending-invoices', element: <PendingInvoices role="employee" /> },
@@ -253,6 +294,29 @@ const router = createBrowserRouter([
       { path: 'products/:id', element: <ProductDetail role="manager" basePath="/manager/products" /> },
       { path: 'products/new', element: <ProductForm role="manager" basePath="/manager/products" /> },
       { path: 'products/:id/edit', element: <ProductForm role="manager" basePath="/manager/products" /> },
+
+      // ── Engineering (BOMs, routing, work centres, costing) ────────────
+      { path: 'engineering/boms', element: <BOMList role="manager" /> },
+      { path: 'engineering/boms/new', element: <BOMEditor role="manager" /> },
+      { path: 'engineering/boms/:id', element: <BOMEditor role="manager" /> },
+      { path: 'engineering/setup', element: <EngineeringSetup /> },
+
+      // ── Stock ────────────────────────────────────────────────────────
+      { path: 'stock', element: <StockOverview /> },
+      { path: 'stock/batches', element: <Batches /> },
+      { path: 'stock/entries', element: <StockEntries /> },
+      { path: 'stock/locations', element: <Locations /> },
+
+      // ── Purchase ─────────────────────────────────────────────────────
+      { path: 'purchase/orders', element: <POList role="manager" /> },
+      { path: 'purchase/orders/new', element: <POEditor role="manager" /> },
+      { path: 'purchase/orders/:id', element: <POEditor role="manager" /> },
+      { path: 'purchase/grns', element: <GRNList role="manager" /> },
+      { path: 'purchase/grns/new', element: <GRNEditor role="manager" /> },
+      { path: 'purchase/grns/:id', element: <GRNEditor role="manager" /> },
+      { path: 'purchase/bills', element: <Bills role="manager" /> },
+      { path: 'purchase/bills/:id', element: <Bills role="manager" /> },
+      { path: 'purchase/debit-notes', element: <DebitNotes /> },
 
       // ── Logistics (Shared) ────────────────────────────────────────────
       { path: 'logistics/pending-invoices', element: <PendingInvoices role="manager" /> },

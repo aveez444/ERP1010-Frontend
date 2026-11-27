@@ -222,7 +222,7 @@ const buildNavModules = (role, hrMe) => {
       { label: 'Customers', path: `/${r}/customers`, icon: Icons.customers },
       { label: 'Enquiries', path: `/${r}/enquiries`, icon: Icons.enquiries },
       { label: 'Quotations', path: `/${r}/quotations`, extraPaths: [`/${r}/quotation-data`, `/${r}/print-preview`], icon: Icons.quotations },
-      { label: 'Products', path: `/${r}/products`, icon: Icons.products },
+      { label: 'Item Master', path: `/${r}/products`, icon: Icons.products },
       { label: 'Order Acknowledgements', path: `/${r}/order-acknowledgements`, icon: Icons.orderAck },
       { label: 'Orders', path: `/${r}/orders`, icon: Icons.orders },
       { label: 'Proforma Invoice', path: `/${r}/proforma-invoice`, extraPaths: [`/${r}/proforma-invoices`], icon: Icons.proforma },
@@ -288,11 +288,48 @@ const buildNavModules = (role, hrMe) => {
   const hrPeople = hrMe && { moduleLabel: 'HR & People', modulePath: `/${r}/hr`, items: buildHrNav(hrNavState(hrMe, r)) }
 
   // Build the modules array based on role
-  // ERP1010: production, stock, purchase, QC and job-work modules are rebuilt and added back here phase by phase.
+  // ── ENGINEERING (ERP1010) ──
+  const engineering = {
+    moduleLabel: 'Engineering',
+    modulePath: `/${r}/engineering`,
+    items: [
+      { label: 'Bills of Materials', path: `/${r}/engineering/boms`, icon: Icons.bom },
+      { label: 'Work Centres & Costing', path: `/${r}/engineering/setup`, icon: Icons.engineering },
+    ],
+  }
+
+  // ── PURCHASE (ERP1010) ──
+  const purchase = {
+    moduleLabel: 'Purchase',
+    modulePath: `/${r}/purchase`,
+    items: [
+      { label: 'Purchase Orders', path: `/${r}/purchase/orders`, icon: Icons.purchase },
+      { label: 'Goods Receipts (GRN)', path: `/${r}/purchase/grns`, icon: Icons.inventory },
+      { label: 'Vendor Bills', path: `/${r}/purchase/bills`, icon: Icons.invoice },
+      { label: 'Debit Notes', path: `/${r}/purchase/debit-notes`, icon: Icons.proforma },
+    ],
+  }
+
+  // ── STOCK (ERP1010) ──
+  const stock = {
+    moduleLabel: 'Stock',
+    modulePath: `/${r}/stock`,
+    items: [
+      { label: 'Stock', path: `/${r}/stock`, icon: Icons.inventory },
+      { label: 'Batches & Heat Nos', path: `/${r}/stock/batches`, icon: Icons.barcode },
+      { label: 'Stock Entries', path: `/${r}/stock/entries`, icon: Icons.reports },
+      { label: 'Locations', path: `/${r}/stock/locations`, icon: Icons.folder },
+    ],
+  }
+
+  // ERP1010: job work, production and QC are rebuilt and added back here phase by phase.
   const modules = [
     salesAndMarketing,
     logistics,
     vendors,
+    purchase,
+    stock,
+    engineering,
     documents,
   ]
 

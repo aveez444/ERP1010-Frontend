@@ -73,6 +73,10 @@ export default function ProductDetail({ role = 'shared', basePath = '/shared/pro
   const [toast, setToast] = useState(null)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  // Engineering: this item's BOM revisions and the BOMs that use it
+  const [boms, setBoms] = useState([])
+  const [usedIn, setUsedIn] = useState([])
+  const rolePrefix = user?.role === 'manager' ? '/manager' : '/employee'
 
   // Helper function to format currency values safely
   const formatCurrency = (value) => {
@@ -108,6 +112,16 @@ export default function ProductDetail({ role = 'shared', basePath = '/shared/pro
   useEffect(() => {
     fetchProduct()
   }, [fetchProduct])
+
+  useEffect(() => {
+    if (!id) return
+    api.get('/engineering/boms/', { params: { item: id } })
+      .then(res => setBoms(res.data?.results || res.data || []))
+      .catch(() => setBoms([]))
+    api.get(`/engineering/where-used/${id}/`)
+      .then(res => setUsedIn(res.data?.used_in || []))
+      .catch(() => setUsedIn([]))
+  }, [id])
 
   const handleToggleActive = async () => {
     try {
@@ -276,9 +290,76 @@ export default function ProductDetail({ role = 'shared', basePath = '/shared/pro
               <InfoRow label="Default Purchase Price" value={formatCurrency(product.default_purchase_price)} />
               <InfoRow label="Default Sale Price" value={formatCurrency(product.default_sale_price)} />
               <InfoRow label="Lead Time" value={product.lead_time_days ? `${product.lead_time_days} days` : '—'} />
-              <InfoRow label="Marketing Part" value={product.is_mktg_part ? '✅ Yes' : '❌ No'} />
-              <InfoRow label="Engineering Part" value={product.is_eng_part ? '✅ Yes' : '❌ No'} />
+              <InfoRow label="Reorder Level" value={product.min_stock_level ?? '—'} />
+              <InfoRow label="Reorder Qty" value={product.reorder_qty ?? '—'} />
             </Section>
+
+            <Section title="Manufacturing & Costing">
+              <InfoRow label="Item Type" value={product.item_type_display} />
+              <InfoRow
+                label="Used For"
+                value={[
+                  product.is_sellable && 'Sold',
+                  product.is_purchasable && 'Purchased',
+                  product.is_manufactured && 'Manufactured',
+                  product.is_stockable && 'Stocked',
+                ].filter(Boolean).join(' · ') || '—'}
+              />
+              <InfoRow label="Tracking" value={product.tracking_display} />
+              {product.purchase_unit_symbol && (
+                <InfoRow label="Purchase Unit" value={`1 ${product.purchase_unit_symbol} = ${Number(product.purchase_conversion)} ${product.unit_symbol || ''}`} />
+              )}
+              <InfoRow label="Drawing" value={product.drawing_no ? `${product.drawing_no}${product.drawing_rev ? ` rev ${product.drawing_rev}` : ''}` : '—'} />
+              <InfoRow label="Standard Cost" value={Number(product.standard_cost) > 0 ? formatCurrency(product.standard_cost) : '—'} />
+              <InfoRow label="Average Cost" value={Number(product.average_cost) > 0 ? formatCurrency(product.average_cost) : '—'} />
+              {Object.entries(product.attributes || {}).map(([k, v]) => (
+                <InfoRow key={k} label={k} value={String(v)} />
+              ))}
+            </Section>
+
+            {(product.is_manufactured || usedIn.length > 0) && (
+              <Section title="BOM">
+                {product.is_manufactured && (
+                  boms.length ? boms.map(b => (
+                    <div
+                      key={b.id}
+                      onClick={() => navigate(`${rolePrefix}/engineering/boms/${b.id}`)}
+                      style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #f1f5f9', cursor: 'pointer', fontSize: 13 }}
+                    >
+                      <span style={{ color: PRIMARY, fontWeight: 600 }}>Rev {b.revision}</span>
+                      <span style={{ color: b.status === 'ACTIVE' ? '#16a34a' : '#64748b', fontWeight: 600 }}>{b.status}</span>
+                      <span style={{ color: '#64748b' }}>{b.line_count} lines · {b.operation_count} steps</span>
+                    </div>
+                  )) : (
+                    <div style={{ fontSize: 13, color: '#94a3b8' }}>
+                      No BOM yet.{' '}
+                      {isManager && (
+                        <span
+                          onClick={() => navigate(`${rolePrefix}/engineering/boms/new?item=${product.id}`)}
+                          style={{ color: PRIMARY, fontWeight: 600, cursor: 'pointer' }}
+                        >
+                          Create one
+                        </span>
+                      )}
+                    </div>
+                  )
+                )}
+                {usedIn.length > 0 && (
+                  <div style={{ marginTop: product.is_manufactured ? 14 : 0 }}>
+                    <div style={{ fontSize: 12, fontWeight: 600, color: LABEL, marginBottom: 4 }}>Used in</div>
+                    {usedIn.map(u => (
+                      <div
+                        key={`${u.bom_id}`}
+                        onClick={() => navigate(`${rolePrefix}/engineering/boms/${u.bom_id}`)}
+                        style={{ fontSize: 13, padding: '5px 0', cursor: 'pointer', color: TEXT }}
+                      >
+                        <span style={{ fontFamily: 'monospace', color: PRIMARY }}>{u.part_no}</span> rev {u.revision} ({u.status.toLowerCase()}) × {Number(u.quantity)}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Section>
+            )}
 
             <Section title="System Information">
               <InfoRow label="Created By" value={product.created_by_name || '—'} />

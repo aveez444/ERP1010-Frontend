@@ -78,7 +78,23 @@ export default function ProductForm({ role = 'shared', basePath = '/shared/produ
     max_stock_level: '',
     is_active: true,
     is_locked: false,
+    // Manufacturing (ERP1010 item master)
+    item_type: 'FINISHED',
+    is_sellable: true,
+    is_purchasable: false,
+    is_manufactured: true,
+    is_stockable: true,
+    tracking: 'BATCH',
+    purchase_unit: null,
+    purchase_conversion: '1',
+    reorder_qty: '',
+    drawing_no: '',
+    drawing_rev: '',
   })
+  // Attributes (model, size, rating ...) edited as rows, saved as { name: value }
+  const [attrRows, setAttrRows] = useState([{ key: '', value: '' }])
+  const [itemTypes, setItemTypes] = useState([])
+  const [costs, setCosts] = useState({ standard_cost: null, average_cost: null })
 
   const [errors, setErrors] = useState({})
 
@@ -94,14 +110,16 @@ export default function ProductForm({ role = 'shared', basePath = '/shared/produ
 
   const fetchReferenceData = useCallback(async () => {
     try {
-      const [catRes, typeRes, unitRes] = await Promise.all([
+      const [catRes, typeRes, unitRes, itemTypeRes] = await Promise.all([
         api.get('/products/categories/'),
         api.get('/products/product_types/'),
         api.get('/products/units/'),
+        api.get('/products/item_types/'),
       ])
       setCategories(catRes.data || [])
       setProductTypes(typeRes.data || [])
       setUnits(unitRes.data || [])
+      setItemTypes(itemTypeRes.data?.item_types || [])
     } catch (err) {
       console.error('Error fetching reference data:', err)
     }
@@ -130,7 +148,21 @@ export default function ProductForm({ role = 'shared', basePath = '/shared/produ
         max_stock_level: data.max_stock_level || '',
         is_active: data.is_active !== undefined ? data.is_active : true,
         is_locked: data.is_locked || false,
+        item_type: data.item_type || 'FINISHED',
+        is_sellable: !!data.is_sellable,
+        is_purchasable: !!data.is_purchasable,
+        is_manufactured: !!data.is_manufactured,
+        is_stockable: !!data.is_stockable,
+        tracking: data.tracking || 'NONE',
+        purchase_unit: data.purchase_unit || null,
+        purchase_conversion: data.purchase_conversion || '1',
+        reorder_qty: data.reorder_qty || '',
+        drawing_no: data.drawing_no || '',
+        drawing_rev: data.drawing_rev || '',
       })
+      const attrs = Object.entries(data.attributes || {}).map(([key, value]) => ({ key, value: String(value) }))
+      setAttrRows(attrs.length ? attrs : [{ key: '', value: '' }])
+      setCosts({ standard_cost: data.standard_cost, average_cost: data.average_cost })
       setPartNo(data.part_no || '')
       setLegacyPartNo(data.legacy_part_no || '')
       // category comes back as the L3 leaf id (or higher, if that's all
@@ -179,6 +211,16 @@ export default function ProductForm({ role = 'shared', basePath = '/shared/produ
     }
   }
 
+  // Changing the item type pre-fills its usual flags; each flag can still be changed by hand.
+  const handleItemTypeChange = (value) => {
+    const t = itemTypes.find(x => x.value === value)
+    setForm(prev => ({ ...prev, item_type: value, ...(t ? t.defaults : {}) }))
+  }
+
+  const setAttr = (i, field, value) => {
+    setAttrRows(rows => rows.map((r, j) => (j === i ? { ...r, [field]: value } : r)))
+  }
+
   const handleL1Change = (value) => {
     setL1Id(value)
     setL2Id('')
@@ -214,6 +256,14 @@ export default function ProductForm({ role = 'shared', basePath = '/shared/produ
     }
     if (form.max_stock_level && parseFloat(form.max_stock_level) < 0) {
       alert("Max Stock Level can't be negative")
+      return false
+    }
+    if (form.purchase_conversion && parseFloat(form.purchase_conversion) <= 0) {
+      alert("Purchase conversion must be more than zero")
+      return false
+    }
+    if (form.reorder_qty && parseFloat(form.reorder_qty) < 0) {
+      alert("Reorder quantity can't be negative")
       return false
     }
     if (form.weight && parseFloat(form.weight) < 0) {
@@ -256,7 +306,14 @@ export default function ProductForm({ role = 'shared', basePath = '/shared/produ
         category_id: selectedCategoryId || null,
         product_type_id: form.product_type || null,
         unit_id: form.unit || null,
+        purchase_unit_id: form.purchase_unit || null,
+        purchase_conversion: form.purchase_conversion ? parseFloat(form.purchase_conversion) : 1,
+        reorder_qty: form.reorder_qty ? parseFloat(form.reorder_qty) : null,
+        attributes: Object.fromEntries(
+          attrRows.filter(r => r.key.trim()).map(r => [r.key.trim(), r.value.trim()])
+        ),
       }
+      delete payload.purchase_unit
 
       let response
       if (isEdit) {
@@ -584,7 +641,7 @@ export default function ProductForm({ role = 'shared', basePath = '/shared/produ
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
               <div>
                 <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: LABEL, marginBottom: 4 }}>
-                  Min Stock Level
+                  Reorder Level (Min Stock)
                 </label>
                 <input
                   type="number"
@@ -609,6 +666,138 @@ export default function ProductForm({ role = 'shared', basePath = '/shared/produ
                 />
               </div>
             </div>
+
+            <h3 style={{ fontSize: 14, fontWeight: 700, color: PRIMARY, marginBottom: 16, borderBottom: `1px solid #eef0f4`, paddingBottom: 10, marginTop: 24 }}>
+              Manufacturing
+            </h3>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
+              <div>
+                <label style={lbl}>Item Type <span style={{ color: '#ef4444' }}>*</span></label>
+                <select value={form.item_type} onChange={e => handleItemTypeChange(e.target.value)} style={inputStyle}>
+                  {(itemTypes.length ? itemTypes : [{ value: form.item_type, label: form.item_type }]).map(t => (
+                    <option key={t.value} value={t.value}>{t.label}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label style={lbl}>Tracking</label>
+                <select
+                  value={form.tracking}
+                  onChange={e => setField('tracking', e.target.value)}
+                  disabled={form.item_type === 'SERVICE'}
+                  style={inputStyle}
+                >
+                  <option value="NONE">No tracking</option>
+                  <option value="BATCH">Batch / heat number</option>
+                </select>
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px 16px', marginBottom: 16 }}>
+              {[
+                ['is_sellable', 'Sellable', 'Shown in quotations and orders'],
+                ['is_purchasable', 'Purchasable', 'Shown in purchase orders'],
+                ['is_manufactured', 'Manufactured', 'Has a BOM and work orders'],
+                ['is_stockable', 'Kept in stock', 'Off for services'],
+              ].map(([field, label, hint]) => (
+                <label key={field} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={!!form[field]}
+                    disabled={field === 'is_stockable' && form.item_type === 'SERVICE'}
+                    onChange={e => setField(field, e.target.checked)}
+                    style={{ width: 16, height: 16, marginTop: 2, cursor: 'pointer' }}
+                  />
+                  <span>
+                    <span style={{ display: 'block', fontSize: 13, fontWeight: 500 }}>{label}</span>
+                    <span style={{ display: 'block', fontSize: 11.5, color: '#94a3b8' }}>{hint}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+
+            {form.is_purchasable && (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
+                <div>
+                  <label style={lbl}>Purchase Unit</label>
+                  <select value={form.purchase_unit || ''} onChange={e => setField('purchase_unit', e.target.value || null)} style={inputStyle}>
+                    <option value="">Same as stock unit</option>
+                    {units.map(u => (
+                      <option key={u.id} value={u.id}>{u.name} ({u.symbol})</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label style={lbl}>Stock units per purchase unit</label>
+                  <input
+                    type="number" step="0.0001" min="0"
+                    value={form.purchase_conversion}
+                    onChange={e => setField('purchase_conversion', e.target.value)}
+                    disabled={!form.purchase_unit}
+                    style={inputStyle}
+                  />
+                </div>
+              </div>
+            )}
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16, marginBottom: 16 }}>
+              <div>
+                <label style={lbl}>Reorder Qty</label>
+                <input type="number" step="0.001" min="0" value={form.reorder_qty}
+                  onChange={e => setField('reorder_qty', e.target.value)} placeholder="Usual batch" style={inputStyle} />
+              </div>
+              <div>
+                <label style={lbl}>Drawing No.</label>
+                <input type="text" value={form.drawing_no} onChange={e => setField('drawing_no', e.target.value)} style={inputStyle} />
+              </div>
+              <div>
+                <label style={lbl}>Drawing Rev.</label>
+                <input type="text" value={form.drawing_rev} onChange={e => setField('drawing_rev', e.target.value)} style={inputStyle} />
+              </div>
+            </div>
+
+            <div style={{ marginBottom: 16 }}>
+              <label style={lbl}>Attributes (model, size, rating, end connection, material, IBR …)</label>
+              {attrRows.map((r, i) => (
+                <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 32px', gap: 8, marginBottom: 6 }}>
+                  <input type="text" value={r.key} placeholder="e.g. size" onChange={e => setAttr(i, 'key', e.target.value)} style={inputStyle} />
+                  <input type="text" value={r.value} placeholder="e.g. 15NB" onChange={e => setAttr(i, 'value', e.target.value)} style={inputStyle} />
+                  <button
+                    type="button"
+                    title="Remove"
+                    onClick={() => setAttrRows(rows => (rows.length > 1 ? rows.filter((_, j) => j !== i) : [{ key: '', value: '' }]))}
+                    style={{ border: `1.5px solid ${BORDER}`, borderRadius: 8, background: '#fff', cursor: 'pointer', color: '#94a3b8' }}
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={() => setAttrRows(rows => [...rows, { key: '', value: '' }])}
+                style={{ background: 'none', border: 'none', color: PRIMARY, fontSize: 12.5, fontWeight: 600, cursor: 'pointer', padding: 0 }}
+              >
+                + Add attribute
+              </button>
+            </div>
+
+            {isEdit && (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16, padding: '10px 12px', background: '#f8fafc', borderRadius: 8 }}>
+                <div>
+                  <div style={{ fontSize: 11.5, color: '#94a3b8' }}>Standard cost (from BOM)</div>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: PRIMARY }}>
+                    {Number(costs.standard_cost) > 0 ? `₹${Number(costs.standard_cost).toFixed(2)}` : '—'}
+                  </div>
+                </div>
+                <div>
+                  <div style={{ fontSize: 11.5, color: '#94a3b8' }}>Average cost (from stock)</div>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: PRIMARY }}>
+                    {Number(costs.average_cost) > 0 ? `₹${Number(costs.average_cost).toFixed(2)}` : '—'}
+                  </div>
+                </div>
+              </div>
+            )}
 
             <h3 style={{ fontSize: 14, fontWeight: 700, color: PRIMARY, marginBottom: 16, borderBottom: `1px solid #eef0f4`, paddingBottom: 10, marginTop: 24 }}>
               Status
@@ -658,6 +847,8 @@ export default function ProductForm({ role = 'shared', basePath = '/shared/produ
     </div>
   )
 }
+
+const lbl = { display: 'block', fontSize: 12, fontWeight: 600, color: LABEL, marginBottom: 4 }
 
 const inputStyle = {
   width: '100%',

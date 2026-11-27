@@ -139,8 +139,9 @@ export default function ProductList({ role = 'shared', basePath = '/shared/produ
       if (debouncedSearch) params.search = debouncedSearch
       if (debouncedCategory) params.category = debouncedCategory
       if (debouncedProductType) params.product_type = debouncedProductType
-      if (debouncedMarketing) params.is_mktg_part = debouncedMarketing === 'true'
-      if (debouncedEngineering) params.is_eng_part = debouncedEngineering === 'true'
+      // marketingFilter holds the item type; engineeringFilter holds the use (sellable / purchasable / manufactured)
+      if (debouncedMarketing) params.item_type = debouncedMarketing
+      if (debouncedEngineering) params[`is_${debouncedEngineering}`] = true
       
       const res = await api.get('/products/', { params })   // was /products/products/
       
@@ -243,7 +244,7 @@ export default function ProductList({ role = 'shared', basePath = '/shared/produ
   }
 
   const handleExport = () => {
-    const headers = ['Part No', 'Name', 'Category', 'Product Type', 'Unit', 'HSN Code', 'Brand', 'Sale Price', 'Marketing Part', 'Engineering Part', 'Status']
+    const headers = ['Part No', 'Name', 'Category', 'Product Type', 'Unit', 'HSN Code', 'Brand', 'Sale Price', 'Item Type', 'Standard Cost', 'Status']
     const rows = products.map(p => [
       p.part_no || '',
       p.name || '',
@@ -253,8 +254,8 @@ export default function ProductList({ role = 'shared', basePath = '/shared/produ
       p.hsn_code || '',
       p.brand || '',
       p.default_sale_price || 0,
-      p.is_mktg_part ? 'Yes' : 'No',
-      p.is_eng_part ? 'Yes' : 'No',
+      p.item_type_display || '',
+      p.standard_cost || 0,
       p.is_active ? 'Active' : 'Inactive',
     ])
     const csv = [headers, ...rows].map(r => r.map(cell => `"${cell}"`).join(',')).join('\n')
@@ -410,11 +411,16 @@ export default function ProductList({ role = 'shared', basePath = '/shared/produ
               onChange={e => { setMarketingFilter(e.target.value); setPage(1) }}
               style={searchInput}
             >
-              <option value="">Marketing Parts</option>
-              <option value="true">Yes</option>
-              <option value="false">No</option>
+              <option value="">All item types</option>
+              <option value="RAW">Raw material</option>
+              <option value="SEMI">Semi-finished</option>
+              <option value="FINISHED">Finished good</option>
+              <option value="BOUGHT_OUT">Bought-out part</option>
+              <option value="TRADED">Traded good</option>
+              <option value="CONSUMABLE">Consumable</option>
+              <option value="SERVICE">Service</option>
             </select>
-            <span style={{ position: 'absolute', left: 0, top: -9, background: '#fff', padding: '0 4px', fontSize: 11, fontWeight: 600, color: '#9ca3af', fontFamily: FONT }}>Marketing</span>
+            <span style={{ position: 'absolute', left: 0, top: -9, background: '#fff', padding: '0 4px', fontSize: 11, fontWeight: 600, color: '#9ca3af', fontFamily: FONT }}>Item Type</span>
           </div>
 
           <div style={{ position: 'relative' }}>
@@ -423,11 +429,13 @@ export default function ProductList({ role = 'shared', basePath = '/shared/produ
               onChange={e => { setEngineeringFilter(e.target.value); setPage(1) }}
               style={searchInput}
             >
-              <option value="">Engineering Parts</option>
-              <option value="true">Yes</option>
-              <option value="false">No</option>
+              <option value="">Any use</option>
+              <option value="sellable">Sellable</option>
+              <option value="purchasable">Purchasable</option>
+              <option value="manufactured">Manufactured</option>
+              <option value="stockable">Stocked</option>
             </select>
-            <span style={{ position: 'absolute', left: 0, top: -9, background: '#fff', padding: '0 4px', fontSize: 11, fontWeight: 600, color: '#9ca3af', fontFamily: FONT }}>Engineering</span>
+            <span style={{ position: 'absolute', left: 0, top: -9, background: '#fff', padding: '0 4px', fontSize: 11, fontWeight: 600, color: '#9ca3af', fontFamily: FONT }}>Used For</span>
           </div>
 
           <button
@@ -461,13 +469,13 @@ export default function ProductList({ role = 'shared', basePath = '/shared/produ
             )}
             {marketingFilter && (
               <span className="chip" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 12px', borderRadius: 99, background: '#ede9fe', color: '#7c3aed', fontSize: 12, fontWeight: 500 }}>
-                Marketing: {marketingFilter === 'true' ? 'Yes' : 'No'}
+                Item type: {marketingFilter}
                 <button onClick={() => setMarketingFilter('')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#c4b5fd', fontSize: 14 }}>×</button>
               </span>
             )}
             {engineeringFilter && (
               <span className="chip" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 12px', borderRadius: 99, background: '#dbeafe', color: '#2563eb', fontSize: 12, fontWeight: 500 }}>
-                Engineering: {engineeringFilter === 'true' ? 'Yes' : 'No'}
+                Used for: {engineeringFilter}
                 <button onClick={() => setEngineeringFilter('')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#93c5fd', fontSize: 14 }}>×</button>
               </span>
             )}
@@ -497,8 +505,8 @@ export default function ProductList({ role = 'shared', basePath = '/shared/produ
                 <th style={th}>Type</th>
                 <th style={th}>Unit</th>
                 <th style={th}>Sale Price</th>
-                <th style={th}>Mktg</th>
-                <th style={th}>Eng</th>
+                <th style={th}>Item Type</th>
+                <th style={th}>Std Cost</th>
                 <th style={th}>Status</th>
                 <th style={th}>Actions</th>
               </tr>
@@ -541,20 +549,8 @@ export default function ProductList({ role = 'shared', basePath = '/shared/produ
                   <td style={td}>{p.product_type_name || '—'}</td>
                   <td style={td}>{p.unit_symbol || '—'}</td>
                   <td style={{ ...td, fontWeight: 500 }}>{p.default_sale_price ? `₹${Number(p.default_sale_price).toFixed(2)}` : '—'}</td>
-                  <td style={{ ...td, textAlign: 'center' }}>
-                    {p.is_mktg_part ? (
-                      <span style={{ color: '#16a34a', fontSize: 16 }}>✓</span>
-                    ) : (
-                      <span style={{ color: '#d1d5db', fontSize: 16 }}>—</span>
-                    )}
-                  </td>
-                  <td style={{ ...td, textAlign: 'center' }}>
-                    {p.is_eng_part ? (
-                      <span style={{ color: '#16a34a', fontSize: 16 }}>✓</span>
-                    ) : (
-                      <span style={{ color: '#d1d5db', fontSize: 16 }}>—</span>
-                    )}
-                  </td>
+                  <td style={td}>{p.item_type_display || '—'}</td>
+                  <td style={{ ...td, fontWeight: 500 }}>{Number(p.standard_cost) > 0 ? `₹${Number(p.standard_cost).toFixed(2)}` : '—'}</td>
                   <td style={td}>
                     <span style={{
                       display: 'inline-flex', alignItems: 'center', gap: 4,
