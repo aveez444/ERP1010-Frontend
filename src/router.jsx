@@ -117,6 +117,13 @@ import GRNList from './pages/shared/purchase/GRNList'
 import GRNEditor from './pages/shared/purchase/GRNEditor'
 import Bills from './pages/shared/purchase/Bills'
 import DebitNotes from './pages/shared/purchase/DebitNotes'
+import JobWorkDashboard from './pages/shared/jobwork/JobWorkDashboard'
+import JWOList from './pages/shared/jobwork/JWOList'
+import JWOEditor from './pages/shared/jobwork/JWOEditor'
+import ChallanList from './pages/shared/jobwork/ChallanList'
+import ChallanView from './pages/shared/jobwork/ChallanView'
+import JWReceipts from './pages/shared/jobwork/JWReceipts'
+import ITC04 from './pages/shared/jobwork/ITC04'
 
 // Help & Support
 import MySupportTickets from './pages/shared/support/MySupportTickets'
@@ -210,6 +217,14 @@ const router = createBrowserRouter([
       { path: 'purchase/bills', element: <Bills role="employee" /> },
       { path: 'purchase/bills/:id', element: <Bills role="employee" /> },
       { path: 'purchase/debit-notes', element: <DebitNotes /> },
+      { path: 'jobwork', element: <JobWorkDashboard role="employee" /> },
+      { path: 'jobwork/orders', element: <JWOList role="employee" /> },
+      { path: 'jobwork/orders/new', element: <JWOEditor role="employee" /> },
+      { path: 'jobwork/orders/:id', element: <JWOEditor role="employee" /> },
+      { path: 'jobwork/challans', element: <ChallanList role="employee" /> },
+      { path: 'jobwork/challans/:id', element: <ChallanView role="employee" /> },
+      { path: 'jobwork/receipts', element: <JWReceipts role="employee" /> },
+      { path: 'jobwork/itc04', element: <ITC04 role="employee" /> },
 
       // ── Logistics (Shared) ────────────────────────────────────────────
       { path: 'logistics/pending-invoices', element: <PendingInvoices role="employee" /> },
@@ -317,6 +332,14 @@ const router = createBrowserRouter([
       { path: 'purchase/bills', element: <Bills role="manager" /> },
       { path: 'purchase/bills/:id', element: <Bills role="manager" /> },
       { path: 'purchase/debit-notes', element: <DebitNotes /> },
+      { path: 'jobwork', element: <JobWorkDashboard role="manager" /> },
+      { path: 'jobwork/orders', element: <JWOList role="manager" /> },
+      { path: 'jobwork/orders/new', element: <JWOEditor role="manager" /> },
+      { path: 'jobwork/orders/:id', element: <JWOEditor role="manager" /> },
+      { path: 'jobwork/challans', element: <ChallanList role="manager" /> },
+      { path: 'jobwork/challans/:id', element: <ChallanView role="manager" /> },
+      { path: 'jobwork/receipts', element: <JWReceipts role="manager" /> },
+      { path: 'jobwork/itc04', element: <ITC04 role="manager" /> },
 
       // ── Logistics (Shared) ────────────────────────────────────────────
       { path: 'logistics/pending-invoices', element: <PendingInvoices role="manager" /> },
@@ -361,4 +384,4 @@ const router = createBrowserRouter([
 
 export default function AppRouter() {
   return <RouterProvider router={router} />
-}
+}

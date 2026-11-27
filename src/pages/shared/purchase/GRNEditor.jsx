@@ -34,7 +34,7 @@ export default function GRNEditor({ role = 'employee' }) {
       const r = await api.get(`/purchase/purchase-orders/${poId}/`)
       setPo(r.data)
       setLines(r.data.items.filter(i => Number(i.pending_qty) > 0).map(i => ({
-        po_item: i.id, item: i.item, item_code: i.item_code, item_name: i.item_name, uom: i.uom,
+        po_item: i.id, item: i.item, item_code: i.item_code, item_name: i.item_name, uom: i.uom, is_stockable: i.is_stockable,
         ordered: i.quantity, pending: i.pending_qty, received_qty: String(Number(i.pending_qty)), batch_number: '', heat_no: '', mtc_ref: '',
       })))
     } catch (e) { setToast(errorText(e)) }
@@ -125,7 +125,7 @@ export default function GRNEditor({ role = 'employee' }) {
               <tbody>{lines.length === 0 ? <tr><td colSpan={8} style={{ ...td, textAlign: 'center', color: '#94a3b8', padding: 24 }}>Nothing pending on this PO.</td></tr>
                 : lines.map((l, i) => (
                   <tr key={l.po_item}>
-                    <td style={td}><div style={{ fontFamily: 'monospace', color: PRIMARY, fontWeight: 600 }}>{l.item_code}</div><div style={{ fontSize: 12, color: '#64748b' }}>{l.item_name}</div></td>
+                    <td style={td}><div style={{ fontFamily: 'monospace', color: PRIMARY, fontWeight: 600 }}>{l.item_code}</div><div style={{ fontSize: 12, color: '#64748b' }}>{l.item_name}</div>{l.is_stockable === false && <div style={{ fontSize: 11, color: '#b45309', fontWeight: 600 }}>Service — not stocked</div>}</td>
                     <td style={{ ...td, textAlign: 'right' }}>{qty(l.ordered)}</td><td style={{ ...td, textAlign: 'right' }}>{qty(l.pending)}</td>
                     <td style={td}><input style={{ ...input, minWidth: 80, textAlign: 'right' }} type="number" min="0" step="0.001" value={l.received_qty} onChange={e => setLine(i, { received_qty: e.target.value })} /></td>
                     <td style={td}>{l.uom}</td>
@@ -173,7 +173,7 @@ export default function GRNEditor({ role = 'employee' }) {
             const editing = s === 'QC_PENDING'
             return (
               <tr key={i.id}>
-                <td style={td}><div style={{ fontFamily: 'monospace', color: PRIMARY, fontWeight: 600 }}>{i.item_code}</div><div style={{ fontSize: 12, color: '#64748b' }}>{i.item_name}</div></td>
+                <td style={td}><div style={{ fontFamily: 'monospace', color: PRIMARY, fontWeight: 600 }}>{i.item_code}</div><div style={{ fontSize: 12, color: '#64748b' }}>{i.item_name}</div>{i.is_stockable === false && <div style={{ fontSize: 11, color: '#b45309', fontWeight: 600 }}>Service — not stocked</div>}</td>
                 <td style={td}>{i.batch_number || '—'}</td>
                 <td style={td}>{i.heat_no || '—'}{i.mtc_ref && <div style={{ fontSize: 11.5, color: '#94a3b8' }}>MTC {i.mtc_ref}</div>}</td>
                 <td style={{ ...td, textAlign: 'right', fontWeight: 700 }}>{qty(i.received_qty)}</td><td style={td}>{i.uom}</td>

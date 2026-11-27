@@ -322,13 +322,27 @@ const buildNavModules = (role, hrMe) => {
     ],
   }
 
-  // ERP1010: job work, production and QC are rebuilt and added back here phase by phase.
+  // ── JOB WORK (ERP1010) ──
+  const jobWork = {
+    moduleLabel: 'Job Work',
+    modulePath: `/${r}/jobwork`,
+    items: [
+      { label: 'Job Work Overview', path: `/${r}/jobwork`, icon: Icons.production },
+      { label: 'Job-Work Orders', path: `/${r}/jobwork/orders`, icon: Icons.orders },
+      { label: 'Challans', path: `/${r}/jobwork/challans`, icon: Icons.orderLogistics },
+      { label: 'Receipts & Bills', path: `/${r}/jobwork/receipts`, icon: Icons.invoice },
+      { label: 'ITC-04', path: `/${r}/jobwork/itc04`, icon: Icons.reports },
+    ],
+  }
+
+  // ERP1010: production and QC are rebuilt and added back here phase by phase.
   const modules = [
     salesAndMarketing,
     logistics,
     vendors,
     purchase,
     stock,
+    jobWork,
     engineering,
     documents,
   ]
