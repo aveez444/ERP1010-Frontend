@@ -135,6 +135,7 @@ export default function JWOEditor({ role = 'employee' }) {
           <Info label="Sends"><span style={{ fontFamily: 'monospace', color: PRIMARY }}>{o.input_part_no}</span> — {o.input_name}</Info>
           <Info label="Gets back"><span style={{ fontFamily: 'monospace', color: PRIMARY }}>{o.output_part_no}</span> — {o.output_name}</Info>
           <Info label="Expected back by">{dateIN(o.expected_return_date)}</Info>
+          {o.work_order && <Info label="Work order"><a style={{ color: PRIMARY, fontWeight: 700, cursor: 'pointer' }} onClick={() => navigate(`/${role}/production/work-orders/${o.work_order}`)}>{o.work_order_number}</a>{o.wo_step ? ` · ${o.wo_step}` : ''}</Info>}
           {o.work_order_ref && <Info label="Reference">{o.work_order_ref}</Info>}
           {o.instructions && <Info label="Instructions">{o.instructions}</Info>}
           <Info label="Created">{dateIN(o.created_at)}{o.created_by_name ? ` by ${o.created_by_name}` : ''}</Info>
@@ -242,10 +243,10 @@ function ChallanModal({ order, onClose, onDone }) {
     api.get('/stock/warehouses/', { params: { active: 'true' } }).then(r => {
       const all = (r.data || []).filter(w => ['STORES', 'WIP', 'FINISHED'].includes(w.kind))
       setLocations(all)
-      const def = all.find(w => w.kind === 'STORES' && w.is_default) || all.find(w => w.kind === 'STORES') || all[0]
+      const def = all.find(w => w.id === order.default_from) || all.find(w => w.kind === 'STORES' && w.is_default) || all.find(w => w.kind === 'STORES') || all[0]
       if (def) setFrom(def.id)
     }).catch(() => {})
-  }, [order.vendor_id])
+  }, [order.vendor_id, order.default_from])
 
   const loadBalances = (items) => {
     if (!from) return
@@ -360,7 +361,7 @@ function ReceiptModal({ order, onClose, onDone }) {
     api.get('/stock/warehouses/', { params: { active: 'true' } }).then(r => {
       const all = (r.data || []).filter(w => ['STORES', 'WIP', 'FINISHED'].includes(w.kind))
       setLocations(all)
-      const def = all.find(w => w.kind === 'STORES' && w.is_default) || all[0]
+      const def = all.find(w => w.id === order.default_to) || all.find(w => w.kind === 'STORES' && w.is_default) || all[0]
       if (def) setF(x => ({ ...x, to_warehouse: def.id }))
     })
   }, [order.id, order.vendor_id])

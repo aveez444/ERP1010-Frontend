@@ -124,6 +124,11 @@ import ChallanList from './pages/shared/jobwork/ChallanList'
 import ChallanView from './pages/shared/jobwork/ChallanView'
 import JWReceipts from './pages/shared/jobwork/JWReceipts'
 import ITC04 from './pages/shared/jobwork/ITC04'
+import ProductionDashboard from './pages/shared/production/ProductionDashboard'
+import WOList from './pages/shared/production/WOList'
+import WOEditor from './pages/shared/production/WOEditor'
+import ShiftLog from './pages/shared/production/ShiftLog'
+import YieldReport from './pages/shared/production/YieldReport'
 
 // Help & Support
 import MySupportTickets from './pages/shared/support/MySupportTickets'
@@ -225,6 +230,12 @@ const router = createBrowserRouter([
       { path: 'jobwork/challans/:id', element: <ChallanView role="employee" /> },
       { path: 'jobwork/receipts', element: <JWReceipts role="employee" /> },
       { path: 'jobwork/itc04', element: <ITC04 role="employee" /> },
+      { path: 'production', element: <ProductionDashboard role="employee" /> },
+      { path: 'production/work-orders', element: <WOList role="employee" /> },
+      { path: 'production/work-orders/new', element: <WOEditor role="employee" /> },
+      { path: 'production/work-orders/:id', element: <WOEditor role="employee" /> },
+      { path: 'production/shift-log', element: <ShiftLog role="employee" /> },
+      { path: 'production/yield', element: <YieldReport role="employee" /> },
 
       // ── Logistics (Shared) ────────────────────────────────────────────
       { path: 'logistics/pending-invoices', element: <PendingInvoices role="employee" /> },
@@ -340,6 +351,12 @@ const router = createBrowserRouter([
       { path: 'jobwork/challans/:id', element: <ChallanView role="manager" /> },
       { path: 'jobwork/receipts', element: <JWReceipts role="manager" /> },
       { path: 'jobwork/itc04', element: <ITC04 role="manager" /> },
+      { path: 'production', element: <ProductionDashboard role="manager" /> },
+      { path: 'production/work-orders', element: <WOList role="manager" /> },
+      { path: 'production/work-orders/new', element: <WOEditor role="manager" /> },
+      { path: 'production/work-orders/:id', element: <WOEditor role="manager" /> },
+      { path: 'production/shift-log', element: <ShiftLog role="manager" /> },
+      { path: 'production/yield', element: <YieldReport role="manager" /> },
 
       // ── Logistics (Shared) ────────────────────────────────────────────
       { path: 'logistics/pending-invoices', element: <PendingInvoices role="manager" /> },

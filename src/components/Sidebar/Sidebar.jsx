@@ -335,13 +335,26 @@ const buildNavModules = (role, hrMe) => {
     ],
   }
 
-  // ERP1010: production and QC are rebuilt and added back here phase by phase.
+  // ── PRODUCTION (ERP1010) ──
+  const production = {
+    moduleLabel: 'Production',
+    modulePath: `/${r}/production`,
+    items: [
+      { label: 'Production Overview', path: `/${r}/production`, icon: Icons.dashboard },
+      { label: 'Work Orders', path: `/${r}/production/work-orders`, icon: Icons.production },
+      { label: 'Shift Log', path: `/${r}/production/shift-log`, icon: Icons.reports },
+      { label: 'Material Yield', path: `/${r}/production/yield`, icon: Icons.quality },
+    ],
+  }
+
+  // ERP1010: QC is rebuilt and added back here next.
   const modules = [
     salesAndMarketing,
     logistics,
     vendors,
     purchase,
     stock,
+    production,
     jobWork,
     engineering,
     documents,
