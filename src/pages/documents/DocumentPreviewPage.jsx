@@ -7,6 +7,8 @@ import QuotationDocument from '../../documents/quotation/QuotationDocument'
 import ProformaDocument from '../../documents/proforma/ProformaDocument'
 import OrderAcknowledgementDocument from '../../documents/oa/OrderAcknowledgementDocument'
 import InvoiceDocument from '../../documents/invoice/InvoiceDocument'
+import CertificateDocument from '../../documents/quality/CertificateDocument'
+import InspectionReportDocument from '../../documents/quality/InspectionReportDocument'
 
 export default function DocumentPreviewPage() {
   const { type, id } = useParams()
@@ -33,6 +35,10 @@ export default function DocumentPreviewPage() {
       endpoint = `/documents/oa/${id}/data/`
     } else if (docTypeLower === 'invoice' || docTypeLower === 'tax-invoice') {
       endpoint = `/documents/invoice/${id}/data/`
+    } else if (docTypeLower === 'qc-certificate') {
+      endpoint = `/quality/certificates/${id}/data/`
+    } else if (docTypeLower === 'qc-report') {
+      endpoint = `/quality/lots/${id}/report-data/`
     } else {
       endpoint = `/documents/${docTypeLower}/${id}/data/`
     }
@@ -66,6 +72,8 @@ export default function DocumentPreviewPage() {
     if (docTypeLower === 'proforma') return 'Proforma Invoice Preview'
     if (docTypeLower === 'oa' || docTypeLower === 'order-acknowledgement') return 'Order Acknowledgement Preview'
     if (docTypeLower === 'invoice' || docTypeLower === 'tax-invoice') return 'Tax Invoice Preview'
+    if (docTypeLower === 'qc-certificate') return 'Test Certificate'
+    if (docTypeLower === 'qc-report') return 'Inspection Report'
     return 'Document Preview'
   }
 
@@ -111,6 +119,10 @@ export default function DocumentPreviewPage() {
       return <OrderAcknowledgementDocument data={documentData} />
     } else if (docTypeLower === 'invoice' || docTypeLower === 'tax-invoice') {
       return <InvoiceDocument data={documentData} />
+    } else if (docTypeLower === 'qc-certificate') {
+      return <CertificateDocument data={documentData} />
+    } else if (docTypeLower === 'qc-report') {
+      return <InspectionReportDocument data={documentData} />
     }
 
     return <QuotationDocument data={documentData} />

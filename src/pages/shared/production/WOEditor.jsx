@@ -528,14 +528,16 @@ export function LogsTable({ logs, onDelete, showWo }) {
 }
 
 function ReceiptsTable({ receipts }) {
+  const navigate = useNavigate()
+  const base = `/${window.location.pathname.split('/')[1]}`
   return (
     <div style={{ ...card, overflow: 'auto' }}>
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
         <thead><tr><th style={th}>Receipt</th><th style={th}>Date</th><th style={th}>Into</th><th style={th}>Batch</th><th style={{ ...th, textAlign: 'right' }}>Good</th>
           <th style={{ ...th, textAlign: 'right' }}>Rejected</th><th style={{ ...th, textAlign: 'right' }}>Material</th><th style={{ ...th, textAlign: 'right' }}>Conversion</th>
-          <th style={{ ...th, textAlign: 'right' }}>Overhead</th><th style={{ ...th, textAlign: 'right' }}>Cost / pc</th></tr></thead>
+          <th style={{ ...th, textAlign: 'right' }}>Overhead</th><th style={{ ...th, textAlign: 'right' }}>Cost / pc</th><th style={th}>Final QC</th></tr></thead>
         <tbody>
-          {receipts.length === 0 ? <tr><td colSpan={10} style={{ ...td, textAlign: 'center', color: '#94a3b8', padding: 24 }}>Nothing received yet.</td></tr>
+          {receipts.length === 0 ? <tr><td colSpan={11} style={{ ...td, textAlign: 'center', color: '#94a3b8', padding: 24 }}>Nothing received yet.</td></tr>
             : receipts.map(r => (
               <tr key={r.id}>
                 <td style={{ ...td, fontWeight: 700, color: PRIMARY }}>{r.receipt_number}</td><td style={td}>{dateIN(r.receipt_date)}</td><td style={td}>{r.warehouse_code}</td>
@@ -544,6 +546,10 @@ function ReceiptsTable({ receipts }) {
                 <td style={{ ...td, textAlign: 'right' }} title={r.scrap_reason}>{qty(r.scrap_qty)}</td>
                 <td style={{ ...td, textAlign: 'right' }}>{money(r.material_value)}</td><td style={{ ...td, textAlign: 'right' }}>{money(r.conversion_value)}</td>
                 <td style={{ ...td, textAlign: 'right' }}>{money(r.overhead_value)}</td><td style={{ ...td, textAlign: 'right', fontWeight: 600 }}>{money(r.unit_cost)}</td>
+                <td style={{ ...td, fontSize: 12 }}>{r.qc_lot ? (
+                  <a style={{ color: '#2563eb', cursor: 'pointer' }} onClick={() => navigate(`${base}/quality/lots/${r.qc_lot.id}`)}>
+                    {r.qc_lot.lot_no}<div style={{ color: '#64748b' }}>{r.qc_lot.status === 'DECIDED' ? `${qty(r.qc_lot.accepted_qty)} ok · ${qty(r.qc_lot.rejected_qty)} rej` : 'in quarantine'}</div>
+                  </a>) : '—'}</td>
               </tr>
             ))}
         </tbody>

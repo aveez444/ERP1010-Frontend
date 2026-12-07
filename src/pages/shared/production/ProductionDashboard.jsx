@@ -18,6 +18,8 @@ export default function ProductionDashboard({ role = 'employee' }) {
     <div style={{ fontFamily: FONT }}>
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
       <PageHeader title="Production" subtitle="Work orders, today's output and how closed orders did against standard.">
+        <button style={outlineBtn} onClick={() => navigate(`/${role}/production/planning`)}>Planning (MRP)</button>
+        <button style={outlineBtn} onClick={() => navigate(`/${role}/production/capacity`)}>Machine load</button>
         <button style={outlineBtn} onClick={() => navigate(`/${role}/production/shift-log`)}>Shift log</button>
         <button style={outlineBtn} onClick={() => navigate(`/${role}/production/yield`)}>Material yield</button>
         {role === 'manager' && <button style={primaryBtn} onClick={() => navigate(`/${role}/production/work-orders/new`)}>+ New work order</button>}

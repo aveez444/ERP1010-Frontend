@@ -341,13 +341,28 @@ const buildNavModules = (role, hrMe) => {
     modulePath: `/${r}/production`,
     items: [
       { label: 'Production Overview', path: `/${r}/production`, icon: Icons.dashboard },
+      { label: 'Planning (MRP)', path: `/${r}/production/planning`, icon: Icons.orders },
       { label: 'Work Orders', path: `/${r}/production/work-orders`, icon: Icons.production },
+      { label: 'Machine Load', path: `/${r}/production/capacity`, icon: Icons.dashboard },
       { label: 'Shift Log', path: `/${r}/production/shift-log`, icon: Icons.reports },
       { label: 'Material Yield', path: `/${r}/production/yield`, icon: Icons.quality },
     ],
   }
 
-  // ERP1010: QC is rebuilt and added back here next.
+  // ── QUALITY (ERP1010) ──
+  const quality = {
+    moduleLabel: 'Quality',
+    modulePath: `/${r}/quality`,
+    items: [
+      { label: 'Quality Overview', path: `/${r}/quality`, icon: Icons.dashboard },
+      { label: 'Inspection Lots', path: `/${r}/quality/lots`, icon: Icons.quality },
+      { label: 'Inspection Plans', path: `/${r}/quality/plans`, icon: Icons.folder },
+      { label: 'NCR', path: `/${r}/quality/ncrs`, icon: Icons.reports },
+      { label: 'Certificates', path: `/${r}/quality/certificates`, icon: Icons.invoice },
+      { label: 'Gauges & Settings', path: `/${r}/quality/instruments`, icon: Icons.production },
+    ],
+  }
+
   const modules = [
     salesAndMarketing,
     logistics,
@@ -355,6 +370,7 @@ const buildNavModules = (role, hrMe) => {
     purchase,
     stock,
     production,
+    quality,
     jobWork,
     engineering,
     documents,

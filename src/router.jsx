@@ -129,6 +129,19 @@ import WOList from './pages/shared/production/WOList'
 import WOEditor from './pages/shared/production/WOEditor'
 import ShiftLog from './pages/shared/production/ShiftLog'
 import YieldReport from './pages/shared/production/YieldReport'
+import Planning from './pages/shared/production/Planning'
+import Capacity from './pages/shared/production/Capacity'
+import QualityDashboard from './pages/shared/quality/QualityDashboard'
+import LotList from './pages/shared/quality/LotList'
+import LotDetail from './pages/shared/quality/LotDetail'
+import PlanList from './pages/shared/quality/PlanList'
+import PlanEditor from './pages/shared/quality/PlanEditor'
+import NCRList from './pages/shared/quality/NCRList'
+import NCRDetail from './pages/shared/quality/NCRDetail'
+import CertificateList from './pages/shared/quality/CertificateList'
+import CertificateEditor from './pages/shared/quality/CertificateEditor'
+import Instruments from './pages/shared/quality/Instruments'
+import VerifyCertificate from './pages/VerifyCertificate'
 
 // Help & Support
 import MySupportTickets from './pages/shared/support/MySupportTickets'
@@ -155,6 +168,7 @@ const router = createBrowserRouter([
   { path: '/login', element: <Login /> },
   { path: '/forgot-password', element: <ForgotPassword /> },
   { path: '/reset-password', element: <ResetPassword /> },
+  { path: '/verify/certificate/:token', element: <VerifyCertificate /> },
 
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   // EMPLOYEE ROUTES
@@ -236,6 +250,20 @@ const router = createBrowserRouter([
       { path: 'production/work-orders/:id', element: <WOEditor role="employee" /> },
       { path: 'production/shift-log', element: <ShiftLog role="employee" /> },
       { path: 'production/yield', element: <YieldReport role="employee" /> },
+      { path: 'production/planning', element: <Planning role="employee" /> },
+      { path: 'production/capacity', element: <Capacity role="employee" /> },
+      { path: 'quality', element: <QualityDashboard role="employee" /> },
+      { path: 'quality/lots', element: <LotList role="employee" /> },
+      { path: 'quality/lots/:id', element: <LotDetail role="employee" /> },
+      { path: 'quality/plans', element: <PlanList role="employee" /> },
+      { path: 'quality/plans/new', element: <PlanEditor role="employee" /> },
+      { path: 'quality/plans/:id', element: <PlanEditor role="employee" /> },
+      { path: 'quality/ncrs', element: <NCRList role="employee" /> },
+      { path: 'quality/ncrs/:id', element: <NCRDetail role="employee" /> },
+      { path: 'quality/certificates', element: <CertificateList role="employee" /> },
+      { path: 'quality/certificates/new', element: <CertificateEditor role="employee" /> },
+      { path: 'quality/certificates/:id', element: <CertificateEditor role="employee" /> },
+      { path: 'quality/instruments', element: <Instruments role="employee" /> },
 
       // ── Logistics (Shared) ────────────────────────────────────────────
       { path: 'logistics/pending-invoices', element: <PendingInvoices role="employee" /> },
@@ -357,6 +385,20 @@ const router = createBrowserRouter([
       { path: 'production/work-orders/:id', element: <WOEditor role="manager" /> },
       { path: 'production/shift-log', element: <ShiftLog role="manager" /> },
       { path: 'production/yield', element: <YieldReport role="manager" /> },
+      { path: 'production/planning', element: <Planning role="manager" /> },
+      { path: 'production/capacity', element: <Capacity role="manager" /> },
+      { path: 'quality', element: <QualityDashboard role="manager" /> },
+      { path: 'quality/lots', element: <LotList role="manager" /> },
+      { path: 'quality/lots/:id', element: <LotDetail role="manager" /> },
+      { path: 'quality/plans', element: <PlanList role="manager" /> },
+      { path: 'quality/plans/new', element: <PlanEditor role="manager" /> },
+      { path: 'quality/plans/:id', element: <PlanEditor role="manager" /> },
+      { path: 'quality/ncrs', element: <NCRList role="manager" /> },
+      { path: 'quality/ncrs/:id', element: <NCRDetail role="manager" /> },
+      { path: 'quality/certificates', element: <CertificateList role="manager" /> },
+      { path: 'quality/certificates/new', element: <CertificateEditor role="manager" /> },
+      { path: 'quality/certificates/:id', element: <CertificateEditor role="manager" /> },
+      { path: 'quality/instruments', element: <Instruments role="manager" /> },
 
       // ── Logistics (Shared) ────────────────────────────────────────────
       { path: 'logistics/pending-invoices', element: <PendingInvoices role="manager" /> },
@@ -401,4 +443,4 @@ const router = createBrowserRouter([
 
 export default function AppRouter() {
   return <RouterProvider router={router} />
-}
+}
