@@ -5,9 +5,9 @@ import api from '../../../api/axios'
 import Toast from '../../../components/Toast'
 import { useAuth } from '../../../auth/AuthContext'
 import {
-  FONT, PRIMARY, BORDER, LABEL, money, qty, dateIN, errorText, input, th, td, card, primaryBtn, outlineBtn, dangerBtn,
-  PageHeader, Field, ItemPicker, Pill, useVendors,
-} from '../engineering/engUI'
+  PRIMARY, BORDER, LABEL, money, qty, dateIN, errorText, input, ItemPicker, useVendors,
+  Page, PageBanner, Card, Btn, ic, Icon, Table, Row, Field, Pill, Notice,
+} from '../erpUI'
 
 const blank = () => ({ key: Math.random(), item: null, quantity: '', uom: '', unit_price: '', discount_pct: '0', tax_pct: '18', hsn_code: '', item_description: '' })
 
@@ -103,88 +103,102 @@ export default function POEditor({ role = 'employee' }) {
 
   const status = po?.status
   return (
-    <div style={{ fontFamily: FONT }}>
+    <Page>
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
-      <PageHeader title={isNew ? 'New Purchase Order' : po?.po_number || ''} subtitle={!isNew && po ? `${po.vendor_name} · ${dateIN(po.po_date)}` : 'Draft first; send for approval when ready.'}>
-        <button style={outlineBtn} onClick={() => navigate(`/${role}/purchase/orders`)}>Back</button>
-        {status && <Pill value={status} />}
-        {editable && <button style={primaryBtn} disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button>}
-        {status === 'DRAFT' && <button style={outlineBtn} disabled={busy} onClick={() => act('submit-for-approval')}>Send for approval</button>}
-        {status === 'PENDING_APPROVAL' && isManager && <button style={{ ...primaryBtn, background: '#15803d' }} disabled={busy} onClick={() => act('approve')}>Approve</button>}
-        {status === 'APPROVED' && isManager && <button style={outlineBtn} disabled={busy} onClick={() => act('send-to-vendor')}>Mark sent to vendor</button>}
-        {['APPROVED', 'SENT', 'PARTIALLY_RECEIVED'].includes(status) && (
-          <button style={primaryBtn} onClick={() => navigate(`/${role}/purchase/grns/new?po=${id}`)}>Receive goods (GRN)</button>
-        )}
-        {status && !['RECEIVED', 'CANCELLED'].includes(status) && isManager && <button style={dangerBtn} disabled={busy} onClick={cancel}>Cancel PO</button>}
-      </PageHeader>
+      <PageBanner
+        eyebrow={isNew ? 'Purchase · New order' : 'Purchase · Purchase order'}
+        title={<>{isNew ? 'New Purchase Order' : po?.po_number || ''}{status && <Pill value={status} />}</>}
+        subtitle={!isNew && po ? `${po.vendor_name} · ${dateIN(po.po_date)}` : 'Draft first; send for approval when ready.'}
+        actions={<>
+          <Btn variant="glass" icon={ic.back} onClick={() => navigate(`/${role}/purchase/orders`)}>Back</Btn>
+          {editable && <Btn variant="white" icon={ic.save} disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</Btn>}
+          {status === 'DRAFT' && <Btn variant="glass" icon={ic.send} disabled={busy} onClick={() => act('submit-for-approval')}>Send for approval</Btn>}
+          {status === 'PENDING_APPROVAL' && isManager && <Btn variant="success" icon={ic.check} disabled={busy} onClick={() => act('approve')}>Approve</Btn>}
+          {status === 'APPROVED' && isManager && <Btn variant="glass" icon={ic.send} disabled={busy} onClick={() => act('send-to-vendor')}>Mark sent to vendor</Btn>}
+          {['APPROVED', 'SENT', 'PARTIALLY_RECEIVED'].includes(status) && (
+            <Btn variant="white" icon={ic.truck} onClick={() => navigate(`/${role}/purchase/grns/new?po=${id}`)}>Receive goods (GRN)</Btn>
+          )}
+          {status && !['RECEIVED', 'CANCELLED'].includes(status) && isManager && <Btn variant="glass-danger" icon={ic.x} disabled={busy} onClick={cancel}>Cancel PO</Btn>}
+        </>}
+      />
 
-      <div style={{ ...card, padding: 20, display: 'grid', gridTemplateColumns: '2fr 1fr 1.5fr', gap: 16 }}>
-        <Field label="Vendor *">
-          <select style={input} value={vendor} disabled={!isNew} onChange={e => setVendor(e.target.value)}>
-            <option value="">Choose vendor…</option>{vendors.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
-          </select>
-        </Field>
-        <Field label="Delivery by"><input style={input} type="date" value={deliveryDate} disabled={!editable} onChange={e => setDeliveryDate(e.target.value)} /></Field>
-        <Field label="Payment terms"><input style={input} value={paymentTerms} disabled={!editable} onChange={e => setPaymentTerms(e.target.value)} placeholder="e.g. 30 days from GRN" /></Field>
-      </div>
-
-      <div style={{ ...card, overflowX: editable ? 'visible' : 'auto' }}>
-        <div style={{ padding: '14px 18px', borderBottom: `1px solid ${BORDER}`, display: 'flex', justifyContent: 'space-between' }}>
-          <h3 style={{ margin: 0, fontSize: 15, color: PRIMARY }}>Items</h3>
-          {editable && <button style={outlineBtn} onClick={() => setLines(ls => [...ls, blank()])}>+ Add item</button>}
+      <Card title="Order details">
+        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1.5fr', gap: 16 }}>
+          <Field label="Vendor *">
+            <select style={input} value={vendor} disabled={!isNew} onChange={e => setVendor(e.target.value)}>
+              <option value="">Choose vendor…</option>{vendors.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
+            </select>
+          </Field>
+          <Field label="Delivery by"><input style={input} type="date" value={deliveryDate} disabled={!editable} onChange={e => setDeliveryDate(e.target.value)} /></Field>
+          <Field label="Payment terms"><input style={input} value={paymentTerms} disabled={!editable} onChange={e => setPaymentTerms(e.target.value)} placeholder="e.g. 30 days from GRN" /></Field>
         </div>
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-          <thead><tr>
-            <th style={th}>Item</th><th style={{ ...th, textAlign: 'right' }}>Qty</th><th style={th}>Unit</th><th style={{ ...th, textAlign: 'right' }}>Rate</th>
-            <th style={{ ...th, textAlign: 'right' }}>Disc %</th><th style={{ ...th, textAlign: 'right' }}>GST %</th><th style={th}>HSN</th>
-            <th style={{ ...th, textAlign: 'right' }}>Amount</th>{!editable && <th style={{ ...th, textAlign: 'right' }}>Received</th>}{editable && <th style={th} />}
-          </tr></thead>
-          <tbody>{lines.map((l, i) => {
+      </Card>
+
+      <Card title="Items" subtitle={editable ? 'Pick items, quantities and rates. Amounts update as you type.' : undefined}
+        actions={editable && <Btn icon={ic.plus} onClick={() => setLines(ls => [...ls, blank()])}>Add item</Btn>}>
+        <Table scroll={!editable} head={<>
+          <th>Item</th><th style={{ textAlign: 'right' }}>Qty</th><th>Unit</th><th style={{ textAlign: 'right' }}>Rate</th>
+          <th style={{ textAlign: 'right' }}>Disc %</th><th style={{ textAlign: 'right' }}>GST %</th><th>HSN</th>
+          <th style={{ textAlign: 'right' }}>Amount</th>{!editable && <th style={{ textAlign: 'right' }}>Received</th>}{editable && <th />}
+        </>}>
+          {lines.map((l, i) => {
             const amt = Number(l.quantity || 0) * Number(l.unit_price || 0) * (1 - Number(l.discount_pct || 0) / 100)
             const box = (field, w, extra = {}) => editable
               ? <input style={{ ...input, minWidth: w, textAlign: extra.align || 'left' }} type={extra.type || 'text'} step={extra.step} value={l[field]} onChange={e => setLine(i, { [field]: e.target.value })} />
               : <span style={{ display: 'block', textAlign: extra.align || 'left' }}>{extra.type === 'number' ? qty(l[field]) : l[field] || '—'}</span>
             return (
-              <tr key={l.key}>
-                <td style={{ ...td, minWidth: 260 }}>
+              <Row key={l.key}>
+                <td style={{ minWidth: 260 }}>
                   {editable ? <ItemPicker value={l.item} onChange={v => pickItem(i, v)} params={{ is_purchasable: true }} />
                     : <><div style={{ fontFamily: 'monospace', color: PRIMARY, fontWeight: 600 }}>{l.item?.part_no}</div><div style={{ fontSize: 12, color: '#64748b' }}>{l.item?.name}</div></>}
                 </td>
-                <td style={td}>{box('quantity', 80, { type: 'number', step: '0.001', align: 'right' })}</td>
-                <td style={td}>{box('uom', 60)}</td>
-                <td style={td}>{box('unit_price', 90, { type: 'number', step: '0.01', align: 'right' })}</td>
-                <td style={td}>{box('discount_pct', 60, { type: 'number', step: '0.01', align: 'right' })}</td>
-                <td style={td}>{box('tax_pct', 60, { type: 'number', step: '0.01', align: 'right' })}</td>
-                <td style={td}>{box('hsn_code', 90)}</td>
-                <td style={{ ...td, textAlign: 'right', fontWeight: 600 }}>{money(amt)}</td>
-                {!editable && <td style={{ ...td, textAlign: 'right' }}>{qty(l.received_qty)} / {qty(l.quantity)}</td>}
-                {editable && <td style={td}><button style={{ background: 'none', border: 'none', color: '#ef4444', fontSize: 18, cursor: 'pointer' }} onClick={() => setLines(ls => (ls.length > 1 ? ls.filter((_, j) => j !== i) : [blank()]))}>×</button></td>}
-              </tr>
+                <td>{box('quantity', 80, { type: 'number', step: '0.001', align: 'right' })}</td>
+                <td>{box('uom', 60)}</td>
+                <td>{box('unit_price', 90, { type: 'number', step: '0.01', align: 'right' })}</td>
+                <td>{box('discount_pct', 60, { type: 'number', step: '0.01', align: 'right' })}</td>
+                <td>{box('tax_pct', 60, { type: 'number', step: '0.01', align: 'right' })}</td>
+                <td>{box('hsn_code', 90)}</td>
+                <td className="erp-num" style={{ textAlign: 'right', fontWeight: 600 }}>{money(amt)}</td>
+                {!editable && <td className="erp-num" style={{ textAlign: 'right' }}>{qty(l.received_qty)} / {qty(l.quantity)}</td>}
+                {editable && (
+                  <td>
+                    <button type="button" aria-label="Remove line" title="Remove line"
+                      style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', width: 30, height: 30, borderRadius: 8, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                      onClick={() => setLines(ls => (ls.length > 1 ? ls.filter((_, j) => j !== i) : [blank()]))}>
+                      <Icon d={ic.x} size={14} />
+                    </button>
+                  </td>
+                )}
+              </Row>
             )
-          })}</tbody>
-        </table>
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 28, padding: '14px 18px', fontSize: 13.5 }}>
-          <span>Sub-total <b>{money(totals.sub)}</b></span><span>GST <b>{money(totals.tax)}</b></span>
-          <span style={{ color: PRIMARY }}>Total <b>{money(totals.sub + totals.tax)}</b></span>
+          })}
+        </Table>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 16 }}>
+          <div style={{ display: 'flex', alignItems: 'stretch', border: `1px solid ${BORDER}`, borderRadius: 10, overflow: 'hidden', fontSize: 13 }}>
+            <div style={{ padding: '10px 18px', borderRight: `1px solid ${BORDER}` }}><div style={{ color: LABEL, fontSize: 11.5 }}>Sub-total</div><b className="erp-num">{money(totals.sub)}</b></div>
+            <div style={{ padding: '10px 18px', borderRight: `1px solid ${BORDER}` }}><div style={{ color: LABEL, fontSize: 11.5 }}>GST</div><b className="erp-num">{money(totals.tax)}</b></div>
+            <div style={{ padding: '10px 20px', background: PRIMARY, color: '#fff' }}><div style={{ color: '#cbd5e1', fontSize: 11.5 }}>Total</div><b className="erp-num" style={{ fontSize: 15 }}>{money(totals.sub + totals.tax)}</b></div>
+          </div>
         </div>
-      </div>
+      </Card>
 
-      <div style={{ ...card, padding: 20 }}>
-        <Field label="Notes / terms"><textarea style={{ ...input, minHeight: 60 }} value={notes} disabled={!editable} onChange={e => setNotes(e.target.value)} /></Field>
-        {po?.cancelled_reason && <div style={{ color: '#b91c1c', fontSize: 13 }}>Cancelled: {po.cancelled_reason}</div>}
+      <Card title="Additional details">
+        <Field label="Notes / terms"><textarea style={{ ...input, minHeight: 70, resize: 'vertical' }} value={notes} disabled={!editable} onChange={e => setNotes(e.target.value)} /></Field>
+        {po?.cancelled_reason && <Notice tone="red">Cancelled: {po.cancelled_reason}</Notice>}
         {po && <div style={{ fontSize: 12, color: LABEL }}>Created by {po.created_by_name || '—'}{po.approved_by_name && ` · approved by ${po.approved_by_name}`}</div>}
-      </div>
+      </Card>
 
       {grns.length > 0 && (
-        <div style={{ ...card, padding: 20 }}>
-          <h3 style={{ margin: '0 0 10px', fontSize: 15, color: PRIMARY }}>Goods received</h3>
-          {grns.map(g => (
-            <div key={g.id} onClick={() => navigate(`/${role}/purchase/grns/${g.id}`)} style={{ display: 'flex', gap: 16, padding: '8px 0', borderBottom: '1px solid #f1f5f9', cursor: 'pointer', fontSize: 13 }}>
-              <b style={{ color: PRIMARY }}>{g.grn_number}</b><span>{dateIN(g.received_date)}</span><span>DC {g.dc_number || '—'}</span><Pill value={g.status} />
-            </div>
-          ))}
-        </div>
+        <Card title="Goods received" subtitle="GRNs raised against this purchase order">
+          <Table head={<><th>GRN No.</th><th>Received</th><th>Vendor DC</th><th>Status</th></>}>
+            {grns.map(g => (
+              <Row key={g.id} onClick={() => navigate(`/${role}/purchase/grns/${g.id}`)}>
+                <td style={{ fontWeight: 700, color: PRIMARY }}>{g.grn_number}</td><td>{dateIN(g.received_date)}</td><td>DC {g.dc_number || '—'}</td><td><Pill value={g.status} /></td>
+              </Row>
+            ))}
+          </Table>
+        </Card>
       )}
-    </div>
+    </Page>
   )
 }

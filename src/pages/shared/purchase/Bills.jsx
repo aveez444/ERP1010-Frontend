@@ -5,9 +5,11 @@ import api from '../../../api/axios'
 import Toast from '../../../components/Toast'
 import { useAuth } from '../../../auth/AuthContext'
 import {
-  FONT, PRIMARY, LABEL, money, dateIN, today, errorText, input, th, td, card, primaryBtn, outlineBtn, PageHeader, Pager, Row,
-  Pill, Modal, Field, useVendors,
-} from '../engineering/engUI'
+  PRIMARY, money, dateIN, today, errorText, input, useVendors,
+  Page, PageBanner, Card, FilterBar, Btn, ic, Table, Row, EmptyRow, Pager, Pill, Modal, Field, Notice, Stat, Loading,
+} from '../erpUI'
+
+const MATCH_TABS = [['', 'All'], ['PENDING', 'Not checked'], ['MATCHED', 'Matched'], ['MISMATCH', 'Mismatch'], ['APPROVED', 'Approved']]
 
 export default function Bills({ role = 'employee' }) {
   const { id } = useParams()
@@ -28,40 +30,35 @@ function BillList({ role }) {
   }, [match, page])
   useEffect(() => { load() }, [load])
   return (
-    <div style={{ fontFamily: FONT }}>
+    <Page>
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
-      <PageHeader title="Vendor Bills" subtitle="Check each bill against the GRN and PO, adjust open debit notes, then approve for payment.">
-        <button style={primaryBtn} onClick={() => setCreating(true)}>+ Enter bill</button>
-      </PageHeader>
-      <div style={{ display: 'flex', gap: 10, marginBottom: 14 }}>
-        <select style={{ ...input, maxWidth: 220 }} value={match} onChange={e => { setMatch(e.target.value); setPage(1) }}>
-          <option value="">All</option><option value="PENDING">Not checked</option><option value="MATCHED">Matched</option>
-          <option value="MISMATCH">Mismatch</option><option value="APPROVED">Approved</option>
-        </select>
-      </div>
-      <div style={{ ...card, overflow: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-          <thead><tr><th style={th}>Bill no.</th><th style={th}>Date</th><th style={th}>Vendor</th><th style={th}>PO / GRN</th>
-            <th style={{ ...th, textAlign: 'right' }}>Bill total</th><th style={{ ...th, textAlign: 'right' }}>Debit notes</th>
-            <th style={{ ...th, textAlign: 'right' }}>Net payable</th><th style={th}>Check</th><th style={th}>Payment</th><th style={th}>Due</th></tr></thead>
-          <tbody>
-            {data.results.length === 0 ? <tr><td colSpan={10} style={{ ...td, textAlign: 'center', color: '#94a3b8', padding: 30 }}>No bills.</td></tr>
-              : data.results.map(b => (
-                <Row key={b.id} onClick={() => navigate(`/${role}/purchase/bills/${b.id}`)}>
-                  <td style={{ ...td, fontWeight: 700, color: PRIMARY }}>{b.invoice_number}</td><td style={td}>{dateIN(b.invoice_date)}</td>
-                  <td style={td}>{b.vendor_name}</td><td style={td}>{b.po_number || '—'} / {b.grn_number || '—'}</td>
-                  <td style={{ ...td, textAlign: 'right' }}>{money(b.total_amount)}</td>
-                  <td style={{ ...td, textAlign: 'right', color: Number(b.debit_note_amount) ? '#b91c1c' : '#cbd5e1' }}>{Number(b.debit_note_amount) ? `− ${money(b.debit_note_amount)}` : '—'}</td>
-                  <td style={{ ...td, textAlign: 'right', fontWeight: 700 }}>{money(b.net_payable)}</td>
-                  <td style={td}><Pill value={b.match_status} /></td><td style={td}><Pill value={b.payment_status} /></td><td style={td}>{dateIN(b.due_date)}</td>
-                </Row>
-              ))}
-          </tbody>
-        </table>
-      </div>
-      <Pager page={page} count={data.count} onChange={setPage} />
+      <PageBanner
+        eyebrow="Purchase · Payables"
+        title="Vendor Bills"
+        subtitle="Check each bill against the GRN and PO, adjust open debit notes, then approve for payment."
+        actions={<Btn variant="white" icon={ic.plus} onClick={() => setCreating(true)}>Enter bill</Btn>}
+      />
+      <Card>
+        <FilterBar tabs={MATCH_TABS} value={match} onChange={v => { setMatch(v); setPage(1) }} />
+        <Table head={<><th>Bill no.</th><th>Date</th><th>Vendor</th><th>PO / GRN</th>
+          <th style={{ textAlign: 'right' }}>Bill total</th><th style={{ textAlign: 'right' }}>Debit notes</th>
+          <th style={{ textAlign: 'right' }}>Net payable</th><th>Check</th><th>Payment</th><th>Due</th></>}>
+          {data.results.length === 0 ? <EmptyRow cols={10} text="No bills." hint="Use Enter bill to record a vendor's invoice." />
+            : data.results.map(b => (
+              <Row key={b.id} onClick={() => navigate(`/${role}/purchase/bills/${b.id}`)}>
+                <td style={{ fontWeight: 700, color: PRIMARY }}>{b.invoice_number}</td><td>{dateIN(b.invoice_date)}</td>
+                <td>{b.vendor_name}</td><td>{b.po_number || '—'} / {b.grn_number || '—'}</td>
+                <td className="erp-num" style={{ textAlign: 'right' }}>{money(b.total_amount)}</td>
+                <td className="erp-num" style={{ textAlign: 'right', color: Number(b.debit_note_amount) ? '#dc2626' : '#cbd5e1' }}>{Number(b.debit_note_amount) ? `− ${money(b.debit_note_amount)}` : '—'}</td>
+                <td className="erp-num" style={{ textAlign: 'right', fontWeight: 700 }}>{money(b.net_payable)}</td>
+                <td><Pill value={b.match_status} /></td><td><Pill value={b.payment_status} /></td><td>{dateIN(b.due_date)}</td>
+              </Row>
+            ))}
+        </Table>
+        <Pager page={page} count={data.count} onChange={setPage} />
+      </Card>
       {creating && <NewBill onClose={() => setCreating(false)} onSaved={b => navigate(`/${role}/purchase/bills/${b.id}`)} onError={setToast} />}
-    </div>
+    </Page>
   )
 }
 
@@ -106,8 +103,8 @@ function NewBill({ onClose, onSaved, onError }) {
         <Field label="GST (₹)"><input style={input} type="number" step="0.01" value={f.tax_amount} onChange={e => set({ tax_amount: e.target.value })} /></Field>
       </div>
       <Field label="Bill total (₹)" hint={`Amount + GST = ${money(total)}`}><input style={input} type="number" step="0.01" placeholder={total} value={f.total_amount} onChange={e => set({ total_amount: e.target.value })} /></Field>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-        <button style={outlineBtn} onClick={onClose}>Cancel</button><button style={primaryBtn} onClick={save}>Save bill</button>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, borderTop: '1px solid #f1f5f9', paddingTop: 16, marginTop: 4 }}>
+        <Btn onClick={onClose}>Cancel</Btn><Btn variant="primary" icon={ic.save} onClick={save}>Save bill</Btn>
       </div>
     </Modal>
   )
@@ -130,57 +127,59 @@ function BillDetail({ id, role }) {
   const run = async (fn, okText) => {
     try { await fn(); if (okText) setToast(okText); load() } catch (e) { setToast(errorText(e)) }
   }
-  if (!bill) return <div style={{ fontFamily: FONT, color: '#94a3b8' }}>Loading…</div>
+  if (!bill) return <Loading />
+  const matched = match?.matched ?? bill.match_status === 'MATCHED'
   return (
-    <div style={{ fontFamily: FONT }}>
+    <Page>
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
-      <PageHeader title={`Bill ${bill.invoice_number}`} subtitle={`${bill.vendor_name} · ${dateIN(bill.invoice_date)} · due ${dateIN(bill.due_date)}`}>
-        <button style={outlineBtn} onClick={() => navigate(`/${role}/purchase/bills`)}>Back</button>
-        <Pill value={bill.match_status} /><Pill value={bill.payment_status} />
-        {bill.match_status !== 'APPROVED' && (
-          <button style={outlineBtn} onClick={() => run(async () => { const r = await api.post(`/purchase/vendor-invoices/${id}/three-way-match/`); setMatch(r.data) })}>Run 3-way match</button>
-        )}
-        {bill.match_status === 'MATCHED' && isManager && (
-          <button style={{ ...primaryBtn, background: '#15803d' }} onClick={() => run(() => api.post(`/purchase/vendor-invoices/${id}/approve/`), 'Bill approved for payment')}>Approve for payment</button>
-        )}
-        {bill.match_status === 'APPROVED' && bill.payment_status !== 'PAID' && isManager && (
-          <button style={outlineBtn} onClick={() => run(() => api.patch(`/purchase/vendor-invoices/${id}/`, { payment_status: 'PAID' }), 'Marked as paid')}>Mark paid</button>
-        )}
-      </PageHeader>
+      <PageBanner
+        eyebrow="Purchase · Vendor bill"
+        title={<>{`Bill ${bill.invoice_number}`}<Pill value={bill.match_status} /><Pill value={bill.payment_status} /></>}
+        subtitle={`${bill.vendor_name} · ${dateIN(bill.invoice_date)} · due ${dateIN(bill.due_date)}`}
+        actions={<>
+          <Btn variant="glass" icon={ic.back} onClick={() => navigate(`/${role}/purchase/bills`)}>Back</Btn>
+          {bill.match_status !== 'APPROVED' && (
+            <Btn variant="white" icon={ic.scale} onClick={() => run(async () => { const r = await api.post(`/purchase/vendor-invoices/${id}/three-way-match/`); setMatch(r.data) })}>Run 3-way match</Btn>
+          )}
+          {bill.match_status === 'MATCHED' && isManager && (
+            <Btn variant="success" icon={ic.check} onClick={() => run(() => api.post(`/purchase/vendor-invoices/${id}/approve/`), 'Bill approved for payment')}>Approve for payment</Btn>
+          )}
+          {bill.match_status === 'APPROVED' && bill.payment_status !== 'PAID' && isManager && (
+            <Btn variant="white" icon={ic.rupee} onClick={() => run(() => api.patch(`/purchase/vendor-invoices/${id}/`, { payment_status: 'PAID' }), 'Marked as paid')}>Mark paid</Btn>
+          )}
+        </>}
+      />
 
-      <div style={{ ...card, padding: 20, display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 12 }}>
-        {[['Amount before tax', bill.amount], ['GST', bill.tax_amount], ['Bill total', bill.total_amount], ['Debit notes adjusted', -Number(bill.debit_note_amount || 0)], ['Net payable', bill.net_payable]].map(([l, v], i) => (
-          <div key={l} style={{ padding: 12, borderRadius: 10, background: i === 4 ? PRIMARY : '#f8fafc' }}>
-            <div style={{ fontSize: 11.5, color: i === 4 ? '#cbd5e1' : LABEL }}>{l}</div>
-            <div style={{ fontSize: 17, fontWeight: 700, color: i === 4 ? '#fff' : PRIMARY }}>{money(v)}</div>
-          </div>
-        ))}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 14, marginBottom: 20 }}>
+        <Stat label="Amount before tax" value={money(bill.amount)} />
+        <Stat label="GST" value={money(bill.tax_amount)} />
+        <Stat label="Bill total" value={money(bill.total_amount)} />
+        <Stat label="Debit notes adjusted" value={money(-Number(bill.debit_note_amount || 0))} tone={Number(bill.debit_note_amount) ? 'bad' : undefined} />
+        <Stat label="Net payable" value={money(bill.net_payable)} highlight />
       </div>
 
       {(match || bill.mismatch_notes) && (
-        <div style={{ ...card, padding: 16, border: `1px solid ${(match?.matched ?? bill.match_status === 'MATCHED') ? '#bbf7d0' : '#fecaca'}` }}>
-          {match && <div style={{ fontSize: 13, marginBottom: 6 }}>Expected from GRN × PO price: <b>{money(match.expected_amount)}</b> + GST <b>{money(match.expected_tax)}</b></div>}
-          {(match?.discrepancies || (bill.mismatch_notes ? bill.mismatch_notes.split('\n') : [])).map((d, i) => <div key={i} style={{ color: '#b91c1c', fontSize: 13 }}>• {d}</div>)}
-          {match?.matched && <div style={{ color: '#15803d', fontWeight: 600, fontSize: 13 }}>Bill matches the goods received.</div>}
-        </div>
+        <Notice tone={matched ? 'green' : 'red'}>
+          {match && <div style={{ marginBottom: 6, color: '#334155' }}>Expected from GRN × PO price: <b>{money(match.expected_amount)}</b> + GST <b>{money(match.expected_tax)}</b></div>}
+          {(match?.discrepancies || (bill.mismatch_notes ? bill.mismatch_notes.split('\n') : [])).map((d, i) => <div key={i} style={{ color: '#b91c1c' }}>• {d}</div>)}
+          {match?.matched && <div style={{ color: '#15803d', fontWeight: 600 }}>Bill matches the goods received.</div>}
+        </Notice>
       )}
 
-      <div style={{ ...card, overflow: 'auto' }}>
-        <div style={{ padding: '14px 18px', fontWeight: 700, color: PRIMARY }}>Open debit notes for {bill.vendor_name}</div>
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-          <thead><tr><th style={th}>Note</th><th style={th}>Reason</th><th style={th}>Source</th><th style={{ ...th, textAlign: 'right' }}>Amount</th><th style={th} /></tr></thead>
-          <tbody>{notes.length === 0 ? <tr><td colSpan={5} style={{ ...td, textAlign: 'center', color: '#94a3b8', padding: 20 }}>None open.</td></tr>
+      <Card title={`Open debit notes for ${bill.vendor_name}`} subtitle="Adjust a note to reduce what is paid on this bill.">
+        <Table head={<><th>Note</th><th>Reason</th><th>Source</th><th style={{ textAlign: 'right' }}>Amount</th><th /></>}>
+          {notes.length === 0 ? <EmptyRow cols={5} text="None open." />
             : notes.map(n => (
-              <tr key={n.id}>
-                <td style={{ ...td, fontWeight: 700 }}>{n.note_number}</td><td style={td}>{n.reason_display}</td><td style={td}>{n.grn_number || n.source_ref || '—'} {n.part_no && `· ${n.part_no}`}</td>
-                <td style={{ ...td, textAlign: 'right' }}>{money(n.total_amount)}</td>
-                <td style={td}>{bill.payment_status !== 'PAID' && (
-                  <button style={{ ...outlineBtn, padding: '5px 10px' }} onClick={() => run(() => api.post(`/purchase/vendor-invoices/${id}/adjust-debit-note/`, { debit_note: n.id }), `${n.note_number} adjusted`)}>Adjust in this bill</button>
+              <Row key={n.id}>
+                <td style={{ fontWeight: 700, color: PRIMARY }}>{n.note_number}</td><td>{n.reason_display}</td><td>{n.grn_number || n.source_ref || '—'} {n.part_no && `· ${n.part_no}`}</td>
+                <td className="erp-num" style={{ textAlign: 'right' }}>{money(n.total_amount)}</td>
+                <td style={{ textAlign: 'right' }}>{bill.payment_status !== 'PAID' && (
+                  <Btn small onClick={() => run(() => api.post(`/purchase/vendor-invoices/${id}/adjust-debit-note/`, { debit_note: n.id }), `${n.note_number} adjusted`)}>Adjust in this bill</Btn>
                 )}</td>
-              </tr>
-            ))}</tbody>
-        </table>
-      </div>
-    </div>
+              </Row>
+            ))}
+        </Table>
+      </Card>
+    </Page>
   )
 }

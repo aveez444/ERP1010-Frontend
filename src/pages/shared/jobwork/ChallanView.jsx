@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import api from '../../../api/axios'
 import Toast from '../../../components/Toast'
-import { FONT, PRIMARY, card, dangerBtn, dateIN, errorText, money, outlineBtn, primaryBtn, qty, td, th, PageHeader, Pill } from '../engineering/engUI'
+import { BORDER, PRIMARY, card, dateIN, errorText, money, qty, td, th, Pill, Page, PageBanner, Btn, ic, Card, Loading } from '../erpUI'
 import { LevelPill } from './jwUI'
 
 const PRINT_CSS = `
@@ -29,25 +29,29 @@ export default function ChallanView({ role = 'employee' }) {
     try { await api.post(`/jobwork/challans/${id}/cancel/`); load() } catch (e) { setToast(errorText(e)) }
   }
 
-  if (!d) return <div style={{ fontFamily: FONT, padding: 20, color: '#94a3b8' }}>{toast || 'Loading…'}</div>
+  if (!d) return toast ? <Page><Card><div style={{ color: '#dc2626', fontSize: 13 }}>{toast}</div></Card></Page> : <Loading />
   const c = d.challan
   const totalQty = d.lines.reduce((s, l) => s + Number(l.quantity), 0)
   const totalVal = d.lines.reduce((s, l) => s + Number(l.value), 0)
   const returned = c.lines.some(l => Number(l.returned_good) + Number(l.returned_rejected) + Number(l.returned_unprocessed) + Number(l.lost) > 0)
 
   return (
-    <div style={{ fontFamily: FONT }}>
+    <Page>
       <style>{PRINT_CSS}</style>
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
-      <PageHeader title={<>{c.challan_number} <span style={{ marginLeft: 6 }}>{c.status === 'CANCELLED' ? <Pill value="CANCELLED" /> : <LevelPill level={c.level} days={c.status === 'CLOSED' ? undefined : c.days_out} />}</span></>}
-        subtitle={`${c.vendor_name} · ${c.jwo_number}`}>
-        <button style={outlineBtn} onClick={() => navigate(-1)}>Back</button>
-        <button style={outlineBtn} onClick={() => navigate(`/${role}/jobwork/orders/${c.order}`)}>Open order</button>
-        {role === 'manager' && c.status === 'OPEN' && !returned && <button style={dangerBtn} onClick={cancel}>Cancel challan</button>}
-        <button style={primaryBtn} onClick={() => window.print()} disabled={c.status === 'CANCELLED'}>Print challan</button>
-      </PageHeader>
+      <PageBanner
+        eyebrow="Job Work · Delivery challan"
+        title={<>{c.challan_number}{c.status === 'CANCELLED' ? <Pill value="CANCELLED" /> : <LevelPill level={c.level} days={c.status === 'CLOSED' ? undefined : c.days_out} />}</>}
+        subtitle={`${c.vendor_name} · ${c.jwo_number}`}
+        actions={<>
+          <Btn variant="glass" icon={ic.back} onClick={() => navigate(-1)}>Back</Btn>
+          <Btn variant="glass" icon={ic.file} onClick={() => navigate(`/${role}/jobwork/orders/${c.order}`)}>Open order</Btn>
+          {role === 'manager' && c.status === 'OPEN' && !returned && <Btn variant="glass-danger" icon={ic.x} onClick={cancel}>Cancel challan</Btn>}
+          <Btn variant="white" icon={ic.file} onClick={() => window.print()} disabled={c.status === 'CANCELLED'}>Print challan</Btn>
+        </>}
+      />
 
-      <div id="jw-challan-print" style={{ ...card, padding: 26, maxWidth: 900, color: '#111' }}>
+      <div id="jw-challan-print" style={{ ...card, padding: 28, maxWidth: 900, color: '#111' }}>
         <div style={{ textAlign: 'center', borderBottom: '2px solid #111', paddingBottom: 8, marginBottom: 10 }}>
           <div style={{ fontSize: 18, fontWeight: 800 }}>{d.consignor.name}</div>
           <div style={{ fontSize: 11.5 }}>{d.consignor.address}</div>
@@ -103,7 +107,7 @@ export default function ChallanView({ role = 'employee' }) {
       </div>
 
       <div style={{ ...card, overflow: 'auto' }}>
-        <div style={{ padding: '14px 16px 4px', fontWeight: 700, color: PRIMARY }}>What has come back</div>
+        <div style={{ padding: '14px 20px', fontSize: 15, fontWeight: 700, color: PRIMARY, borderBottom: `1px solid ${BORDER}` }}>What has come back</div>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead><tr><th style={th}>Item</th><th style={th}>Batch</th><th style={{ ...th, textAlign: 'right' }}>Sent</th><th style={{ ...th, textAlign: 'right' }}>Good</th>
             <th style={{ ...th, textAlign: 'right' }}>Rejected</th><th style={{ ...th, textAlign: 'right' }}>Loss</th><th style={{ ...th, textAlign: 'right' }}>Unprocessed</th>
@@ -122,6 +126,6 @@ export default function ChallanView({ role = 'employee' }) {
           </tbody>
         </table>
       </div>
-    </div>
+    </Page>
   )
 }

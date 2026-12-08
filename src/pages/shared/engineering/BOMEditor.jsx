@@ -6,9 +6,12 @@ import api from '../../../api/axios'
 import Toast from '../../../components/Toast'
 import { useAuth } from '../../../auth/AuthContext'
 import {
-  FONT, PRIMARY, BORDER, LABEL, money, errorText, input, th, td, primaryBtn, outlineBtn, dangerBtn, card,
-  PageHeader, Modal, Field, ItemPicker, StatusPill,
-} from './engUI'
+  PRIMARY, BORDER, money, errorText, input, th, td, card,
+  Modal, Field, ItemPicker, Pill, Page, PageBanner, Card, Btn, ic, Icon, Stat, StatGrid,
+} from '../erpUI'
+
+const removeBtn = { background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', width: 30, height: 30, borderRadius: 8, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }
+const sectionHead = { padding: '14px 20px', borderBottom: `1px solid ${BORDER}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }
 
 const MODES = [['IN_HOUSE', 'In-house'], ['JOB_WORK', 'Job work'], ['EITHER', 'Either (default in-house)']]
 const newLine = seq => ({ key: Math.random(), sequence: seq, component: null, quantity: '1', scrap_percent: '0', remarks: '' })
@@ -250,37 +253,41 @@ export default function BOMEditor({ role = 'employee' }) {
   )
 
   return (
-    <div style={{ fontFamily: FONT }}>
+    <Page>
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
 
-      <PageHeader
-        title={isNew ? 'New BOM' : `${bom?.part_no || ''} · Rev ${bom?.revision ?? ''}`}
+      <PageBanner
+        eyebrow={isNew ? 'Engineering · New BOM' : 'Engineering · Bill of materials'}
+        title={isNew ? 'New BOM' : <>{`${bom?.part_no || ''} · Rev ${bom?.revision ?? ''}`}{bom && <Pill value={bom.status} />}</>}
         subtitle={isNew ? 'A new BOM starts as a draft. Activate it when it is ready.' : bom?.item_name}
-      >
-        <button style={outlineBtn} onClick={() => navigate(base)}>Back</button>
-        {!isNew && bom && <StatusPill status={bom.status} />}
-        {editable && <button style={primaryBtn} disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save draft'}</button>}
-        {canEdit && !isNew && bom?.status === 'DRAFT' && (
-          <>
-            <button style={outlineBtn} disabled={busy} onClick={check}>Check</button>
-            <button style={{ ...primaryBtn, background: '#15803d' }} disabled={busy} onClick={activate}>Activate</button>
-            <button style={dangerBtn} disabled={busy} onClick={remove}>Delete</button>
-          </>
-        )}
-        {canEdit && !isNew && bom && bom.status !== 'DRAFT' && (
-          <button style={outlineBtn} disabled={busy} onClick={newRevision}>New revision</button>
-        )}
-        {canEdit && !isNew && bom && (
-          <button style={outlineBtn} disabled={busy} onClick={() => { setCopyTarget(null); setCopyOpen(true) }}>Copy to item…</button>
-        )}
-      </PageHeader>
+        actions={<>
+          <Btn variant="glass" icon={ic.back} onClick={() => navigate(base)}>Back</Btn>
+          {editable && <Btn variant="white" icon={ic.save} disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save draft'}</Btn>}
+          {canEdit && !isNew && bom?.status === 'DRAFT' && (
+            <>
+              <Btn variant="glass" icon={ic.scale} disabled={busy} onClick={check}>Check</Btn>
+              <Btn variant="success" icon={ic.check} disabled={busy} onClick={activate}>Activate</Btn>
+              <Btn variant="glass-danger" icon={ic.x} disabled={busy} onClick={remove}>Delete</Btn>
+            </>
+          )}
+          {canEdit && !isNew && bom && bom.status !== 'DRAFT' && (
+            <Btn variant="white" icon={ic.plus} disabled={busy} onClick={newRevision}>New revision</Btn>
+          )}
+          {canEdit && !isNew && bom && (
+            <Btn variant="glass" icon={ic.file} disabled={busy} onClick={() => { setCopyTarget(null); setCopyOpen(true) }}>Copy to item…</Btn>
+          )}
+        </>}
+      />
 
       {problems.length > 0 && (
-        <div style={{ ...card, padding: '12px 16px', background: '#fef2f2', border: '1px solid #fecaca' }}>
-          <div style={{ fontWeight: 700, color: '#b91c1c', fontSize: 13, marginBottom: 4 }}>This BOM cannot be activated yet:</div>
-          <ul style={{ margin: 0, paddingLeft: 18, color: '#991b1b', fontSize: 13 }}>
-            {problems.map((p, i) => <li key={i}>{p}</li>)}
-          </ul>
+        <div style={{ display: 'flex', gap: 10, background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 12, padding: '12px 16px', marginBottom: 20 }}>
+          <span style={{ color: '#dc2626', marginTop: 1 }}><Icon d={ic.alert} size={16} /></span>
+          <div>
+            <div style={{ fontWeight: 700, color: '#b91c1c', fontSize: 13, marginBottom: 4 }}>This BOM cannot be activated yet:</div>
+            <ul style={{ margin: 0, paddingLeft: 18, color: '#991b1b', fontSize: 13 }}>
+              {problems.map((p, i) => <li key={i}>{p}</li>)}
+            </ul>
+          </div>
         </div>
       )}
 
@@ -302,9 +309,9 @@ export default function BOMEditor({ role = 'employee' }) {
 
       {/* Components */}
       <div style={{ ...card, overflowX: editable ? 'visible' : 'auto' }}>
-        <div style={{ padding: '14px 18px', borderBottom: `1px solid ${BORDER}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h3 style={{ margin: 0, fontSize: 15, color: PRIMARY }}>Components</h3>
-          {editable && <button style={outlineBtn} onClick={() => { setLines(ls => [...ls, newLine(nextSeq(ls))]); touch() }}>+ Add component</button>}
+        <div style={sectionHead}>
+          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: PRIMARY }}>Components</h3>
+          {editable && <Btn icon={ic.plus} onClick={() => { setLines(ls => [...ls, newLine(nextSeq(ls))]); touch() }}>Add component</Btn>}
         </div>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
@@ -344,8 +351,8 @@ export default function BOMEditor({ role = 'employee' }) {
                   <td style={{ ...td, textAlign: 'right', fontWeight: 600 }}>{c ? money(c.extended_cost) : '—'}</td>
                   {editable && (
                     <td style={td}>
-                      <button title="Remove" style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: 18 }}
-                        onClick={() => { setLines(ls => ls.filter((_, j) => j !== i)); touch() }}>×</button>
+                      <button type="button" title="Remove" aria-label="Remove component" style={removeBtn}
+                        onClick={() => { setLines(ls => ls.filter((_, j) => j !== i)); touch() }}><Icon d={ic.x} size={14} /></button>
                     </td>
                   )}
                 </tr>
@@ -357,9 +364,9 @@ export default function BOMEditor({ role = 'employee' }) {
 
       {/* Routing */}
       <div style={{ ...card, overflow: 'auto' }}>
-        <div style={{ padding: '14px 18px', borderBottom: `1px solid ${BORDER}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h3 style={{ margin: 0, fontSize: 15, color: PRIMARY }}>Routing (steps)</h3>
-          {editable && <button style={outlineBtn} onClick={() => { setOps(os => [...os, newOp(nextSeq(os))]); touch() }}>+ Add step</button>}
+        <div style={sectionHead}>
+          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: PRIMARY }}>Routing (steps)</h3>
+          {editable && <Btn icon={ic.plus} onClick={() => { setOps(os => [...os, newOp(nextSeq(os))]); touch() }}>Add step</Btn>}
         </div>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
@@ -397,8 +404,8 @@ export default function BOMEditor({ role = 'employee' }) {
                   <td style={{ ...td, textAlign: 'right', fontWeight: 600 }}>{c ? money(c.cost_per_piece) : '—'}</td>
                   {editable && (
                     <td style={td}>
-                      <button title="Remove" style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: 18 }}
-                        onClick={() => { setOps(os => os.filter((_, j) => j !== i)); touch() }}>×</button>
+                      <button type="button" title="Remove" aria-label="Remove step" style={removeBtn}
+                        onClick={() => { setOps(os => os.filter((_, j) => j !== i)); touch() }}><Icon d={ic.x} size={14} /></button>
                     </td>
                   )}
                 </tr>
@@ -410,27 +417,15 @@ export default function BOMEditor({ role = 'employee' }) {
 
       {/* Cost summary */}
       {!isNew && cost && (
-        <div style={{ ...card, padding: 20 }}>
-          <h3 style={{ margin: '0 0 12px', fontSize: 15, color: PRIMARY }}>
-            Standard cost per piece {dirty && <span style={{ fontSize: 12, color: '#a16207', fontWeight: 500 }}>(save to update)</span>}
-          </h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 12 }}>
+        <Card title={<>Standard cost per piece {dirty && <span style={{ fontSize: 12, color: '#c8860a', fontWeight: 500 }}>(save to update)</span>}</>}
+          subtitle={bom?.status !== 'ACTIVE' ? "Preview only: the item's standard cost changes when this revision is activated." : undefined}>
+          <StatGrid min={150}>
             {[
               ['Material', cost.material], ['In-house', cost.in_house], ['Job work', cost.job_work],
               [`Overhead ${Number(cost.overhead_percent)}%`, cost.overhead], ['Total', cost.total],
-            ].map(([label, v], i) => (
-              <div key={label} style={{ padding: 12, borderRadius: 10, background: i === 4 ? PRIMARY : '#f8fafc' }}>
-                <div style={{ fontSize: 11.5, color: i === 4 ? '#cbd5e1' : LABEL }}>{label}</div>
-                <div style={{ fontSize: 17, fontWeight: 700, color: i === 4 ? '#fff' : PRIMARY }}>{money(v)}</div>
-              </div>
-            ))}
-          </div>
-          {bom?.status !== 'ACTIVE' && (
-            <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 8 }}>
-              Preview only: the item's standard cost changes when this revision is activated.
-            </div>
-          )}
-        </div>
+            ].map(([label, v], i) => <Stat key={label} label={label} value={money(v)} highlight={i === 4} />)}
+          </StatGrid>
+        </Card>
       )}
 
       <div style={{ ...card, padding: 20 }}>
@@ -453,12 +448,12 @@ export default function BOMEditor({ role = 'employee' }) {
           <Field label="Target item (manufactured)">
             <ItemPicker value={copyTarget} onChange={setCopyTarget} params={{ is_manufactured: true }} />
           </Field>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-            <button style={outlineBtn} onClick={() => setCopyOpen(false)}>Cancel</button>
-            <button style={primaryBtn} disabled={!copyTarget || busy} onClick={copyTo}>Copy</button>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, borderTop: '1px solid #f1f5f9', paddingTop: 16 }}>
+            <Btn onClick={() => setCopyOpen(false)}>Cancel</Btn>
+            <Btn variant="primary" icon={ic.file} disabled={!copyTarget || busy} onClick={copyTo}>Copy</Btn>
           </div>
         </Modal>
       )}
-    </div>
+    </Page>
   )
 }

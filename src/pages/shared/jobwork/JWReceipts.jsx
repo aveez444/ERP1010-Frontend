@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api/axios'
 import Toast from '../../../components/Toast'
-import { FONT, PRIMARY, card, dateIN, errorText, input, money, outlineBtn, primaryBtn, qty, td, th, today, Field, Modal, PageHeader, Pager, Pill, Row } from '../engineering/engUI'
+import { PRIMARY, dateIN, errorText, input, money, qty, today, Field, Modal, Page, PageBanner, Card, Toolbar, Check, Btn, ic, Table, Row, EmptyRow, Pager, Pill, Notice } from '../erpUI'
 import { num, useJobWorkers } from './jwUI'
 
 export default function JWReceipts({ role = 'employee' }) {
@@ -28,59 +28,61 @@ export default function JWReceipts({ role = 'employee' }) {
   const toggle = r => setSel(s => ({ ...s, [r.id]: !s[r.id] }))
 
   return (
-    <div style={{ fontFamily: FONT }}>
+    <Page>
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
-      <PageHeader title="Job-Work Receipts & Bills" subtitle="Tick the receipts a job worker's bill covers, then record the bill: it is checked against good pieces × rate.">
-        <button style={primaryBtn} disabled={!chosen.length || vendorsChosen.length > 1} onClick={() => setBill(true)}
-          title={vendorsChosen.length > 1 ? 'Choose receipts of one job worker' : ''}>
-          Record bill{chosen.length ? ` (${chosen.length})` : ''}
-        </button>
-      </PageHeader>
-      <div style={{ display: 'flex', gap: 10, marginBottom: 14, flexWrap: 'wrap', alignItems: 'center' }}>
-        <select style={{ ...input, maxWidth: 260 }} value={vendor} onChange={e => { setVendor(e.target.value); setPage(1); setSel({}) }}>
-          <option value="">All job workers</option>{vendors.filter(v => v.vendor_type === 'SUBCONTRACTOR').map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
-        </select>
-        <input style={{ ...input, maxWidth: 280 }} placeholder="Receipt, order, their DC no…" value={search} onChange={e => { setSearch(e.target.value); setPage(1) }} />
-        <label style={{ fontSize: 13, display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={unbilled} onChange={e => { setUnbilled(e.target.checked); setPage(1) }} /> Not yet billed only</label>
-      </div>
-      <div style={{ ...card, overflow: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-          <thead><tr><th style={th} /><th style={th}>Receipt</th><th style={th}>Date</th><th style={th}>Job worker</th><th style={th}>Order</th><th style={th}>Their DC</th>
-            <th style={{ ...th, textAlign: 'right' }}>Good</th><th style={{ ...th, textAlign: 'right' }}>Charges</th><th style={{ ...th, textAlign: 'right' }}>GST</th><th style={th}>Debit notes</th><th style={th}>Bill</th></tr></thead>
-          <tbody>
-            {data.results.length === 0 ? <tr><td colSpan={11} style={{ ...td, textAlign: 'center', color: '#94a3b8', padding: 30 }}>No receipts.</td></tr>
-              : data.results.map(r => (
-                <Row key={r.id} onClick={() => navigate(`/${role}/jobwork/orders/${r.order}`)}>
-                  <td style={td} onClick={e => e.stopPropagation()}>{!r.bill && num(r.charge_amount) > 0 && <input type="checkbox" checked={!!sel[r.id]} onChange={() => toggle(r)} />}</td>
-                  <td style={{ ...td, fontWeight: 700, color: PRIMARY }}>{r.receipt_number}</td><td style={td}>{dateIN(r.receipt_date)}</td><td style={td}>{r.vendor_name}</td>
-                  <td style={td}>{r.jwo_number}<div style={{ fontSize: 11, color: '#94a3b8', fontFamily: 'monospace' }}>{r.output_part_no}</div></td>
-                  <td style={td}>{r.vendor_challan_number || '—'}</td><td style={{ ...td, textAlign: 'right' }}>{qty(r.good_total)}</td>
-                  <td style={{ ...td, textAlign: 'right' }}>{money(r.charge_amount)}</td><td style={{ ...td, textAlign: 'right' }}>{money(r.tax_amount)}</td>
-                  <td style={td}>{r.lines.filter(l => l.debit_note_number).map(l => l.debit_note_number).join(', ') || '—'}</td>
-                  <td style={td}>{r.bill_number || (num(r.charge_amount) > 0 ? <Pill value="UNPAID" label="NOT BILLED" /> : '—')}</td>
-                </Row>
-              ))}
-          </tbody>
-        </table>
-      </div>
-      <Pager page={page} count={data.count} onChange={setPage} />
+      <PageBanner
+        eyebrow="Job Work · Receipts & bills"
+        title="Job-Work Receipts & Bills"
+        subtitle="Tick the receipts a job worker's bill covers, then record the bill: it is checked against good pieces × rate."
+        actions={
+          <Btn variant="white" icon={ic.file} disabled={!chosen.length || vendorsChosen.length > 1} onClick={() => setBill(true)}
+            title={vendorsChosen.length > 1 ? 'Choose receipts of one job worker' : ''}>
+            Record bill{chosen.length ? ` (${chosen.length})` : ''}
+          </Btn>
+        }
+      />
+      <Card>
+        <Toolbar>
+          <select style={{ ...input, width: 240 }} value={vendor} onChange={e => { setVendor(e.target.value); setPage(1); setSel({}) }}>
+            <option value="">All job workers</option>{vendors.filter(v => v.vendor_type === 'SUBCONTRACTOR').map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
+          </select>
+          <input style={{ ...input, width: 260 }} placeholder="Receipt, order, their DC no…" value={search} onChange={e => { setSearch(e.target.value); setPage(1) }} />
+          <Check checked={unbilled} onChange={e => { setUnbilled(e.target.checked); setPage(1) }}>Not yet billed only</Check>
+        </Toolbar>
+        <Table head={<><th /><th>Receipt</th><th>Date</th><th>Job worker</th><th>Order</th><th>Their DC</th>
+          <th style={{ textAlign: 'right' }}>Good</th><th style={{ textAlign: 'right' }}>Charges</th><th style={{ textAlign: 'right' }}>GST</th><th>Debit notes</th><th>Bill</th></>}>
+          {data.results.length === 0 ? <EmptyRow cols={11} text="No receipts." />
+            : data.results.map(r => (
+              <Row key={r.id} onClick={() => navigate(`/${role}/jobwork/orders/${r.order}`)}>
+                <td onClick={e => e.stopPropagation()}>{!r.bill && num(r.charge_amount) > 0 && <input type="checkbox" style={{ width: 16, height: 16, accentColor: PRIMARY, cursor: 'pointer' }} checked={!!sel[r.id]} onChange={() => toggle(r)} />}</td>
+                <td style={{ fontWeight: 700, color: PRIMARY }}>{r.receipt_number}</td><td>{dateIN(r.receipt_date)}</td><td>{r.vendor_name}</td>
+                <td>{r.jwo_number}<div style={{ fontSize: 11, color: '#94a3b8', fontFamily: 'monospace' }}>{r.output_part_no}</div></td>
+                <td>{r.vendor_challan_number || '—'}</td><td className="erp-num" style={{ textAlign: 'right' }}>{qty(r.good_total)}</td>
+                <td className="erp-num" style={{ textAlign: 'right' }}>{money(r.charge_amount)}</td><td className="erp-num" style={{ textAlign: 'right' }}>{money(r.tax_amount)}</td>
+                <td>{r.lines.filter(l => l.debit_note_number).map(l => l.debit_note_number).join(', ') || '—'}</td>
+                <td>{r.bill_number || (num(r.charge_amount) > 0 ? <Pill value="UNPAID" label="Not billed" /> : '—')}</td>
+              </Row>
+            ))}
+        </Table>
+        <Pager page={page} count={data.count} onChange={setPage} />
+      </Card>
       {bill && <BillModal receipts={chosen} onClose={() => setBill(false)} onDone={res => { setBill(false); setSel({}); setResult(res); load() }} />}
       {result && (
         <Modal title={`Bill ${result.invoice_number} recorded`} onClose={() => setResult(null)}>
-          <div style={{ marginBottom: 10 }}><Pill value={result.match_status} /></div>
-          <table style={{ width: '100%', fontSize: 13 }}><tbody>
-            <tr><td>Expected (good pieces × rate)</td><td style={{ textAlign: 'right' }}>{money(result.expected_amount)} + GST {money(result.expected_tax)}</td></tr>
-            <tr><td>Bill total</td><td style={{ textAlign: 'right' }}>{money(result.invoice_amount)}</td></tr>
-          </tbody></table>
-          {result.discrepancies?.length > 0 && <ul style={{ color: '#b91c1c', fontSize: 13 }}>{result.discrepancies.map((x, i) => <li key={i}>{x}</li>)}</ul>}
-          <p style={{ fontSize: 12.5, color: '#64748b' }}>Open debit notes of this job worker (spoiled pieces) can be adjusted on the bill under Purchase → Vendor Bills.</p>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-            <button style={outlineBtn} onClick={() => setResult(null)}>Close</button>
-            <button style={primaryBtn} onClick={() => navigate(`/${role}/purchase/bills/${result.invoice_id}`)}>Open bill</button>
+          <div style={{ marginBottom: 14 }}><Pill value={result.match_status} /></div>
+          <div style={{ border: '1px solid #e2e8f0', borderRadius: 10, overflow: 'hidden', marginBottom: 14, fontSize: 13 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 14px', borderBottom: '1px solid #f1f5f9' }}><span style={{ color: '#64748b' }}>Expected (good pieces × rate)</span><b className="erp-num">{money(result.expected_amount)} + GST {money(result.expected_tax)}</b></div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 14px', background: '#f8fafc' }}><span style={{ color: '#64748b' }}>Bill total</span><b className="erp-num" style={{ color: PRIMARY }}>{money(result.invoice_amount)}</b></div>
+          </div>
+          {result.discrepancies?.length > 0 && <Notice tone="red">{result.discrepancies.map((x, i) => <div key={i}>• {x}</div>)}</Notice>}
+          <p style={{ fontSize: 12.5, color: '#64748b', margin: '0 0 16px' }}>Open debit notes of this job worker (spoiled pieces) can be adjusted on the bill under Purchase → Vendor Bills.</p>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, borderTop: '1px solid #f1f5f9', paddingTop: 16 }}>
+            <Btn onClick={() => setResult(null)}>Close</Btn>
+            <Btn variant="primary" icon={ic.file} onClick={() => navigate(`/${role}/purchase/bills/${result.invoice_id}`)}>Open bill</Btn>
           </div>
         </Modal>
       )}
-    </div>
+    </Page>
   )
 }
 
@@ -99,7 +101,7 @@ function BillModal({ receipts, onClose, onDone }) {
   }
   return (
     <Modal title={`Bill from ${receipts[0].vendor_name}`} onClose={onClose}>
-      <div style={{ fontSize: 13, color: '#475569', marginBottom: 12 }}>
+      <div style={{ fontSize: 13, color: '#475569', marginBottom: 16, background: '#f8fafc', borderRadius: 10, padding: '10px 14px', lineHeight: 1.6 }}>
         Covers {receipts.map(r => r.receipt_number).join(', ')}. Expected <b>{money(expC)}</b> + GST <b>{money(expT)}</b>. Enter the figures printed on their bill.
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
@@ -108,9 +110,9 @@ function BillModal({ receipts, onClose, onDone }) {
         <Field label="Amount before GST (₹)"><input type="number" style={input} value={f.amount} onChange={e => setF({ ...f, amount: e.target.value })} /></Field>
         <Field label="GST (₹)"><input type="number" style={input} value={f.tax_amount} onChange={e => setF({ ...f, tax_amount: e.target.value })} /></Field>
       </div>
-      {err && <div style={{ color: '#b91c1c', fontSize: 13, marginBottom: 10 }}>{err}</div>}
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-        <button style={outlineBtn} onClick={onClose}>Cancel</button><button style={primaryBtn} disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Record & check'}</button>
+      {err && <div style={{ color: '#dc2626', fontSize: 13, marginBottom: 10 }}>{err}</div>}
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, borderTop: '1px solid #f1f5f9', paddingTop: 16 }}>
+        <Btn onClick={onClose}>Cancel</Btn><Btn variant="primary" icon={ic.check} disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Record & check'}</Btn>
       </div>
     </Modal>
   )

@@ -4,9 +4,8 @@ import api from '../../../api/axios'
 import Toast from '../../../components/Toast'
 import { useAuth } from '../../../auth/AuthContext'
 import {
-  FONT, PRIMARY, BORDER, money, errorText, input, th, td, primaryBtn, outlineBtn, dangerBtn, card,
-  PageHeader, Modal, Field,
-} from './engUI'
+  PRIMARY, money, errorText, input, Page, PageBanner, Card, Tabs, Btn, ic, Table, Row, EmptyRow, Modal, Field, Check, Pill, Notice,
+} from '../erpUI'
 
 const WC_TYPES = [
   ['CNC', 'CNC lathe'], ['VMC', 'VMC / milling'], ['LATHE', 'Conventional lathe'], ['DRILLING', 'Drilling / tapping'],
@@ -15,6 +14,8 @@ const WC_TYPES = [
 ]
 const EMPTY_WC = { code: '', name: '', wc_type: 'CNC', hourly_rate: '', machine_count: 1, shifts_per_day: 1, hours_per_shift: 8, department: '', description: '', is_active: true }
 const EMPTY_PT = { code: '', name: '', description: '', sort_order: 100, is_active: true }
+
+const ActiveBadge = ({ on }) => <Pill value={on ? 'ACTIVE' : 'OBSOLETE'} label={on ? 'Active' : 'Inactive'} />
 
 export default function EngineeringSetup() {
   const { user } = useAuth()
@@ -111,104 +112,92 @@ export default function EngineeringSetup() {
     }
   }
 
-  const tabBtn = key => ({
-    padding: '9px 16px', border: 'none', borderBottom: `2.5px solid ${tab === key ? PRIMARY : 'transparent'}`,
-    background: 'none', color: tab === key ? PRIMARY : '#64748b', fontWeight: 700, fontSize: 13.5, cursor: 'pointer', fontFamily: FONT,
-  })
+  const footer = { display: 'flex', justifyContent: 'flex-end', gap: 8, borderTop: '1px solid #f1f5f9', paddingTop: 16 }
 
   return (
-    <div style={{ fontFamily: FONT }}>
+    <Page>
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
-      <PageHeader title="Engineering Setup" subtitle="Work centres, process types and costing used by BOMs and routings.">
-        {canEdit && tab === 'wc' && <button style={primaryBtn} onClick={() => setEditWc({ ...EMPTY_WC })}>+ Work centre</button>}
-        {canEdit && tab === 'pt' && <button style={primaryBtn} onClick={() => setEditPt({ ...EMPTY_PT })}>+ Process type</button>}
-      </PageHeader>
+      <PageBanner
+        eyebrow="Engineering · Setup"
+        title="Engineering Setup"
+        subtitle="Work centres, process types and costing used by BOMs and routings."
+        actions={<>
+          {canEdit && tab === 'wc' && <Btn variant="white" icon={ic.plus} onClick={() => setEditWc({ ...EMPTY_WC })}>Work centre</Btn>}
+          {canEdit && tab === 'pt' && <Btn variant="white" icon={ic.plus} onClick={() => setEditPt({ ...EMPTY_PT })}>Process type</Btn>}
+        </>}
+      />
 
-      <div style={{ display: 'flex', gap: 4, borderBottom: `1px solid ${BORDER}`, marginBottom: 16 }}>
-        <button style={tabBtn('wc')} onClick={() => setTab('wc')}>Work centres ({wcs.length})</button>
-        <button style={tabBtn('pt')} onClick={() => setTab('pt')}>Process types ({pts.length})</button>
-        <button style={tabBtn('cost')} onClick={() => setTab('cost')}>Costing</button>
-      </div>
+      <Card>
+        <Tabs value={tab} onChange={setTab} tabs={[['wc', `Work centres (${wcs.length})`], ['pt', `Process types (${pts.length})`], ['cost', 'Costing']]} />
 
-      {tab === 'wc' && (
-        <div style={{ ...card, overflow: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead>
-              <tr>
-                <th style={th}>Code</th><th style={th}>Name</th><th style={th}>Type</th>
-                <th style={{ ...th, textAlign: 'right' }}>Rate / hour</th>
-                <th style={{ ...th, textAlign: 'right' }}>Machines</th><th style={{ ...th, textAlign: 'right' }}>Shifts</th>
-                <th style={{ ...th, textAlign: 'right' }}>Hours / day</th><th style={th}>Status</th>{canEdit && <th style={th} />}
-              </tr>
-            </thead>
-            <tbody>
-              {wcs.length === 0 ? (
-                <tr><td colSpan={9} style={{ ...td, textAlign: 'center', color: '#94a3b8', padding: 32 }}>No work centres yet.</td></tr>
-              ) : wcs.map(w => (
-                <tr key={w.id}>
-                  <td style={{ ...td, fontFamily: 'monospace', fontWeight: 700, color: PRIMARY }}>{w.code}</td>
-                  <td style={td}>{w.name}</td>
-                  <td style={td}>{w.wc_type_display}</td>
-                  <td style={{ ...td, textAlign: 'right' }}>{money(w.hourly_rate)}</td>
-                  <td style={{ ...td, textAlign: 'right' }}>{w.machine_count}</td>
-                  <td style={{ ...td, textAlign: 'right' }}>{w.shifts_per_day}</td>
-                  <td style={{ ...td, textAlign: 'right' }}>{Number(w.hours_per_day)}</td>
-                  <td style={td}>{w.is_active ? 'Active' : 'Inactive'}</td>
+        {tab === 'wc' && (
+          <Table head={<>
+            <th>Code</th><th>Name</th><th>Type</th>
+            <th style={{ textAlign: 'right' }}>Rate / hour</th>
+            <th style={{ textAlign: 'right' }}>Machines</th><th style={{ textAlign: 'right' }}>Shifts</th>
+            <th style={{ textAlign: 'right' }}>Hours / day</th><th>Status</th>{canEdit && <th />}
+          </>}>
+            {wcs.length === 0 ? <EmptyRow cols={canEdit ? 9 : 8} text="No work centres yet." hint={canEdit ? 'Add your machines and benches with the Work centre button.' : undefined} />
+              : wcs.map(w => (
+                <Row key={w.id}>
+                  <td style={{ fontFamily: 'monospace', fontWeight: 700, color: PRIMARY }}>{w.code}</td>
+                  <td>{w.name}</td>
+                  <td>{w.wc_type_display}</td>
+                  <td className="erp-num" style={{ textAlign: 'right', fontWeight: 600 }}>{money(w.hourly_rate)}</td>
+                  <td className="erp-num" style={{ textAlign: 'right' }}>{w.machine_count}</td>
+                  <td className="erp-num" style={{ textAlign: 'right' }}>{w.shifts_per_day}</td>
+                  <td className="erp-num" style={{ textAlign: 'right' }}>{Number(w.hours_per_day)}</td>
+                  <td><ActiveBadge on={w.is_active} /></td>
                   {canEdit && (
-                    <td style={{ ...td, whiteSpace: 'nowrap' }}>
-                      <button style={{ ...outlineBtn, padding: '5px 10px' }} onClick={() => setEditWc({ ...w })}>Edit</button>{' '}
-                      <button style={{ ...dangerBtn, padding: '5px 10px' }} onClick={() => deleteWc(w)}>Delete</button>
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+                        <Btn small onClick={() => setEditWc({ ...w })}>Edit</Btn>
+                        <Btn small variant="danger" onClick={() => deleteWc(w)}>Delete</Btn>
+                      </div>
                     </td>
                   )}
-                </tr>
+                </Row>
               ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+          </Table>
+        )}
 
-      {tab === 'pt' && (
-        <div style={{ ...card, overflow: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead>
-              <tr><th style={th}>Code</th><th style={th}>Name</th><th style={th}>Description</th><th style={th}>Status</th>{canEdit && <th style={th} />}</tr>
-            </thead>
-            <tbody>
-              {pts.map(p => (
-                <tr key={p.id}>
-                  <td style={{ ...td, fontFamily: 'monospace', fontWeight: 700, color: PRIMARY }}>{p.code}</td>
-                  <td style={td}>{p.name}</td>
-                  <td style={{ ...td, color: '#64748b' }}>{p.description || '—'}</td>
-                  <td style={td}>{p.is_active ? 'Active' : 'Inactive'}</td>
-                  {canEdit && <td style={td}><button style={{ ...outlineBtn, padding: '5px 10px' }} onClick={() => setEditPt({ ...p })}>Edit</button></td>}
-                </tr>
+        {tab === 'pt' && (
+          <Table head={<><th>Code</th><th>Name</th><th>Description</th><th>Status</th>{canEdit && <th />}</>}>
+            {pts.length === 0 ? <EmptyRow cols={canEdit ? 5 : 4} text="No process types yet." />
+              : pts.map(p => (
+                <Row key={p.id}>
+                  <td style={{ fontFamily: 'monospace', fontWeight: 700, color: PRIMARY }}>{p.code}</td>
+                  <td>{p.name}</td>
+                  <td style={{ color: '#64748b' }}>{p.description || '—'}</td>
+                  <td><ActiveBadge on={p.is_active} /></td>
+                  {canEdit && <td style={{ textAlign: 'right' }}><Btn small onClick={() => setEditPt({ ...p })}>Edit</Btn></td>}
+                </Row>
               ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+          </Table>
+        )}
 
-      {tab === 'cost' && (
-        <div style={{ ...card, padding: 22, maxWidth: 560 }}>
-          <Field
-            label="Factory overhead %"
-            hint="Added once on material + in-house + job-work cost. Changing it recalculates every standard cost."
-          >
-            <input
-              type="number" step="0.01" min="0" max="100" disabled={!canEdit}
-              value={settings.overhead_percent ?? ''}
-              onChange={e => setSettings(s => ({ ...s, overhead_percent: e.target.value }))}
-              style={{ ...input, maxWidth: 160 }}
-            />
-          </Field>
-          {canEdit && (
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button style={primaryBtn} disabled={saving} onClick={saveSettings}>Save</button>
-              <button style={outlineBtn} disabled={saving} onClick={recalcAll}>Recalculate all standard costs</button>
-            </div>
-          )}
-        </div>
-      )}
+        {tab === 'cost' && (
+          <div style={{ maxWidth: 560 }}>
+            <Field
+              label="Factory overhead %"
+              hint="Added once on material + in-house + job-work cost. Changing it recalculates every standard cost."
+            >
+              <input
+                type="number" step="0.01" min="0" max="100" disabled={!canEdit}
+                value={settings.overhead_percent ?? ''}
+                onChange={e => setSettings(s => ({ ...s, overhead_percent: e.target.value }))}
+                style={{ ...input, maxWidth: 180 }}
+              />
+            </Field>
+            {canEdit ? (
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <Btn variant="primary" icon={ic.save} disabled={saving} onClick={saveSettings}>Save</Btn>
+                <Btn icon={ic.undo} disabled={saving} onClick={recalcAll}>Recalculate all standard costs</Btn>
+              </div>
+            ) : <Notice>Only managers can change costing settings.</Notice>}
+          </div>
+        )}
+      </Card>
 
       {editWc && (
         <Modal title={editWc.id ? `Edit ${editWc.code}` : 'New work centre'} onClose={() => setEditWc(null)}>
@@ -232,12 +221,10 @@ export default function EngineeringSetup() {
             <Field label="Hours / shift"><input style={input} type="number" step="0.5" min="0" value={editWc.hours_per_shift} onChange={e => setEditWc(w => ({ ...w, hours_per_shift: e.target.value }))} /></Field>
           </div>
           <Field label="Department"><input style={input} value={editWc.department} onChange={e => setEditWc(w => ({ ...w, department: e.target.value }))} /></Field>
-          <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, marginBottom: 16 }}>
-            <input type="checkbox" checked={editWc.is_active} onChange={e => setEditWc(w => ({ ...w, is_active: e.target.checked }))} /> Active
-          </label>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-            <button style={outlineBtn} onClick={() => setEditWc(null)}>Cancel</button>
-            <button style={primaryBtn} disabled={saving} onClick={saveWc}>{saving ? 'Saving…' : 'Save'}</button>
+          <div style={{ marginBottom: 16 }}><Check checked={editWc.is_active} onChange={e => setEditWc(w => ({ ...w, is_active: e.target.checked }))}>Active</Check></div>
+          <div style={footer}>
+            <Btn onClick={() => setEditWc(null)}>Cancel</Btn>
+            <Btn variant="primary" icon={ic.save} disabled={saving} onClick={saveWc}>{saving ? 'Saving…' : 'Save'}</Btn>
           </div>
         </Modal>
       )}
@@ -249,15 +236,13 @@ export default function EngineeringSetup() {
             <Field label="Name *"><input style={input} value={editPt.name} onChange={e => setEditPt(p => ({ ...p, name: e.target.value }))} /></Field>
           </div>
           <Field label="Description"><input style={input} value={editPt.description} onChange={e => setEditPt(p => ({ ...p, description: e.target.value }))} /></Field>
-          <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, marginBottom: 16 }}>
-            <input type="checkbox" checked={editPt.is_active} onChange={e => setEditPt(p => ({ ...p, is_active: e.target.checked }))} /> Active
-          </label>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-            <button style={outlineBtn} onClick={() => setEditPt(null)}>Cancel</button>
-            <button style={primaryBtn} disabled={saving} onClick={savePt}>{saving ? 'Saving…' : 'Save'}</button>
+          <div style={{ marginBottom: 16 }}><Check checked={editPt.is_active} onChange={e => setEditPt(p => ({ ...p, is_active: e.target.checked }))}>Active</Check></div>
+          <div style={footer}>
+            <Btn onClick={() => setEditPt(null)}>Cancel</Btn>
+            <Btn variant="primary" icon={ic.save} disabled={saving} onClick={savePt}>{saving ? 'Saving…' : 'Save'}</Btn>
           </div>
         </Modal>
       )}
-    </div>
+    </Page>
   )
 }

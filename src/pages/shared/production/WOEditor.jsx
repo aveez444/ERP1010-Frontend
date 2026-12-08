@@ -5,7 +5,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import api from '../../../api/axios'
 import Toast from '../../../components/Toast'
 import { BORDER, FONT, LABEL, PRIMARY, card, dangerBtn, dateIN, errorText, input, money, outlineBtn, primaryBtn, qty, td, th, today,
-  Field, ItemPicker, Modal, PageHeader, Pill, Row, Tabs } from '../engineering/engUI'
+  Field, ItemPicker, Modal, Pill, Row, Tabs, Page, PageBanner, Card, Btn, ic, Loading } from '../erpUI'
 import { useJobWorkers } from '../jobwork/jwUI'
 import { PriorityTag, ProgressBar, WOStatus, n, pct, useOperators, useWorkCentres } from './prodUI'
 
@@ -38,10 +38,11 @@ function WONew({ role }) {
     } catch (e) { setToast(errorText(e)) } finally { setBusy(false) }
   }
   return (
-    <div style={{ fontFamily: FONT, maxWidth: 960 }}>
+    <Page>
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
-      <PageHeader title="New work order" subtitle="Materials and steps are copied from the item's active BOM revision. It starts as a draft." />
-      <div style={{ ...card, padding: 22 }}>
+      <PageBanner eyebrow="Production · New work order" title="New work order" subtitle="Materials and steps are copied from the item's active BOM revision. It starts as a draft."
+        actions={<Btn variant="glass" icon={ic.back} onClick={() => navigate(-1)}>Back</Btn>} />
+      <Card title="Order details" style={{ maxWidth: 1000 }}>
         <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: 14 }}>
           <Field label="Item to make *"><ItemPicker value={f.item} onChange={v => setF({ ...f, item: v })} params={{ is_manufactured: true, sellable: 'all' }} /></Field>
           <Field label="Quantity *"><input type="number" style={input} value={f.quantity} onChange={e => setF({ ...f, quantity: e.target.value })} /></Field>
@@ -55,22 +56,22 @@ function WONew({ role }) {
           <Field label="Due"><input type="date" style={input} value={f.planned_end} onChange={e => setF({ ...f, planned_end: e.target.value })} /></Field>
         </div>
         <Field label="Remarks"><input style={input} value={f.remarks} onChange={e => setF({ ...f, remarks: e.target.value })} /></Field>
-        {bom === false && <div style={{ color: '#b45309', fontSize: 13, marginBottom: 12 }}>This item has no active BOM — activate one under Engineering first.</div>}
+        {bom === false && <div style={{ background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', borderRadius: 10, padding: '10px 14px', fontSize: 13, marginBottom: 14 }}>This item has no active BOM — activate one under Engineering first.</div>}
         {bom && (
-          <div style={{ background: '#f8fafc', borderRadius: 10, padding: 14, marginBottom: 14, fontSize: 12.5 }}>
-            <b>BOM rev {bom.revision}</b> · {bom.lines?.length} materials · {bom.operations?.length} steps
+          <div style={{ background: '#f8fafc', border: `1px solid ${BORDER}`, borderRadius: 12, padding: 16, marginBottom: 16, fontSize: 12.5, lineHeight: 1.7 }}>
+            <b style={{ color: PRIMARY, fontSize: 13 }}>BOM rev {bom.revision}</b> · {bom.lines?.length} materials · {bom.operations?.length} steps
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginTop: 8 }}>
               <div>{(bom.lines || []).map(l => <div key={l.id}><span style={{ fontFamily: 'monospace' }}>{l.part_no}</span> × {Number(l.quantity)}{Number(l.scrap_percent) ? ` (+${Number(l.scrap_percent)}%)` : ''}{n(f.quantity) ? <b> → {qty(n(l.quantity) * n(f.quantity) * (1 + n(l.scrap_percent) / 100) / n(bom.quantity || 1))}</b> : ''}</div>)}</div>
               <div>{(bom.operations || []).map(o => <div key={o.id}>Op {o.sequence} {o.name} <span style={{ color: '#94a3b8' }}>· {o.mode === 'IN_HOUSE' ? (o.work_centre_code || 'in-house') : o.mode === 'JOB_WORK' ? `job work${o.default_vendor_name ? ' · ' + o.default_vendor_name : ''}` : 'in-house or job work'}</span></div>)}</div>
             </div>
           </div>
         )}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-          <button style={outlineBtn} onClick={() => navigate(-1)}>Cancel</button>
-          <button style={primaryBtn} disabled={busy || bom === false} onClick={create}>{busy ? 'Creating…' : 'Create draft'}</button>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, borderTop: '1px solid #f1f5f9', paddingTop: 16 }}>
+          <Btn onClick={() => navigate(-1)}>Cancel</Btn>
+          <Btn variant="primary" icon={ic.save} disabled={busy || bom === false} onClick={create}>{busy ? 'Creating…' : 'Create draft'}</Btn>
         </div>
-      </div>
-    </div>
+      </Card>
+    </Page>
   )
 }
 
@@ -99,28 +100,32 @@ function WODetail({ id, role }) {
     try { await api.delete(`/production/work-orders/${id}/`); navigate(`/${role}/production/work-orders`) } catch (e) { setToast(errorText(e)) }
   }
 
-  if (!w) return <div style={{ fontFamily: FONT, padding: 20, color: '#94a3b8' }}>{toast || 'Loading…'}</div>
+  if (!w) return toast ? <Page><Card><div style={{ color: '#dc2626', fontSize: 13 }}>{toast}</div></Card></Page> : <Loading />
   const active = ['RELEASED', 'IN_PROGRESS', 'COMPLETED'].includes(w.status)
   const ih = w.operations.filter(o => o.mode === 'IN_HOUSE')
   const canReceive = active && w.routing !== 'all_jw'
   const readyToReceive = ih.length ? n(ih[ih.length - 1].good_qty) - hist.receipts.reduce((s, r) => s + n(r.good_qty) + n(r.scrap_qty), 0) : null
 
   return (
-    <div style={{ fontFamily: FONT }}>
+    <Page>
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
-      <PageHeader title={<>{w.wo_number} <span style={{ marginLeft: 6 }}><WOStatus status={w.status} late={w.is_late} /></span><PriorityTag p={w.priority} /></>}
-        subtitle={<><span style={{ fontFamily: 'monospace' }}>{w.part_no}</span> — {w.item_name} · BOM rev {w.bom_revision}</>}>
-        <button style={outlineBtn} onClick={() => navigate(`/${role}/production/work-orders`)}>Back</button>
-        {isMgr && w.status === 'DRAFT' && <button style={dangerBtn} onClick={remove}>Delete draft</button>}
-        {isMgr && w.status === 'DRAFT' && <button style={primaryBtn} onClick={() => act('release')}>Release to shop floor</button>}
-        {isMgr && w.status === 'RELEASED' && <button style={dangerBtn} onClick={() => act('cancel', 'Cancel this work order?')}>Cancel</button>}
-        {active && <button style={outlineBtn} onClick={() => setModal('issue')}>Issue material</button>}
-        {canReceive && <button style={primaryBtn} onClick={() => setModal('receive')}>Receive {w.routing === 'trailing_jw' ? 'into WIP' : 'finished pieces'}</button>}
-        {isMgr && active && <button style={w.status === 'COMPLETED' ? primaryBtn : outlineBtn} onClick={() => setModal('close')}>{w.status === 'COMPLETED' ? 'Close order' : 'Short-close'}</button>}
-      </PageHeader>
+      <PageBanner
+        eyebrow="Production · Work order"
+        title={<>{w.wo_number}<WOStatus status={w.status} late={w.is_late} /><PriorityTag p={w.priority} /></>}
+        subtitle={<><span style={{ fontFamily: 'monospace' }}>{w.part_no}</span> — {w.item_name} · BOM rev {w.bom_revision}</>}
+        actions={<>
+          <Btn variant="glass" icon={ic.back} onClick={() => navigate(`/${role}/production/work-orders`)}>Back</Btn>
+          {isMgr && w.status === 'DRAFT' && <Btn variant="glass-danger" icon={ic.x} onClick={remove}>Delete draft</Btn>}
+          {isMgr && w.status === 'DRAFT' && <Btn variant="white" icon={ic.send} onClick={() => act('release')}>Release to shop floor</Btn>}
+          {isMgr && w.status === 'RELEASED' && <Btn variant="glass-danger" icon={ic.x} onClick={() => act('cancel', 'Cancel this work order?')}>Cancel</Btn>}
+          {active && <Btn variant="glass" icon={ic.box} onClick={() => setModal('issue')}>Issue material</Btn>}
+          {canReceive && <Btn variant="white" icon={ic.truck} onClick={() => setModal('receive')}>Receive {w.routing === 'trailing_jw' ? 'into WIP' : 'finished pieces'}</Btn>}
+          {isMgr && active && <Btn variant={w.status === 'COMPLETED' ? 'success' : 'glass'} icon={ic.check} onClick={() => setModal('close')}>{w.status === 'COMPLETED' ? 'Close order' : 'Short-close'}</Btn>}
+        </>}
+      />
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 16 }}>
-        <div style={{ ...card, padding: 18 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.2fr) minmax(0, 1fr)', gap: 20 }}>
+        <Card title="Order details">
           <Info label="Quantity">{qty(w.quantity)}{isMgr && w.status === 'DRAFT' && <button style={{ ...outlineBtn, padding: '2px 10px', marginLeft: 10, fontSize: 12 }} onClick={() => setModal('edit')}>Edit</button>}</Info>
           <Info label="Planned">{dateIN(w.planned_start)} → {dateIN(w.planned_end)}</Info>
           {w.sales_order_ref && <Info label="For">{w.sales_order_ref}</Info>}
@@ -130,9 +135,8 @@ function WODetail({ id, role }) {
           {w.remarks && <Info label="Remarks">{w.remarks}</Info>}
           <Info label="Created">{dateIN(w.created_at)}{w.created_by_name ? ` by ${w.created_by_name}` : ''}{w.released_at ? ` · released ${dateIN(w.released_at)}` : ''}</Info>
           {w.children.length > 0 && <Info label="Sub-orders">{w.children.map(c => <a key={c.id} style={{ color: PRIMARY, cursor: 'pointer', marginRight: 10, fontWeight: 600 }} onClick={() => navigate(`/${role}/production/work-orders/${c.id}`)}>{c.wo_number} <span style={{ color: '#64748b', fontWeight: 400 }}>({qty(c.completed_qty)}/{qty(c.quantity)} · {c.status.toLowerCase().replace('_', ' ')})</span></a>)}</Info>}
-        </div>
-        <div style={{ ...card, padding: 18 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: LABEL, marginBottom: 10, textTransform: 'uppercase' }}>Progress</div>
+        </Card>
+        <Card title="Progress">
           <div style={{ fontSize: 26, fontWeight: 700, color: PRIMARY }}>{qty(w.completed_qty)} <span style={{ fontSize: 14, color: '#64748b', fontWeight: 500 }}>of {qty(w.quantity)} done</span></div>
           <div style={{ margin: '8px 0 12px' }}><ProgressBar done={w.completed_qty} scrap={w.scrapped_qty} total={w.quantity} /></div>
           {n(w.scrapped_qty) > 0 && <div style={{ fontSize: 12.5, color: '#b91c1c', marginBottom: 8 }}>{qty(w.scrapped_qty)} rejected along the way</div>}
@@ -143,7 +147,7 @@ function WODetail({ id, role }) {
               <div style={{ width: 70, textAlign: 'right' }}>{qty(o.good_qty)}</div>
             </div>
           ))}
-        </div>
+        </Card>
       </div>
 
       <Tabs value={tab} onChange={setTab} tabs={[['materials', 'Materials'], ['operations', 'Steps'], ['logs', `Shift logs (${hist.logs.length})`],
@@ -162,12 +166,12 @@ function WODetail({ id, role }) {
       {modal === 'close' && <CloseModal w={w} onClose={() => setModal(null)} onDone={() => { setModal(null); load(); setTab('cost') }} />}
       {modal === 'edit' && <EditModal w={w} onClose={() => setModal(null)} onDone={() => { setModal(null); load() }} />}
       {modal?.log && <LogModal op={modal.log} w={w} onClose={() => setModal(null)} onDone={() => { setModal(null); load(); setToast('Shift log saved.') }} />}
-    </div>
+    </Page>
   )
 }
 
 function Info({ label, children }) {
-  return <div style={{ display: 'flex', gap: 12, padding: '4px 0', fontSize: 13 }}><div style={{ width: 170, color: LABEL, flexShrink: 0 }}>{label}</div><div>{children}</div></div>
+  return <div style={{ display: 'flex', gap: 12, padding: '7px 0', fontSize: 13, borderBottom: '1px solid #f1f5f9' }}><div style={{ width: 170, color: LABEL, flexShrink: 0, fontSize: 12, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.04em', paddingTop: 1 }}>{label}</div><div style={{ color: '#1e293b', minWidth: 0 }}>{children}</div></div>
 }
 
 // ───────────────────────────── materials
@@ -185,7 +189,7 @@ function MaterialsTab({ w, onIssue, onReturn, active, isMgr, reload, setToast, n
   return (
     <>
       {shortRows.length > 0 && (
-        <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 10, padding: '12px 16px', marginBottom: 14, fontSize: 13 }}>
+        <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 12, padding: '12px 16px', marginBottom: 20, fontSize: 13 }}>
           <b style={{ color: '#92400e' }}>Not enough in stores:</b>
           {shortRows.map(r => (
             <div key={r.material_id} style={{ marginTop: 4 }}>
@@ -197,9 +201,12 @@ function MaterialsTab({ w, onIssue, onReturn, active, isMgr, reload, setToast, n
         </div>
       )}
       <div style={{ ...card, overflow: 'auto' }}>
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, padding: '12px 14px 0' }}>
-          {active && anyWip && <button style={outlineBtn} onClick={onReturn}>Return unused</button>}
-          {active && <button style={primaryBtn} onClick={onIssue}>Issue material</button>}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '14px 20px', borderBottom: `1px solid ${BORDER}` }}>
+          <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: PRIMARY }}>Materials</h2>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {active && anyWip && <Btn icon={ic.undo} onClick={onReturn}>Return unused</Btn>}
+            {active && <Btn variant="primary" icon={ic.box} onClick={onIssue}>Issue material</Btn>}
+          </div>
         </div>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead><tr><th style={th}>Material</th><th style={{ ...th, textAlign: 'right' }}>Per piece</th><th style={{ ...th, textAlign: 'right' }}>Required</th>
@@ -500,9 +507,9 @@ function EditModal({ w, onClose, onDone }) {
 }
 
 // ───────────────────────────── history tables
-export function LogsTable({ logs, onDelete, showWo }) {
+export function LogsTable({ logs, onDelete, showWo, bare }) {
   return (
-    <div style={{ ...card, overflow: 'auto' }}>
+    <div style={bare ? { overflow: 'auto', borderRadius: 10 } : { ...card, overflow: 'auto' }}>
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
         <thead><tr><th style={th}>Date</th><th style={th}>Shift</th>{showWo && <th style={th}>Work order</th>}<th style={th}>Step</th><th style={th}>Operator</th><th style={th}>Machine</th>
           <th style={{ ...th, textAlign: 'right' }}>Good</th><th style={{ ...th, textAlign: 'right' }}>Rejected</th><th style={{ ...th, textAlign: 'right' }}>Minutes</th><th style={{ ...th, textAlign: 'right' }}>Std min</th><th style={th}>Remarks</th>{onDelete && <th style={th} />}</tr></thead>
@@ -518,7 +525,7 @@ export function LogsTable({ logs, onDelete, showWo }) {
                 <td style={{ ...td, textAlign: 'right', color: n(l.minutes) > n(l.std_minutes) * 1.15 ? '#c2410c' : undefined }}>{qty(l.minutes)}</td>
                 <td style={{ ...td, textAlign: 'right', color: '#94a3b8' }}>{qty(l.std_minutes)}</td>
                 <td style={{ ...td, fontSize: 12 }}>{[l.reject_reason, l.remarks].filter(Boolean).join(' · ') || '—'}</td>
-                {onDelete && <td style={td}><button style={{ border: 'none', background: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 12 }} onClick={() => onDelete(l)}>Delete</button></td>}
+                {onDelete && <td style={td}><Btn small variant="danger" onClick={() => onDelete(l)}>Delete</Btn></td>}
               </tr>
             ))}
         </tbody>
@@ -609,14 +616,14 @@ function CostTab({ id }) {
           </table>
         </div>
         <div style={{ ...card, padding: 18, fontSize: 13 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: LABEL, marginBottom: 10, textTransform: 'uppercase' }}>Output</div>
+          <div style={{ fontSize: 15, fontWeight: 700, color: PRIMARY, marginBottom: 12 }}>Output</div>
           <div>Good: <b>{qty(c.good)}</b> of {qty(c.quantity)} ({pct(c.completion_pct)})</div>
           <div>Rejected along the way: <b style={{ color: n(c.scrapped) ? '#b91c1c' : undefined }}>{qty(c.scrapped)}</b></div>
           <div>Output yield: <b>{pct(c.output_yield_pct)}</b></div>
         </div>
       </div>
       <div style={{ ...card, overflow: 'auto' }}>
-        <div style={{ padding: '12px 16px 0', fontWeight: 700, color: PRIMARY }}>Material use against the BOM</div>
+        <div style={{ padding: '14px 20px', fontSize: 15, fontWeight: 700, color: PRIMARY, borderBottom: `1px solid ${BORDER}` }}>Material use against the BOM</div>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead><tr><th style={th}>Material</th><th style={{ ...th, textAlign: 'right' }}>Net need</th><th style={{ ...th, textAlign: 'right' }}>Allowed (+scrap %)</th>
             <th style={{ ...th, textAlign: 'right' }}>Actually used</th><th style={{ ...th, textAlign: 'right' }}>Over / under</th><th style={{ ...th, textAlign: 'right' }}>Yield</th>
@@ -636,7 +643,7 @@ function CostTab({ id }) {
         </table>
       </div>
       <div style={{ ...card, overflow: 'auto' }}>
-        <div style={{ padding: '12px 16px 0', fontWeight: 700, color: PRIMARY }}>Steps</div>
+        <div style={{ padding: '14px 20px', fontSize: 15, fontWeight: 700, color: PRIMARY, borderBottom: `1px solid ${BORDER}` }}>Steps</div>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead><tr><th style={th}>Step</th><th style={th}>Where</th><th style={{ ...th, textAlign: 'right' }}>Good</th><th style={{ ...th, textAlign: 'right' }}>Rejected</th>
             <th style={{ ...th, textAlign: 'right' }}>Yield</th><th style={{ ...th, textAlign: 'right' }}>Std min</th><th style={{ ...th, textAlign: 'right' }}>Actual min</th>

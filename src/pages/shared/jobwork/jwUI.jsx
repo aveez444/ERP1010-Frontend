@@ -2,18 +2,20 @@
 import { useEffect, useState } from 'react'
 import api from '../../../api/axios'
 
+// Same dot-badge colours as the rest of the app.
 export const LEVELS = {
-  ok: { label: 'On time', bg: '#dcfce7', fg: '#15803d' },
-  due: { label: 'Follow up', bg: '#fef9c3', fg: '#a16207' },
-  warning: { label: 'Chase now', bg: '#ffedd5', fg: '#c2410c' },
-  overdue: { label: 'GST limit crossed', bg: '#fee2e2', fg: '#b91c1c' },
-  closed: { label: 'Closed', bg: '#f1f5f9', fg: '#64748b' },
+  ok: { label: 'On time', bg: '#e6fff5', fg: '#0a9e6e', dot: '#0fc878' },
+  due: { label: 'Follow up', bg: '#fffbe6', fg: '#c8860a', dot: '#f0a500' },
+  warning: { label: 'Chase now', bg: '#fff7ed', fg: '#c2410c', dot: '#f97316' },
+  overdue: { label: 'GST limit crossed', bg: '#fef2f2', fg: '#dc2626', dot: '#ef4444' },
+  closed: { label: 'Closed', bg: '#f1f5f9', fg: '#475569', dot: '#94a3b8' },
 }
 
 export function LevelPill({ level, days }) {
   const l = LEVELS[level] || LEVELS.ok
   return (
-    <span style={{ background: l.bg, color: l.fg, padding: '2px 10px', borderRadius: 99, fontSize: 11.5, fontWeight: 700, whiteSpace: 'nowrap' }}>
+    <span style={{ background: l.bg, color: l.fg, padding: '4px 11px', borderRadius: 20, fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+      <span style={{ width: 7, height: 7, borderRadius: '50%', background: l.dot }} />
       {l.label}{days !== undefined && days !== null ? ` · ${days} d` : ''}
     </span>
   )

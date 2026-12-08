@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import api from '../../../api/axios'
 import Toast from '../../../components/Toast'
-import { BORDER, FONT, LABEL, PRIMARY, card, dangerBtn, dateIN, errorText, input, money, outlineBtn, primaryBtn, qty, td, th, today,
-  Field, ItemPicker, Modal, PageHeader, Pill, Row, Tabs } from '../engineering/engUI'
+import { BORDER, LABEL, PRIMARY, card, dateIN, errorText, input, money, outlineBtn, primaryBtn, qty, td, th, today,
+  Field, ItemPicker, Modal, Pill, Row, Tabs, Page, PageBanner, Card, Btn, ic, Loading } from '../erpUI'
 import { LevelPill, num, useJobWorkers } from './jwUI'
 
 const blankOrder = { vendor_id: '', process_type_id: '', bom_operation_id: null, input: null, output: null, quantity: '', rate: '',
@@ -71,10 +71,11 @@ export default function JWOEditor({ role = 'employee' }) {
 
   if (isNew) {
     return (
-      <div style={{ fontFamily: FONT, maxWidth: 900 }}>
+      <Page>
         {toast && <Toast message={toast} onClose={() => setToast(null)} />}
-        <PageHeader title="New job-work order" subtitle="Usually started from a routing step of an active BOM, which fills in the job worker, items and rate." />
-        <div style={{ ...card, padding: 22 }}>
+        <PageBanner eyebrow="Job Work · New order" title="New job-work order" subtitle="Usually started from a routing step of an active BOM, which fills in the job worker, items and rate."
+          actions={<Btn variant="glass" icon={ic.back} onClick={() => navigate(-1)}>Back</Btn>} />
+        <Card title="Order details" style={{ maxWidth: 960 }}>
           <Field label="Start from a routing step (optional)" hint={steps.length ? 'Outside-process steps (job work / either) of active BOMs.' : 'No active BOM has an outside-process step yet — fill in by hand.'}>
             <select style={input} value={f.bom_operation_id || ''} onChange={e => pickStep(e.target.value)}>
               <option value="">— choose —</option>
@@ -106,32 +107,36 @@ export default function JWOEditor({ role = 'employee' }) {
           <Field label="Instructions to the job worker" hint="Printed on the delivery challan (drawing revision, tolerances, finish…)">
             <textarea style={{ ...input, minHeight: 70 }} value={f.instructions} onChange={e => setF({ ...f, instructions: e.target.value })} />
           </Field>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-            <button style={outlineBtn} onClick={() => navigate(-1)}>Cancel</button>
-            <button style={primaryBtn} disabled={saving} onClick={create}>{saving ? 'Saving…' : 'Create order'}</button>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, borderTop: '1px solid #f1f5f9', paddingTop: 16 }}>
+            <Btn onClick={() => navigate(-1)}>Cancel</Btn>
+            <Btn variant="primary" icon={ic.save} disabled={saving} onClick={create}>{saving ? 'Saving…' : 'Create order'}</Btn>
           </div>
-        </div>
-      </div>
+        </Card>
+      </Page>
     )
   }
 
-  if (!o) return <div style={{ fontFamily: FONT, padding: 20, color: '#94a3b8' }}>{toast || 'Loading…'}</div>
+  if (!o) return toast ? <Page><Card><div style={{ color: '#dc2626', fontSize: 13 }}>{toast}</div></Card></Page> : <Loading />
   const p = o.progress || {}
   const isOpen = o.status === 'OPEN'
   return (
-    <div style={{ fontFamily: FONT }}>
+    <Page>
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
-      <PageHeader title={<>{o.jwo_number} <span style={{ marginLeft: 6 }}><Pill value={o.status} /></span></>}
-        subtitle={`${o.vendor_name}${o.process_name ? ' · ' + o.process_name : ''} · ${money(o.rate)} per good piece + ${Number(o.tax_pct)}% GST`}>
-        <button style={outlineBtn} onClick={() => navigate(`/${role}/jobwork/orders`)}>Back</button>
-        {isOpen && <button style={primaryBtn} onClick={() => setModal('send')}>Send goods</button>}
-        {o.status !== 'CANCELLED' && num(p.pending) > 0 && <button style={primaryBtn} onClick={() => setModal('receive')}>Receive goods</button>}
-        {isOpen && num(p.pending) === 0 && num(p.sent) > 0 && <button style={outlineBtn} onClick={() => act('close', 'Close this order? No more goods can be sent on it.')}>Close order</button>}
-        {isOpen && role === 'manager' && num(p.sent) === 0 && <button style={dangerBtn} onClick={() => act('cancel', 'Cancel this order?')}>Cancel</button>}
-      </PageHeader>
+      <PageBanner
+        eyebrow="Job Work · Order"
+        title={<>{o.jwo_number}<Pill value={o.status} /></>}
+        subtitle={`${o.vendor_name}${o.process_name ? ' · ' + o.process_name : ''} · ${money(o.rate)} per good piece + ${Number(o.tax_pct)}% GST`}
+        actions={<>
+          <Btn variant="glass" icon={ic.back} onClick={() => navigate(`/${role}/jobwork/orders`)}>Back</Btn>
+          {isOpen && <Btn variant="white" icon={ic.send} onClick={() => setModal('send')}>Send goods</Btn>}
+          {o.status !== 'CANCELLED' && num(p.pending) > 0 && <Btn variant="white" icon={ic.truck} onClick={() => setModal('receive')}>Receive goods</Btn>}
+          {isOpen && num(p.pending) === 0 && num(p.sent) > 0 && <Btn variant="glass" icon={ic.check} onClick={() => act('close', 'Close this order? No more goods can be sent on it.')}>Close order</Btn>}
+          {isOpen && role === 'manager' && num(p.sent) === 0 && <Btn variant="glass-danger" icon={ic.x} onClick={() => act('cancel', 'Cancel this order?')}>Cancel</Btn>}
+        </>}
+      />
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr', gap: 16 }}>
-        <div style={{ ...card, padding: 18 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.3fr) minmax(0, 1fr)', gap: 20 }}>
+        <Card title="Order details">
           <Info label="Sends"><span style={{ fontFamily: 'monospace', color: PRIMARY }}>{o.input_part_no}</span> — {o.input_name}</Info>
           <Info label="Gets back"><span style={{ fontFamily: 'monospace', color: PRIMARY }}>{o.output_part_no}</span> — {o.output_name}</Info>
           <Info label="Expected back by">{dateIN(o.expected_return_date)}</Info>
@@ -139,16 +144,15 @@ export default function JWOEditor({ role = 'employee' }) {
           {o.work_order_ref && <Info label="Reference">{o.work_order_ref}</Info>}
           {o.instructions && <Info label="Instructions">{o.instructions}</Info>}
           <Info label="Created">{dateIN(o.created_at)}{o.created_by_name ? ` by ${o.created_by_name}` : ''}</Info>
-        </div>
-        <div style={{ ...card, padding: 18 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: LABEL, marginBottom: 10, textTransform: 'uppercase' }}>Progress</div>
+        </Card>
+        <Card title="Progress">
           <Bar planned={num(o.quantity)} p={p} />
-          <table style={{ width: '100%', fontSize: 13, marginTop: 10 }}><tbody>
+          <table style={{ width: '100%', fontSize: 13, marginTop: 12, borderCollapse: 'collapse' }}><tbody>
             {[['Planned', o.quantity], ['Sent', p.sent], ['Back good', p.good], ['Rejected', p.rejected], ['Process loss', p.lost], ['Returned unprocessed', p.unprocessed], ['Still with job worker', p.pending], ['Left to send', p.to_send]].map(([k, v]) => (
-              <tr key={k}><td style={{ padding: '3px 0', color: '#64748b' }}>{k}</td><td style={{ textAlign: 'right', fontWeight: 600 }}>{qty(v)}</td></tr>
+              <tr key={k} style={{ borderBottom: '1px solid #f1f5f9' }}><td style={{ padding: '6px 0', color: '#64748b' }}>{k}</td><td className="erp-num" style={{ textAlign: 'right', fontWeight: 600, color: PRIMARY }}>{qty(v)}</td></tr>
             ))}
           </tbody></table>
-        </div>
+        </Card>
       </div>
 
       <Tabs value={tab} onChange={setTab} tabs={[['challans', `Challans (${hist.challans.length})`], ['receipts', `Receipts (${hist.receipts.length})`]]} />
@@ -176,12 +180,12 @@ export default function JWOEditor({ role = 'employee' }) {
 
       {modal === 'send' && <ChallanModal order={o} onClose={() => setModal(null)} onDone={c => { setModal(null); load(); setToast(`Challan ${c.challan_number} posted.`) }} role={role} navigate={navigate} />}
       {modal === 'receive' && <ReceiptModal order={o} onClose={() => setModal(null)} onDone={r => { setModal(null); load(); setTab('receipts'); setToast(`Receipt ${r.receipt_number} posted.`) }} />}
-    </div>
+    </Page>
   )
 }
 
 function Info({ label, children }) {
-  return <div style={{ display: 'flex', gap: 12, padding: '5px 0', fontSize: 13 }}><div style={{ width: 130, color: LABEL, flexShrink: 0 }}>{label}</div><div>{children}</div></div>
+  return <div style={{ display: 'flex', gap: 12, padding: '7px 0', fontSize: 13, borderBottom: '1px solid #f1f5f9' }}><div style={{ width: 140, color: LABEL, flexShrink: 0, fontSize: 12, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.04em', paddingTop: 1 }}>{label}</div><div style={{ color: '#1e293b', minWidth: 0 }}>{children}</div></div>
 }
 
 function Bar({ planned, p }) {
@@ -189,12 +193,12 @@ function Bar({ planned, p }) {
   const seg = (v, color) => <div style={{ width: `${(num(v) / total) * 100}%`, background: color }} />
   return (
     <div>
-      <div style={{ display: 'flex', height: 12, borderRadius: 6, overflow: 'hidden', background: '#f1f5f9' }}>
-        {seg(p.good, '#16a34a')}{seg(p.rejected, '#dc2626')}{seg(p.lost, '#f59e0b')}{seg(p.unprocessed, '#94a3b8')}{seg(p.pending, '#3b82f6')}
+      <div style={{ display: 'flex', height: 12, borderRadius: 99, overflow: 'hidden', background: '#e2e8f0' }}>
+        {seg(p.good, '#0fc878')}{seg(p.rejected, '#ef4444')}{seg(p.lost, '#f0a500')}{seg(p.unprocessed, '#94a3b8')}{seg(p.pending, '#1a7fd4')}
       </div>
-      <div style={{ display: 'flex', gap: 12, fontSize: 11, color: '#64748b', marginTop: 6, flexWrap: 'wrap' }}>
-        {[['#16a34a', 'good'], ['#dc2626', 'rejected'], ['#f59e0b', 'loss'], ['#94a3b8', 'unprocessed'], ['#3b82f6', 'with job worker']].map(([c, l]) => (
-          <span key={l}><span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 2, background: c, marginRight: 4 }} />{l}</span>
+      <div style={{ display: 'flex', gap: 12, fontSize: 11.5, color: '#64748b', marginTop: 8, flexWrap: 'wrap' }}>
+        {[['#0fc878', 'good'], ['#ef4444', 'rejected'], ['#f0a500', 'loss'], ['#94a3b8', 'unprocessed'], ['#1a7fd4', 'with job worker']].map(([c, l]) => (
+          <span key={l}><span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: c, marginRight: 5 }} />{l}</span>
         ))}
       </div>
     </div>
@@ -219,7 +223,7 @@ export function ReceiptTable({ receipts }) {
                 <td style={{ ...td, textAlign: 'right' }} title={l.reject_reason}>{qty(num(l.jw_reject_qty) + num(l.material_reject_qty))}</td>
                 <td style={{ ...td, textAlign: 'right' }}>{qty(l.loss_qty)}</td><td style={{ ...td, textAlign: 'right' }}>{qty(l.unprocessed_qty)}</td>
                 <td style={{ ...td, textAlign: 'right' }}>{num(l.good_qty) ? money(l.output_rate) : '—'}</td><td style={{ ...td, textAlign: 'right' }}>{money(l.charge)}</td>
-                <td style={td}>{l.debit_note_number || '—'}</td><td style={td}>{i === 0 ? (r.bill_number || <span style={{ color: '#c2410c' }}>Not billed</span>) : ''}</td>
+                <td style={td}>{l.debit_note_number || '—'}</td><td style={td}>{i === 0 ? (r.bill_number || <Pill value="UNPAID" label="Not billed" />) : ''}</td>
               </tr>
             )))}
         </tbody>
